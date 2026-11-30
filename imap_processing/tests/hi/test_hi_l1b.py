@@ -7,7 +7,7 @@ import pandas as pd
 import pytest
 import xarray as xr
 
-from imap_processing.cdf.utils import load_cdf
+from imap_processing.cdf.utils import load_cdf, write_cdf
 from imap_processing.hi.hi_l1b import (
     annotate_direct_events,
     any_good_direct_events,
@@ -19,6 +19,7 @@ from imap_processing.hi.hi_l1b import (
     de_esa_step_met,
     de_gain_test_filter,
     de_nominal_bin_and_spin_phase,
+    de_quality_flag,
     get_esa_to_esa_energy_step_lut,
     housekeeping,
 )
@@ -28,7 +29,7 @@ from imap_processing.hi.utils import (
     EsaEnergyStepLookupTable,
     HiConstants,
 )
-from imap_processing.quality_flags import ImapHiL1bDeFlags
+from imap_processing.quality_flags import ImapHiL1bDeEventFlags, ImapHiL1bDeFlags
 from imap_processing.spice.geometry import SpiceFrame
 
 # Nominal detector voltage config, for use as a permissive default in tests
@@ -169,6 +170,19 @@ def test_annotate_direct_events_with_hk(
     # Verify new L1B variables exist
     assert "esa_step_met" in l1b_datasets[0].data_vars
     assert "ccsds_qf" in l1b_datasets[0].data_vars
+
+    # Events with a time tag in the ESA flyback are flagged, and only those
+    flyback_mask = l1a_dataset["de_tag"].values < HiConstants.N_FLYBACK_TICKS
+    assert flyback_mask.sum() > 0
+    np.testing.assert_array_equal(
+        l1b_datasets[0]["quality_flag"].values,
+        np.where(
+            flyback_mask,
+            ImapHiL1bDeEventFlags.FLYBACK,
+            ImapHiL1bDeEventFlags.NONE,
+        ),
+    )
+    write_cdf(l1b_datasets[0])
 
 
 @pytest.fixture
@@ -974,6 +988,31 @@ class TestDeEsaStepMet:
         result = de_esa_step_met(ds)
         expected = np.array([100.5, 200.25, 300.75])
         np.testing.assert_array_almost_equal(result["esa_step_met"].values, expected)
+
+
+class TestDeQualityFlag:
+    """Tests for de_quality_flag function."""
+
+    @staticmethod
+    def _dataset(de_tag):
+        return xr.Dataset(
+            coords={"event_met": np.arange(len(de_tag), dtype=np.float64)},
+            data_vars={"de_tag": (["event_met"], np.array(de_tag, dtype=np.uint16))},
+        )
+
+    def test_flyback_flag_set(self):
+        """Test that FLYBACK is set only for events in the first ticks."""
+        result = de_quality_flag(self._dataset([0, 1, 2, 3, 4, 100]))
+        flyback = ImapHiL1bDeEventFlags.FLYBACK
+        np.testing.assert_array_equal(
+            result["quality_flag"].values, [flyback, flyback, flyback, 0, 0, 0]
+        )
+        assert result["quality_flag"].dtype == np.uint16
+
+    def test_fill_event_not_flagged(self):
+        """Test that the fill event for a pointing with no events is not flagged."""
+        result = de_quality_flag(self._dataset([65535]))
+        np.testing.assert_array_equal(result["quality_flag"].values, [0])
 
 
 class TestDeCcsdsQf:

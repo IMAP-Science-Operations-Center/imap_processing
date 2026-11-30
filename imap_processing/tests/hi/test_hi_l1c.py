@@ -13,6 +13,7 @@ from imap_processing.cdf.imap_cdf_manager import ImapCdfAttributes
 from imap_processing.cdf.utils import load_cdf, write_cdf
 from imap_processing.hi import hi_l1c, utils
 from imap_processing.hi.utils import HIAPID, HiConstants
+from imap_processing.quality_flags import ImapHiL1bDeEventFlags
 from imap_processing.spice.time import met_to_ttj2000ns, ttj2000ns_to_et
 
 # HV deltas matching the test cal-prod config's gain_config_id=0 reference
@@ -39,7 +40,11 @@ def _select_gain_config_df(config_df, l1b_de_dataset):
 def hi_l1b_de_dataset(hi_l1_test_data_path):
     """Load the Hi L1B DE test dataset."""
     l1b_de_path = hi_l1_test_data_path / "imap_hi_l1b_45sensor-de_20250415_v999.cdf"
-    return load_cdf(l1b_de_path)
+    l1b_de_dataset = load_cdf(l1b_de_path)
+    # This test file predates the per-event quality_flag and has it set to
+    # FILLVAL for every event. Clear it so no events are treated as flyback.
+    l1b_de_dataset["quality_flag"].values[:] = ImapHiL1bDeEventFlags.NONE
+    return l1b_de_dataset
 
 
 @pytest.fixture(scope="module")
@@ -912,6 +917,9 @@ def test_pset_counts_goodtimes_filtering(
             "ccsds_index": xr.DataArray(
                 np.zeros(n_events, dtype=np.int32), dims=["event_met"]
             ),
+            "quality_flag": xr.DataArray(
+                np.zeros(n_events, dtype=np.uint16), dims=["event_met"]
+            ),
             "esa_energy_step": xr.DataArray(
                 np.array([1, 1], dtype=np.uint8),
                 dims=["epoch"],
@@ -965,6 +973,85 @@ def test_pset_counts_goodtimes_filtering(
     assert total_counts == 5, f"Expected 5 counts, got {total_counts}"
     # Verify all counts are in the expected spin bin (1800)
     assert counts_var["counts"].data[0, 0, 0, 1800] == 5
+
+
+@mock.patch("imap_processing.hi.hi_l1c.get_pointing_times", return_value=(100, 200))
+@mock.patch("imap_processing.hi.hi_l1c.iter_qualified_events_by_config")
+def test_pset_counts_excludes_flyback(
+    mock_iter_qualified,
+    mock_pointing_times,
+):
+    """Test that pset_counts drops events flagged as ESA flyback."""
+    n_events = 10
+    quality_flag = np.zeros(n_events, dtype=np.uint16)
+    quality_flag[[0, 4, 9]] = ImapHiL1bDeEventFlags.FLYBACK
+
+    l1b_dataset = xr.Dataset(
+        coords={
+            "epoch": xr.DataArray(np.arange(2), dims=["epoch"]),
+            "event_met": xr.DataArray(
+                np.arange(100.0, 100.0 + n_events), dims=["event_met"]
+            ),
+        },
+        data_vars={
+            "trigger_id": xr.DataArray(
+                np.ones(n_events, dtype=np.uint16),
+                dims=["event_met"],
+                attrs={"FILLVAL": 65535},
+            ),
+            "nominal_bin": xr.DataArray(
+                np.arange(n_events, dtype=np.uint8), dims=["event_met"]
+            ),
+            "spin_phase": xr.DataArray(np.full(n_events, 0.5), dims=["event_met"]),
+            "ccsds_index": xr.DataArray(
+                np.zeros(n_events, dtype=np.int32), dims=["event_met"]
+            ),
+            "quality_flag": xr.DataArray(quality_flag, dims=["event_met"]),
+            "esa_energy_step": xr.DataArray(
+                np.array([1, 1], dtype=np.uint8),
+                dims=["epoch"],
+                attrs={"FILLVAL": 255},
+            ),
+        },
+        attrs={"Logical_source": "imap_hi_l1b_90sensor-de"},
+    )
+
+    # Goodtimes: all times and bins good
+    goodtimes_ds = xr.Dataset(
+        {
+            "cull_flags": xr.DataArray(
+                np.zeros((1, 90), dtype=np.uint8), dims=["met", "spin_bin"]
+            ),
+        },
+        coords={"met": [100.0], "spin_bin": np.arange(90)},
+    )
+
+    empty_pset = hi_l1c.empty_pset_dataset(
+        100,
+        l1b_dataset.esa_energy_step,
+        np.array([0]),
+        HIAPID.H90_SCI_DE.sensor,
+    )
+
+    mock_config_row = MagicMock()
+    mock_config_row.Index = (0, 1)  # (calibration_prod, esa_energy_step)
+
+    def mock_iter(de_ds, gain_config_df, esa_energy_steps):
+        # Only the non-flyback events should reach the config iterator
+        np.testing.assert_array_equal(
+            de_ds["event_met"].values, [101, 102, 103, 105, 106, 107, 108]
+        )
+        yield 1, mock_config_row, np.ones(len(de_ds["event_met"]), dtype=bool)
+
+    mock_iter_qualified.side_effect = mock_iter
+
+    counts_var = hi_l1c.pset_counts(
+        empty_pset.coords, MagicMock(), l1b_dataset, goodtimes_ds
+    )
+
+    assert mock_iter_qualified.call_count == 1
+    assert counts_var["counts"].data.sum() == 7
+    assert counts_var["counts"].data[0, 0, 0, 1800] == 7
 
 
 @pytest.mark.external_test_data
@@ -2053,7 +2140,19 @@ def test_get_de_clock_ticks_for_esa_step(fake_spin_df):
             clock_tick_mets, clock_tick_weights = (
                 hi_l1c.get_de_clock_ticks_for_esa_step(ccsds_met, fake_spin_df)
             )
-            np.testing.assert_array_equal(clock_tick_mets.shape, clock_tick_mets.shape)
+            # The ESA flyback ticks at the start of the 8-spin group are excluded
+            end_time_ind = np.flatnonzero(
+                ccsds_met + 2 >= fake_spin_df.spin_start_met.to_numpy()
+            ).max()
+            all_tick_mets = np.arange(
+                fake_spin_df.spin_start_met.iloc[end_time_ind - 8],
+                fake_spin_df.spin_start_met.iloc[end_time_ind],
+                HiConstants.DE_CLOCK_TICK_S,
+            )
+            np.testing.assert_array_equal(
+                clock_tick_mets, all_tick_mets[HiConstants.N_FLYBACK_TICKS :]
+            )
+            assert clock_tick_weights.shape == clock_tick_mets.shape
             # Verify last weight entry
             exp_final_weight = (
                 np.absolute(

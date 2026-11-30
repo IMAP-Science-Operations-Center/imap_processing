@@ -22,6 +22,7 @@ from imap_processing.hi.utils import (
     iter_qualified_events_by_config,
     parse_sensor_number,
 )
+from imap_processing.quality_flags import ImapHiL1bDeEventFlags
 from imap_processing.spice.geometry import (
     SpiceFrame,
     frame_transform,
@@ -448,6 +449,9 @@ def pset_counts(
     """
     Bin direct events into PSET spin-bins.
 
+    Direct events outside of goodtimes, or flagged as occurring during the ESA
+    flyback in the L1B "quality_flag", are excluded.
+
     Parameters
     ----------
     pset_coords : dict[str, xarray.DataArray]
@@ -500,7 +504,8 @@ def pset_counts(
         de_ds.nominal_bin.values,
         goodtimes_ds,
     )
-    de_ds = de_ds.isel(event_met=goodtimes_mask)
+    flyback_mask = (de_ds["quality_flag"].values & ImapHiL1bDeEventFlags.FLYBACK) != 0
+    de_ds = de_ds.isel(event_met=goodtimes_mask & ~flyback_mask)
 
     # Get esa_energy_step for each event (recorded per packet, use ccsds_index)
     esa_energy_steps = l1b_de_dataset["esa_energy_step"].data[de_ds["ccsds_index"].data]
@@ -906,8 +911,6 @@ def pset_exposure(
         spin_phases = spin_phases[good_mask]
         clock_tick_weights = clock_tick_weights[good_mask]
 
-        # TODO: Account for flyback time. See alg doc section 2.3.5
-
         # Bin exposure times into spin-phase bins
         new_exposure_times, _ = np.histogram(
             spin_phases, bins=SPIN_PHASE_BIN_EDGES, weights=clock_tick_weights
@@ -982,7 +985,9 @@ def get_de_clock_ticks_for_esa_step(
     creation time (`ccsds_met`) and generate an array of clock tick MET times
     for the period covered by the previous 8-spin group and an array of weights
     that represent the fraction of each clock tick that occurred in the 8-spin
-    group.
+    group. The first `HiConstants.N_FLYBACK_TICKS` clock ticks of the group are
+    excluded because the ESA voltages are still settling (flyback). See IMAP-Hi
+    Algorithm Document Section 2.3.5.
 
     Parameters
     ----------
@@ -1045,7 +1050,10 @@ def get_de_clock_ticks_for_esa_step(
     clock_tick_weights[-1] = (
         spin_start_mets[end_time_ind] - clock_tick_mets[-1]
     ) / HiConstants.DE_CLOCK_TICK_S
-    return clock_tick_mets, clock_tick_weights
+    return (
+        clock_tick_mets[HiConstants.N_FLYBACK_TICKS :],
+        clock_tick_weights[HiConstants.N_FLYBACK_TICKS :],
+    )
 
 
 def good_time_and_phase_mask(
