@@ -197,7 +197,7 @@ def calculate_quality_flags(macro_status: np.ndarray) -> np.ndarray:
     flags = np.full(macro_status.shape, ImapCodiceL1aFlags.NONE, dtype=np.uint8)
 
     # Any of bits 7 through 13 set means there is a gain test in progress.
-    gain_test_mask = sum(1 << bit for bit in range(7, 14))
+    gain_test_mask = 0b0011111110000000
     gain_test_active = (macro_status & gain_test_mask) != 0
     flags[gain_test_active] |= np.uint8(ImapCodiceL1aFlags.GAIN_TEST)
 
@@ -226,7 +226,7 @@ def add_quality_flags_to_science_datasets(
     ----------
     hk_quality_flags : numpy.ndarray or None
         Housekeeping quality flags (uint8), one per housekeeping record. If None,
-        every science epoch is assigned the NONE flag.
+        every science epoch is assigned the MISSING_HK flag.
     hk_epochs : numpy.ndarray
         Housekeeping epochs (TT-J2000 ns), one per housekeeping record.
     datasets : list[xarray.Dataset]
@@ -235,12 +235,10 @@ def add_quality_flags_to_science_datasets(
     cdf_attrs = ImapCdfAttributes()
     cdf_attrs.add_instrument_variable_attrs("codice", "l1a")
     for dataset in datasets:
-        # Start with no flags set.
-        default_qf: np.ndarray = np.full(
-            len(dataset.epoch), ImapCodiceL1aFlags.NONE, dtype=np.uint8
-        )
-        if hk_quality_flags is None:
-            sci_quality_flags = default_qf
+        if hk_quality_flags is None or hk_epochs is None:
+            sci_quality_flags: np.ndarray = np.full(
+                len(dataset.epoch), ImapCodiceL1aFlags.MISSING_HK, dtype=np.uint8
+            )
         else:
             # Housekeeping products don't get quality flags.
             if "hskp" in dataset.attrs["Logical_source"]:
@@ -250,19 +248,20 @@ def add_quality_flags_to_science_datasets(
             # period is flagged. Science epochs are the center of the
             # collection period, so subtract epoch_delta_minus to get the start of the
             # collection period.
-            period_starts = dataset.epoch.values - dataset.epoch_delta_minus.values
+            epoch_starts = dataset.epoch.values - dataset.epoch_delta_minus.values
+            epoch_ends = dataset.epoch.values + dataset.epoch_delta_plus.values
             # Close the last collection period at epoch + epoch_delta_plus.
             # Hk records past this boundary don't map to any science epoch.
-            period_bounds = np.append(
-                period_starts,
+            epoch_edges = np.append(
+                epoch_starts,
                 dataset.epoch.values[-1] + dataset.epoch_delta_plus.values[-1],
             )
             # Index of the science epoch that each hk record falls under.
             hk_to_sci_inds = (
-                np.asarray(np.searchsorted(period_bounds, hk_epochs, side="right")) - 1
+                np.asarray(np.searchsorted(epoch_edges, hk_epochs, side="right")) - 1
             )
             # Drop hk records that fall outside every collection period.
-            valid = (hk_to_sci_inds >= 0) & (hk_to_sci_inds < len(period_bounds) - 1)
+            valid = (hk_to_sci_inds >= 0) & (hk_to_sci_inds < len(epoch_edges) - 1)
             # Each science flag is the bitwise OR of the flags of its hk records.
             # Example with science epochs at 240, 480, and 720 s and deltas of
             # 120 s (periods 120-360, 360-600, 600-840 s):
@@ -270,8 +269,17 @@ def add_quality_flags_to_science_datasets(
             #   hk flags:          1,   0,   0,   1,   0,   1
             #   hk_to_sci_inds:   -1,   0,   0,   1,   2,   3  (-1 and 3 dropped)
             #   Science flags:   [0, 1, 0]
-            np.bitwise_or.at(default_qf, hk_to_sci_inds[valid], hk_quality_flags[valid])
-            sci_quality_flags = default_qf
+            sci_quality_flags = np.full(
+                len(dataset.epoch), ImapCodiceL1aFlags.NONE, dtype=np.uint8
+            )
+            np.bitwise_or.at(
+                sci_quality_flags, hk_to_sci_inds[valid], hk_quality_flags[valid]
+            )
+
+            # Flag any epochs that have no hk records in their collection
+            # period as MISSING_HK.
+            no_hk = (epoch_ends < hk_epochs[0]) | (epoch_starts > hk_epochs[-1])
+            sci_quality_flags[no_hk] |= ImapCodiceL1aFlags.MISSING_HK.value
 
         dataset["quality_flags"] = xr.DataArray(
             data=sci_quality_flags,

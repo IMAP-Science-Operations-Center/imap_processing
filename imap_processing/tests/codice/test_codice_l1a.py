@@ -809,9 +809,10 @@ def test_add_quality_flags_to_science_datasets():
     # add_quality_flags_to_science_datasets needs the epoch deltas to calculate the
     # true epoch start.
     deltas = np.full(epoch.shape, 2.5)
-    hk_epoch = np.arange(40)  # The hk is expected to have a wider time range.
+    hk_epoch = np.arange(8, 40)  # The hk is expected to have a wider time range.
     # Create mock list of datasets
     out_of_range_epoch = np.append(epoch, 50)
+    out_of_range_epoch = np.insert(out_of_range_epoch, 0, 1)
     deltas_out_of_range = np.full(out_of_range_epoch.shape, 2.5)
     datasets = [
         xr.Dataset(
@@ -845,9 +846,12 @@ def test_add_quality_flags_to_science_datasets():
     expected_sci_qf = np.full(len(epoch), ImapCodiceL1aFlags.GAIN_TEST.value, np.uint16)
     np.testing.assert_array_equal(expected_sci_qf, datasets[1].quality_flags.values)
 
-    # Since the last epoch value for the final array is 50 and out of range of
-    # the hk data, the quality flag should be 0.
-    expected_sci_qf2 = np.append(expected_sci_qf, 0)
+    # Since the first and last epoch values for the final array are out of range of
+    # the hk data, the quality flag should be 8 for the first and last values.
+    expected_sci_qf2 = np.append(expected_sci_qf, ImapCodiceL1aFlags.MISSING_HK.value)
+    expected_sci_qf2 = np.insert(
+        expected_sci_qf2, 0, ImapCodiceL1aFlags.MISSING_HK.value
+    )
     np.testing.assert_array_equal(expected_sci_qf2, datasets[2].quality_flags.values)
 
 
@@ -873,12 +877,18 @@ def test_add_quality_flags_to_science_datasets_flag_logic():
     add_quality_flags_to_science_datasets(quality_flags, hk_epoch, datasets)
     np.testing.assert_array_equal(expected_flags, datasets[0].quality_flags.values)
 
-    # Test case #2: No quality flags provided (hk_quality_flags is None)
+    # Test case #2: No quality flags provided (hk_quality_flags is all bit 3)
     add_quality_flags_to_science_datasets(None, hk_epoch, datasets)
-    expected_flags_null = np.full(epoch.shape, ImapCodiceL1aFlags.NONE.value, np.uint16)
-    np.testing.assert_array_equal(expected_flags_null, datasets[0].quality_flags.values)
+    expected_flags_missing_hk = np.full(
+        epoch.shape, ImapCodiceL1aFlags.MISSING_HK.value, np.uint16
+    )
+    np.testing.assert_array_equal(
+        expected_flags_missing_hk, datasets[0].quality_flags.values
+    )
 
     # Test case #3: No epoch times fall within the hk range.
     hk_epoch += 1000 * 1e9  # Shift hk epoch values out of range
     add_quality_flags_to_science_datasets(quality_flags, hk_epoch, datasets)
-    np.testing.assert_array_equal(expected_flags_null, datasets[0].quality_flags.values)
+    np.testing.assert_array_equal(
+        expected_flags_missing_hk, datasets[0].quality_flags.values
+    )
