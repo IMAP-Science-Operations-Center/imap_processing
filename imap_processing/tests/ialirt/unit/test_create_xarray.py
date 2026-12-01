@@ -4,6 +4,7 @@ from decimal import Decimal
 
 import numpy as np
 import numpy.testing as npt
+import xarray as xr
 
 from imap_processing.cdf.utils import write_cdf
 from imap_processing.ialirt.utils.constants import HI_IALIRT_SPIN_ANGLE, swe_energy
@@ -120,6 +121,14 @@ def test_create_dataset():
     ]
 
     dataset = create_xarray_from_records(records)
+    assert dataset.attrs["Logical_source"] == "imap_ialirt_l1_realtime"
+    assert len(dataset.attrs["Instrument_type"]) == 4
+
+    # The SSR product has the same data, only the global attributes differ.
+    ssr_dataset = create_xarray_from_records(records, "imap_ialirt_l1_recorded")
+    assert ssr_dataset.attrs["Logical_source"] == "imap_ialirt_l1_recorded"
+    ssr_dataset.attrs = dataset.attrs
+    xr.testing.assert_identical(ssr_dataset, dataset)
 
     assert (
         dataset["B_GSM_labels"].values == ["Bx (GSM)", "By (GSM)", "Bz (GSM)"]

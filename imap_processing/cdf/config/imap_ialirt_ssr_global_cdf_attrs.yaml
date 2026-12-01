@@ -6,8 +6,9 @@ instrument_base: &instrument_base
     for Real-Time (I-ALiRT) system, which provides continuous, low-latency space weather data.
     IMAP also records the I-ALiRT packets on its Solid State Recorder (SSR) and downlinks
     them later with the rest of the telemetry. This product is produced from those recorded
-    packets, so it fills the gaps in real-time ground station coverage and has the same
-    variables as the real-time product. It has data from 5 of the IMAP instruments:
+    packets, so it also covers times when no ground station was receiving the real-time
+    broadcast. It has the same variables as the real-time product and data from 5 of the
+    IMAP instruments:
     SWE (Solar Wind Electron), CoDICE (Compact Dual Ion Composition Experiment),
     HIT (High-energy Ion Telescope), MAG (Magnetometer),
     and SWAPI (Solar Wind and Pickup Ion).
@@ -18,8 +19,8 @@ Instrument_type:
     - "Plasma and Solar Wind (space)"
     - "Ephemeris/Attitude/Ancillary"
 
-imap_ialirt_l1_ssr:
+imap_ialirt_l1_recorded:
     <<: *instrument_base
-    Data_type: L1_SSR>Level-1 Solid State Recorder
-    Logical_source: imap_ialirt_l1_ssr
-    Logical_source_description: IMAP Mission IMAP Active Link for Real-Time (I-ALiRT) Level-1 Solid State Recorder Data
+    Data_type: L1_RECORDED>Level-1 Recorded
+    Logical_source: imap_ialirt_l1_recorded
+    Logical_source_description: IMAP Mission IMAP Active Link for Real-Time (I-ALiRT) Level-1 Recorded Data
