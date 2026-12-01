@@ -124,11 +124,11 @@ def test_create_dataset():
     assert dataset.attrs["Logical_source"] == "imap_ialirt_l1_realtime"
     assert len(dataset.attrs["Instrument_type"]) == 4
 
-    # The SSR product has the same data, only the global attributes differ.
-    ssr_dataset = create_xarray_from_records(records, "imap_ialirt_l1_recorded")
-    assert ssr_dataset.attrs["Logical_source"] == "imap_ialirt_l1_recorded"
-    ssr_dataset.attrs = dataset.attrs
-    xr.testing.assert_identical(ssr_dataset, dataset)
+    # The recorded product has the same data, only the global attributes differ.
+    recorded_dataset = create_xarray_from_records(records, "imap_ialirt_l1_recorded")
+    assert recorded_dataset.attrs["Logical_source"] == "imap_ialirt_l1_recorded"
+    recorded_dataset.attrs = dataset.attrs
+    xr.testing.assert_identical(recorded_dataset, dataset)
 
     assert (
         dataset["B_GSM_labels"].values == ["Bx (GSM)", "By (GSM)", "Bz (GSM)"]
