@@ -358,7 +358,7 @@ def test_ialirt_matches_science(hit_ialirt_and_science_20260707):
 
         # I-ALiRT rates match the same science minute, within 1 count (the
         # I-ALiRT values are read just before the minute closes). Rate 3 is
-        # skipped: onboard it duplicates Rate 2 (open question with HIT team).
+        # skipped: onboard it duplicates Rate 2 (FSW bug confirmed by HIT team).
         ialirt_rates = np.array([l1[f"IALRT_RATE_{i}"] for i in range(1, 21)])
         keep = np.arange(20) != 2
         np.testing.assert_allclose(

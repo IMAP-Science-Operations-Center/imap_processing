@@ -203,7 +203,9 @@ def calculate_electron_intensities(
 
     intensities: dict[str, Decimal | None] = {}
     for key, rate in HIT_IALIRT_ELECTRON_PRODUCTS.items():
-        # Rate 3 duplicates Rate 2 (known FSW bug)
+        # Rate 3 duplicates Rate 2 onboard (FSW bug confirmed by HIT team),
+        # so it is not released.
+        # TODO: Remove this special case once the FSW duplication is fixed.
         if no_intensity or rate == 3:
             intensities[key] = None
             continue

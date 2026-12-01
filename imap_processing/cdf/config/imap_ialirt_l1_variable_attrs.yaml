@@ -446,7 +446,7 @@ hit_e_a_side_400_800_kev:
   UNITS: 1/(cm^2 s sr MeV)
   VALIDMAX: 1000000000.0
   VALIDMIN: 0
-  VAR_NOTES: A-side indicates the HIT aperture that is nominally looking in the anti-sunward direction. B-side indicates the aperture looking nominally in the sunward direction.
+  VAR_NOTES: A-side indicates the HIT aperture that is nominally looking in the anti-sunward direction. B-side indicates the aperture looking nominally in the sunward direction. This variable is currently always fill because onboard Rate 3 duplicates Rate 2 due to a known flight software issue.
 
 hit_e_a_side_800_1200_kev:
   <<: *default_float32
