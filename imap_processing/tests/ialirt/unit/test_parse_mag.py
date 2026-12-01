@@ -671,3 +671,7 @@ def test_process_packet(
         "mag_theta_B_GSE",
     }
     assert expected_keys.issubset(mag_data[0].keys())
+
+    # Each vector has the housekeeping of its own group, which changes in this data.
+    hk3v3_current = {data["mag_hk_status"]["hk3v3_current"] for data in mag_data}
+    assert len(hk3v3_current) > 1

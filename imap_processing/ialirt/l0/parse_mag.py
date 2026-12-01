@@ -641,6 +641,7 @@ def process_packet(
     unique_groups = np.unique(grouped_data["group"])
     mag_data = []
     met_all = []
+    status_all = []
     mago_vectors_all = []
     mago_times_all = []
     magi_vectors_all = []
@@ -722,6 +723,7 @@ def process_packet(
 
         met = grouped_data["met"][(grouped_data["group"] == group).values]
         met_all.append(met)
+        status_all.append(status_data)
         mago_times_all.append(time_data["primary_epoch"])
         mago_vectors_all.append(mago_inertial_vector)
         magi_vectors_all.append(magi_inertial_vector)
@@ -759,6 +761,8 @@ def process_packet(
         if i == 0:
             continue
 
+        # Housekeeping from the same group as this vector.
+        status_data = status_all[i]
         mag_data.append(
             _populate_instrument_header_items(met_all[i])
             | {
