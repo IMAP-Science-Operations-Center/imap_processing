@@ -227,7 +227,8 @@ quality_flags:
     VALIDMIN: 0
     VAR_NOTES: >
       Stored as a bitwise flag. Bit 0 (GAIN_TEST, value 1): a gain test was in
-      progress (any of macro_status bits 7-13 set).
+      progress (any of macro_status bits 7-13 set). Bit 3 (MISSING_HK, value 8):
+      There is no corresponding housekeeping data for this event.
     VAR_TYPE: support_data
 
 packet_version:
