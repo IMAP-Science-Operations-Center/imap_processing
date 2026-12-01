@@ -4,8 +4,10 @@ instrument_base: &instrument_base
   TEXT: >
     The Interstellar Mapping and Acceleration Probe (IMAP) mission includes the Active Link
     for Real-Time (I-ALiRT) system, which provides continuous, low-latency space weather data.
-    I-ALiRT broadcasts real-time measurements from IMAP via NASA’s Deep Space Network and
-    international ground stations. It has data from 5 of the IMAP instruments:
+    IMAP also records the I-ALiRT packets on its Solid State Recorder (SSR) and downlinks
+    them later with the rest of the telemetry. This product is produced from those recorded
+    packets, so it fills the gaps in real-time ground station coverage and has the same
+    variables as the real-time product. It has data from 5 of the IMAP instruments:
     SWE (Solar Wind Electron), CoDICE (Compact Dual Ion Composition Experiment),
     HIT (High-energy Ion Telescope), MAG (Magnetometer),
     and SWAPI (Solar Wind and Pickup Ion).
@@ -16,8 +18,8 @@ Instrument_type:
     - "Plasma and Solar Wind (space)"
     - "Ephemeris/Attitude/Ancillary"
 
-imap_ialirt_l1_realtime:
+imap_ialirt_l1_ssr:
     <<: *instrument_base
-    Data_type: L1_REALTIME>Level-1 Realtime
-    Logical_source: imap_ialirt_l1_realtime
-    Logical_source_description: IMAP Mission IMAP Active Link for Real-Time (I-ALiRT) Level-1 Data
+    Data_type: L1_SSR>Level-1 Solid State Recorder
+    Logical_source: imap_ialirt_l1_ssr
+    Logical_source_description: IMAP Mission IMAP Active Link for Real-Time (I-ALiRT) Level-1 Solid State Recorder Data
