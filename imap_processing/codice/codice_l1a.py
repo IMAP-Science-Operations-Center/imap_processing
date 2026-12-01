@@ -73,11 +73,16 @@ def process_l1a(  # noqa: PLR0912
     # Initialize hk dataset
     hk_l1a_ds = None
     datasets = []
+    print(datasets_by_apid.keys(), "KEYS")
     for apid in datasets_by_apid:
         if apid not in [CODICEAPID.COD_LO_PHA, CODICEAPID.COD_HI_PHA]:
             # Get LUT file. Direct events do not need LUT
             lut_file = dependency.get_file_paths(descriptor="l1a-sci-lut")
             lut_file = lut_file[0]
+        if apid == CODICEAPID.COD_RTS:
+            ds = datasets_by_apid[apid]
+            print("HI444")
+            print(list(ds.data_vars))
 
         if apid == CODICEAPID.COD_LO_SW_SPECIES_COUNTS:
             logger.info("Processing Lo SW Species Counts")
