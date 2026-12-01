@@ -5,6 +5,13 @@ I-ALiRT: The Real-Time Space Weather Product
 
 .. include:: /algorithm-code-documentation/_ai_generated_notice.inc
 
+.. note::
+
+   This page is out of date. The HIT I-ALiRT electron products are now
+   livetime-corrected intensities (algorithm document v1.11.05, Sec. 8.2).
+   See ``imap_processing/ialirt/l0/process_hit.py`` for the current
+   implementation.
+
 **[DOC]** Sections 2.5.1, 2.5.3, 4.4 and 8 of the algorithm document.
 
 I-ALiRT (IMAP Active Link for Real-Time) is the continuous low-rate broadcast
