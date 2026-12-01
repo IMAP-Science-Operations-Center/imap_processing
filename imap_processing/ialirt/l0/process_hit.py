@@ -141,9 +141,10 @@ def calculate_livetime_fraction(l1: dict) -> float:
     counter used by HIT science processing, so the same conversion
     (HIT Algorithm Document Sec. 6.2, Eq. 8) is applied.
 
-    If ERATE_1 through ERATE_5 are all zero, no livetime was reported for the
-    group (e.g. before the ERATES were populated in I-ALiRT on 2026-05-18, or
-    the first group after a HIT restart) and NaN is returned.
+    If ERATE_1 is zero, no livetime was reported for the group (e.g. before
+    the ERATES were populated in I-ALiRT on 2026-05-18, or the first group
+    after a HIT restart) and NaN is returned. Eq. 8 would otherwise map a zero
+    counter to a nonzero livetime fraction.
 
     Parameters
     ----------
@@ -155,7 +156,7 @@ def calculate_livetime_fraction(l1: dict) -> float:
     livetime_fraction : float
         Livetime fraction, or NaN if no livetime was reported.
     """
-    if not any(l1[f"ERATE_{i}"] for i in range(1, 6)):
+    if l1["ERATE_1"] == 0:
         return np.nan
 
     livetime = livetime_fraction_calculation(xr.DataArray([l1["ERATE_1"]]))

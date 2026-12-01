@@ -200,9 +200,11 @@ def test_create_l1(xarray_data):
     assert l1["L4IBHG"] == 2
 
 
-def test_calculate_livetime_fraction_no_livetime():
-    """Tests that a group with all ERATES zero has no livetime."""
-    l1 = {f"ERATE_{i}": 0 for i in range(1, 6)}
+@pytest.mark.parametrize("other_erates", [0, 100])
+def test_calculate_livetime_fraction_no_livetime(other_erates):
+    """Tests that a group with ERATE_1 zero has no livetime."""
+    l1 = {f"ERATE_{i}": other_erates for i in range(2, 6)}
+    l1["ERATE_1"] = 0
     assert np.isnan(calculate_livetime_fraction(l1))
 
 
