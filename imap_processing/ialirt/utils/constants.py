@@ -176,7 +176,10 @@ HIT_IALIRT_ELECTRON_PRODUCTS = {
 }
 
 # I-ALiRT electron intensities are only valid from this date: the energy bins
-# changed on 2026-05-13 and the ERATES (livetime) were fixed on 2026-05-18.
+# changed on 2026-05-13 and the ERATES (livetime) started partway through
+# 2026-05-18 (~22:40 UTC, with HIT restarts at ~22:39 and ~23:12). May 18 is
+# intentionally excluded; the first full valid day is 2026-05-19, which also
+# matches the end of SECTORED_UNAVAILABLE_DATE_RANGE in hit_l1a.py.
 HIT_IALIRT_ELECTRON_START_DATE = "20260519"
 
 codice_hi_energy_center = [
