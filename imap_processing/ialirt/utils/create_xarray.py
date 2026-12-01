@@ -45,7 +45,7 @@ def create_xarray_from_records(  # noqa: PLR0912
     cdf_manager = ImapCdfAttributes()
     # Load only this product's file: loading both would merge their lists.
     if logical_source == "imap_ialirt_l1_recorded":
-        cdf_manager.add_instrument_global_attrs("ialirt_ssr")
+        cdf_manager.add_instrument_global_attrs("ialirt_recorded")
     else:
         cdf_manager.add_instrument_global_attrs("ialirt")
     cdf_manager.add_instrument_variable_attrs("ialirt", "l1")
