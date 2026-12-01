@@ -888,23 +888,15 @@ def test_pset_counts_no_gain_match_returns_zero_counts(
     assert counts_var["counts"].data.sum() == 0
 
 
-@mock.patch("imap_processing.hi.hi_l1c.get_pointing_times", return_value=(100, 200))
-@mock.patch("imap_processing.hi.hi_l1c.iter_qualified_events_by_config")
-def test_pset_counts_goodtimes_filtering(
-    mock_iter_qualified,
-    mock_pointing_times,
-):
-    """Test that pset_counts properly filters events based on goodtimes."""
-    # Create 10 events: METs 100-109, nominal_bins 0-9, all at spin_phase=0.5
-    # (spin_phase 0.5 -> spin_angle_bin 1800)
-    n_events = 10
-    event_mets = np.arange(100.0, 100.0 + n_events)
-    nominal_bins = np.arange(n_events, dtype=np.uint8)
-
-    l1b_dataset = xr.Dataset(
+def _synthetic_l1b_de(quality_flag):
+    """Build a minimal L1B DE dataset with one event per MET from 100."""
+    n_events = len(quality_flag)
+    return xr.Dataset(
         coords={
             "epoch": xr.DataArray(np.arange(2), dims=["epoch"]),
-            "event_met": xr.DataArray(event_mets, dims=["event_met"]),
+            "event_met": xr.DataArray(
+                np.arange(100.0, 100.0 + n_events), dims=["event_met"]
+            ),
         },
         data_vars={
             "trigger_id": xr.DataArray(
@@ -912,13 +904,15 @@ def test_pset_counts_goodtimes_filtering(
                 dims=["event_met"],
                 attrs={"FILLVAL": 65535},
             ),
-            "nominal_bin": xr.DataArray(nominal_bins, dims=["event_met"]),
+            "nominal_bin": xr.DataArray(
+                np.arange(n_events, dtype=np.uint8), dims=["event_met"]
+            ),
             "spin_phase": xr.DataArray(np.full(n_events, 0.5), dims=["event_met"]),
             "ccsds_index": xr.DataArray(
                 np.zeros(n_events, dtype=np.int32), dims=["event_met"]
             ),
             "quality_flag": xr.DataArray(
-                np.zeros(n_events, dtype=np.uint16), dims=["event_met"]
+                np.asarray(quality_flag, dtype=np.uint16), dims=["event_met"]
             ),
             "esa_energy_step": xr.DataArray(
                 np.array([1, 1], dtype=np.uint8),
@@ -929,17 +923,34 @@ def test_pset_counts_goodtimes_filtering(
         attrs={"Logical_source": "imap_hi_l1b_90sensor-de"},
     )
 
-    # Goodtimes: METs 100-104 good, METs 105-109 bad
-    goodtimes_ds = xr.Dataset(
+
+def _synthetic_goodtimes(met, cull_flags):
+    """Build a minimal goodtimes dataset with the given cull flags per MET."""
+    return xr.Dataset(
         {
             "cull_flags": xr.DataArray(
-                np.zeros((2, 90), dtype=np.uint8),
-                dims=["met", "spin_bin"],
+                np.asarray(cull_flags, dtype=np.uint8), dims=["met", "spin_bin"]
             ),
         },
-        coords={"met": [100.0, 105.0], "spin_bin": np.arange(90)},
+        coords={"met": met, "spin_bin": np.arange(90)},
     )
-    goodtimes_ds["cull_flags"].values[1, :] = 1  # All bins bad for MET >= 105
+
+
+@mock.patch("imap_processing.hi.hi_l1c.get_pointing_times", return_value=(100, 200))
+@mock.patch("imap_processing.hi.hi_l1c.iter_qualified_events_by_config")
+def test_pset_counts_goodtimes_filtering(
+    mock_iter_qualified,
+    mock_pointing_times,
+):
+    """Test that pset_counts properly filters events based on goodtimes."""
+    # Create 10 events: METs 100-109, nominal_bins 0-9, all at spin_phase=0.5
+    # (spin_phase 0.5 -> spin_angle_bin 1800)
+    l1b_dataset = _synthetic_l1b_de(np.zeros(10, dtype=np.uint16))
+
+    # Goodtimes: METs 100-104 good, METs 105-109 bad
+    cull_flags = np.zeros((2, 90), dtype=np.uint8)
+    cull_flags[1, :] = 1  # All bins bad for MET >= 105
+    goodtimes_ds = _synthetic_goodtimes([100.0, 105.0], cull_flags)
 
     # Create empty pset with single ESA step and single calibration product
     empty_pset = hi_l1c.empty_pset_dataset(
@@ -986,45 +997,10 @@ def test_pset_counts_excludes_flyback(
     quality_flag = np.zeros(n_events, dtype=np.uint16)
     quality_flag[[0, 4, 9]] = ImapHiL1bDeEventFlags.FLYBACK
 
-    l1b_dataset = xr.Dataset(
-        coords={
-            "epoch": xr.DataArray(np.arange(2), dims=["epoch"]),
-            "event_met": xr.DataArray(
-                np.arange(100.0, 100.0 + n_events), dims=["event_met"]
-            ),
-        },
-        data_vars={
-            "trigger_id": xr.DataArray(
-                np.ones(n_events, dtype=np.uint16),
-                dims=["event_met"],
-                attrs={"FILLVAL": 65535},
-            ),
-            "nominal_bin": xr.DataArray(
-                np.arange(n_events, dtype=np.uint8), dims=["event_met"]
-            ),
-            "spin_phase": xr.DataArray(np.full(n_events, 0.5), dims=["event_met"]),
-            "ccsds_index": xr.DataArray(
-                np.zeros(n_events, dtype=np.int32), dims=["event_met"]
-            ),
-            "quality_flag": xr.DataArray(quality_flag, dims=["event_met"]),
-            "esa_energy_step": xr.DataArray(
-                np.array([1, 1], dtype=np.uint8),
-                dims=["epoch"],
-                attrs={"FILLVAL": 255},
-            ),
-        },
-        attrs={"Logical_source": "imap_hi_l1b_90sensor-de"},
-    )
+    l1b_dataset = _synthetic_l1b_de(quality_flag)
 
     # Goodtimes: all times and bins good
-    goodtimes_ds = xr.Dataset(
-        {
-            "cull_flags": xr.DataArray(
-                np.zeros((1, 90), dtype=np.uint8), dims=["met", "spin_bin"]
-            ),
-        },
-        coords={"met": [100.0], "spin_bin": np.arange(90)},
-    )
+    goodtimes_ds = _synthetic_goodtimes([100.0], np.zeros((1, 90), dtype=np.uint8))
 
     empty_pset = hi_l1c.empty_pset_dataset(
         100,
