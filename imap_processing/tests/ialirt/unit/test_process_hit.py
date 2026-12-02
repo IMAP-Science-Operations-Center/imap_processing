@@ -218,35 +218,38 @@ def test_calculate_electron_intensities():
     intensities = calculate_electron_intensities(l1, 0.5, epoch)
 
     assert set(intensities) == set(HIT_IALIRT_ELECTRON_PRODUCTS)
-    # J = (counts / livetime - b) / (60 * delta_E * sigma), Table 38
+    # J = (counts / livetime - b) / (60 * delta_E * sigma), Table 38 (v1.11.08)
     assert float(intensities["hit_e_a_side_300_400_kev"]) == pytest.approx(
-        (120 / 0.5) / (60 * 0.1 * 0.399), abs=1e-3
+        (120 / 0.5 - 20.75) / (60 * 0.1 * 3.11), abs=1e-3
     )
     assert float(intensities["hit_e_b_side_gt_2000_kev"]) == pytest.approx(
-        (3 / 0.5) / (60 * 88.0 * 0.0000349), abs=1e-3
+        (3 / 0.5 - 5.895) / (60 * 88.0 * 0.35), abs=1e-3
     )
-    assert intensities["hit_e_b_side_800_1200_kev"] == 0
+    # Counts below the background give a negative intensity (not clipped).
+    assert float(intensities["hit_e_b_side_800_1200_kev"]) == pytest.approx(
+        -28.0 / (60 * 0.4 * 3.25), abs=1e-3
+    )
     # Rate 3 duplicates Rate 2 onboard and is never released.
     assert intensities["hit_e_a_side_400_800_kev"] is None
 
 
 @pytest.mark.parametrize(
-    "product, rate, delta_e, geometry_factor",
+    "product, rate, delta_e, geometry_factor, background",
     [
-        # HIT Algorithm Document v1.11.05, Sec. 8.2 and Table 38.
-        ("hit_e_a_side_300_400_kev", 2, 0.1, 0.399),
-        ("hit_e_a_side_800_1200_kev", 4, 0.4, 0.0118),
-        ("hit_e_a_side_1200_2000_kev", 5, 0.8, 0.00134),
-        ("hit_e_a_side_gt_2000_kev", 6, 88.0, 0.0000349),
-        ("hit_e_b_side_300_400_kev", 12, 0.1, 0.399),
-        ("hit_e_b_side_400_800_kev", 13, 0.4, 0.204),
-        ("hit_e_b_side_800_1200_kev", 14, 0.4, 0.0118),
-        ("hit_e_b_side_1200_2000_kev", 15, 0.8, 0.00134),
-        ("hit_e_b_side_gt_2000_kev", 16, 88.0, 0.0000349),
+        # HIT Algorithm Document v1.11.08, Sec. 8.2 and Table 38.
+        ("hit_e_a_side_300_400_kev", 2, 0.1, 3.11, 20.75),
+        ("hit_e_a_side_800_1200_kev", 4, 0.4, 3.25, 26.34),
+        ("hit_e_a_side_1200_2000_kev", 5, 0.8, 1.81, 13.4),
+        ("hit_e_a_side_gt_2000_kev", 6, 88.0, 0.35, 6.674),
+        ("hit_e_b_side_300_400_kev", 12, 0.1, 3.11, 28.5),
+        ("hit_e_b_side_400_800_kev", 13, 0.4, 3.37, 24.55),
+        ("hit_e_b_side_800_1200_kev", 14, 0.4, 3.25, 28.0),
+        ("hit_e_b_side_1200_2000_kev", 15, 0.8, 1.81, 13.85),
+        ("hit_e_b_side_gt_2000_kev", 16, 88.0, 0.35, 5.895),
     ],
 )
 def test_calculate_electron_intensities_per_rate(
-    product, rate, delta_e, geometry_factor
+    product, rate, delta_e, geometry_factor, background
 ):
     """Tests each product reads its own rate with its own Table 38 factors."""
     epoch = str_yyyymmdd_to_ttj2000ns("20260707")
@@ -255,7 +258,7 @@ def test_calculate_electron_intensities_per_rate(
 
     intensities = calculate_electron_intensities(l1, 0.5, epoch)
 
-    expected = ((100 + rate) / 0.5) / (60 * delta_e * geometry_factor)
+    expected = ((100 + rate) / 0.5 - background) / (60 * delta_e * geometry_factor)
     assert float(intensities[product]) == pytest.approx(expected, abs=1e-3)
 
 
@@ -419,8 +422,10 @@ def test_process_hit_intensities_match_science(hit_ialirt_and_science_20260707):
 
     frame_start = science["sc_tick"].values[::20]
     science_livetime = livetime_fraction_calculation(science["livetime_counter"])
-    # Table 38, Rate 12: delta E = 0.1 MeV, geometry factor = 0.399 cm^2 sr.
-    denominator = 60 * 0.1 * 0.399
+    # Table 38 (v1.11.08), Rate 12: delta E = 0.1 MeV, geometry factor =
+    # 3.11 cm^2 sr, B-side background = 28.5 counts.
+    denominator = 60 * 0.1 * 3.11
+    background = 28.5
 
     groups = find_groups(ialirt, (0, 59), "hit_subcom", "met")
     complete_mets = [
@@ -440,6 +445,7 @@ def test_process_hit_intensities_match_science(hit_ialirt_and_science_20260707):
 
         intensity = float(record["hit_e_b_side_300_400_kev"])
         # I-ALiRT counts can be 1 lower than science (read before minute ends).
-        assert (counts - 1) / livetime / denominator - 1e-3 <= intensity
-        assert intensity <= counts / livetime / denominator + 1e-3
+        lower = ((counts - 1) / livetime - background) / denominator
+        upper = (counts / livetime - background) / denominator
+        assert lower - 1e-3 <= intensity <= upper + 1e-3
         assert record["hit_e_a_side_400_800_kev"] is None

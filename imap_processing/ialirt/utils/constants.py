@@ -153,25 +153,28 @@ hit_restricted_fields = {
     "hit_e_b_side_low_en",
 }
 
-# HIT I-ALiRT electron intensity factors from HIT Algorithm Document v1.11.05,
+# HIT I-ALiRT electron intensity factors from HIT Algorithm Document v1.11.08,
 # Table 38. Keyed by I-ALiRT rate number: A-side rates 2-6 and B-side rates
-# 12-16 (same factors as A-side). Geometry factors assume an E^-3 spectrum.
+# 12-16. delta E and sigma are the same for both sides; the background b
+# (counts) is side-specific. Geometry factors assume an E^-3 spectrum. The
+# background is the quiet-time average from 2026-11-13 to 2026-11-15 and is
+# expected to be updated periodically.
 HIT_IALIRT_ELECTRON_FACTORS = {
     # rate: delta E (MeV), geometry factor sigma (cm^2 sr), background b
-    2: {"delta_e": 0.1, "geometry_factor": 0.399, "b": 0.0},
-    3: {"delta_e": 0.4, "geometry_factor": 0.204, "b": 0.0},
-    4: {"delta_e": 0.4, "geometry_factor": 0.0118, "b": 0.0},
-    5: {"delta_e": 0.8, "geometry_factor": 0.00134, "b": 0.0},
-    6: {"delta_e": 88.0, "geometry_factor": 0.0000349, "b": 0.0},
-    12: {"delta_e": 0.1, "geometry_factor": 0.399, "b": 0.0},
-    13: {"delta_e": 0.4, "geometry_factor": 0.204, "b": 0.0},
-    14: {"delta_e": 0.4, "geometry_factor": 0.0118, "b": 0.0},
-    15: {"delta_e": 0.8, "geometry_factor": 0.00134, "b": 0.0},
-    16: {"delta_e": 88.0, "geometry_factor": 0.0000349, "b": 0.0},
+    2: {"delta_e": 0.1, "geometry_factor": 3.11, "b": 20.75},
+    3: {"delta_e": 0.4, "geometry_factor": 3.37, "b": 27.64},
+    4: {"delta_e": 0.4, "geometry_factor": 3.25, "b": 26.34},
+    5: {"delta_e": 0.8, "geometry_factor": 1.81, "b": 13.4},
+    6: {"delta_e": 88.0, "geometry_factor": 0.35, "b": 6.674},
+    12: {"delta_e": 0.1, "geometry_factor": 3.11, "b": 28.5},
+    13: {"delta_e": 0.4, "geometry_factor": 3.37, "b": 24.55},
+    14: {"delta_e": 0.4, "geometry_factor": 3.25, "b": 28.0},
+    15: {"delta_e": 0.8, "geometry_factor": 1.81, "b": 13.85},
+    16: {"delta_e": 88.0, "geometry_factor": 0.35, "b": 5.895},
 }
 
 # HIT I-ALiRT electron intensity products and their I-ALiRT rate
-# (HIT Algorithm Document v1.11.05, Sec. 8.2).
+# (HIT Algorithm Document v1.11.08, Sec. 8.2).
 HIT_IALIRT_ELECTRON_PRODUCTS = {
     "hit_e_a_side_300_400_kev": 2,
     "hit_e_a_side_400_800_kev": 3,

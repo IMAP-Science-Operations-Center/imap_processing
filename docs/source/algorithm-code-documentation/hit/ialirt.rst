@@ -8,7 +8,7 @@ I-ALiRT: The Real-Time Space Weather Product
 .. note::
 
    This page is out of date. The HIT I-ALiRT electron products are now
-   livetime-corrected intensities (algorithm document v1.11.05, Sec. 8.2).
+   livetime-corrected intensities (algorithm document v1.11.08, Sec. 8.2).
    See ``imap_processing/ialirt/l0/process_hit.py`` for the current
    implementation.
 

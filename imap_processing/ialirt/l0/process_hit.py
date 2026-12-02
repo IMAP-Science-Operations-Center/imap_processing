@@ -169,7 +169,7 @@ def calculate_electron_intensities(
     """
     Convert I-ALiRT electron counts to intensities.
 
-    HIT Algorithm Document v1.11.05, Sec. 8.2 and Eq. 32, with one stopping
+    HIT Algorithm Document v1.11.08, Sec. 8.2 and Eq. 32, with one stopping
     range and a one-minute accumulation:
 
     J = (C / livetime fraction − b) / (Δt · ΔE · σ)
