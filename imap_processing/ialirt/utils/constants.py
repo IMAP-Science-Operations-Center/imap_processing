@@ -46,9 +46,9 @@ IALIRT_DIMS = {
     "hit_e_b_side_1200_2000_kev": ["hit_epoch"],
     # >2000 keV electron intensity (B-side)
     "hit_e_b_side_gt_2000_kev": ["hit_epoch"],
-    # >1.2 MeV electron counts, Rate 5 + Rate 6 (A-side)
+    # Medium energy (<1 MeV) electrons (A-side)
     "hit_e_a_side_med_en": ["hit_epoch"],
-    # >1.2 MeV electron counts, Rate 15 + Rate 16 (B-side)
+    # Medium energy (<1 MeV) electrons (B-side)
     "hit_e_b_side_med_en": ["hit_epoch"],
     # Low energy (6 to 8 MeV) protons (Omnidirectional)
     "hit_h_omni_low_en": ["hit_epoch"],

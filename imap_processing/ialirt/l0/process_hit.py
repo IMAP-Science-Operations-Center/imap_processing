@@ -294,8 +294,12 @@ def process_hit(xarray_data: xr.Dataset) -> list[dict]:
                 "instrument": "hit",
                 "hit_epoch": hit_epoch,
                 **electron_intensities,
-                # Raw summed electron counts, kept for continuity with the
-                # pre-intensity products.
+                # Raw summed electron counts (not livetime corrected), kept for
+                # continuity with the pre-intensity products. low_en and high_en
+                # are restricted (not written to the CDF).
+                # TODO: the onboard electron bins changed on 2026-05-13, so the
+                # energy ranges in these names and their CDF descriptions may no
+                # longer be accurate. Confirm with the HIT team and update.
                 "hit_e_a_side_low_en": Decimal(
                     f"{l1['IALRT_RATE_1'] + l1['IALRT_RATE_2']:.3f}"
                 ),
