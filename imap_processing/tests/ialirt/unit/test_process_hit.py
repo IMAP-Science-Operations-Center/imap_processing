@@ -106,7 +106,7 @@ def test_process_spacecraft_packet(sc_packet_path):
     )[478]
     hit_product = process_hit(sc_xarray_data)
 
-    assert len(hit_product[0].keys()) == 22
+    assert len(hit_product[0].keys()) == 28
 
 
 def generate_prefixes(prefixes):
@@ -231,6 +231,35 @@ def test_calculate_electron_intensities():
 
 
 @pytest.mark.parametrize(
+    "product, rate, delta_e, geometry_factor",
+    [
+        # HIT Algorithm Document v1.11.05, Sec. 8.2 and Table 38.
+        ("hit_e_a_side_300_400_kev", 2, 0.1, 0.399),
+        ("hit_e_a_side_800_1200_kev", 4, 0.4, 0.0118),
+        ("hit_e_a_side_1200_2000_kev", 5, 0.8, 0.00134),
+        ("hit_e_a_side_gt_2000_kev", 6, 88.0, 0.0000349),
+        ("hit_e_b_side_300_400_kev", 12, 0.1, 0.399),
+        ("hit_e_b_side_400_800_kev", 13, 0.4, 0.204),
+        ("hit_e_b_side_800_1200_kev", 14, 0.4, 0.0118),
+        ("hit_e_b_side_1200_2000_kev", 15, 0.8, 0.00134),
+        ("hit_e_b_side_gt_2000_kev", 16, 88.0, 0.0000349),
+    ],
+)
+def test_calculate_electron_intensities_per_rate(
+    product, rate, delta_e, geometry_factor
+):
+    """Tests each product reads its own rate with its own Table 38 factors."""
+    epoch = str_yyyymmdd_to_ttj2000ns("20260707")
+    # Distinct count per rate, so a swapped rate gives a wrong value.
+    l1 = {f"IALRT_RATE_{i}": 100 + i for i in range(1, 21)}
+
+    intensities = calculate_electron_intensities(l1, 0.5, epoch)
+
+    expected = ((100 + rate) / 0.5) / (60 * delta_e * geometry_factor)
+    assert float(intensities[product]) == pytest.approx(expected, abs=1e-3)
+
+
+@pytest.mark.parametrize(
     "livetime_fraction, date",
     [(np.nan, "20260707"), (0.0, "20260707"), (0.5, "20260518")],
 )
@@ -261,6 +290,11 @@ def test_process_hit(xarray_data, caplog):
     for key in HIT_IALIRT_ELECTRON_PRODUCTS:
         assert hit_product[0][key] is None
     assert hit_product[0]["hit_he_omni_high_en"] == 0
+
+    # Raw summed counts are always released, even without intensities.
+    for record in hit_product:
+        assert record["hit_e_a_side_med_en"] is not None
+        assert record["hit_e_b_side_med_en"] is not None
 
 
 def test_decom_packets(xarray_data, hit_test_data):
@@ -368,3 +402,44 @@ def test_ialirt_matches_science(hit_ialirt_and_science_20260707):
         )
 
     assert n_groups == 4
+
+
+@pytest.mark.external_test_data
+def test_process_hit_intensities_match_science(hit_ialirt_and_science_20260707):
+    """Tests process_hit electron intensities against HIT science data.
+
+    For each complete group, the B-side 300-400 keV intensity (Rate 12) is
+    recomputed from the science frames: counts from the same minute and
+    livetime from the previous minute (see test_ialirt_matches_science).
+    """
+    ialirt, science = hit_ialirt_and_science_20260707
+
+    records = process_hit(ialirt)
+    assert len(records) == 4
+
+    frame_start = science["sc_tick"].values[::20]
+    science_livetime = livetime_fraction_calculation(science["livetime_counter"])
+    # Table 38, Rate 12: delta E = 0.1 MeV, geometry factor = 0.399 cm^2 sr.
+    denominator = 60 * 0.1 * 0.399
+
+    groups = find_groups(ialirt, (0, 59), "hit_subcom", "met")
+    complete_mets = [
+        int(groups["hit_met"][(groups["group"] == g).values].values[0])
+        for g in np.unique(groups["group"])
+        if np.array_equal(
+            groups["hit_subcom"][(groups["group"] == g).values], np.arange(60)
+        )
+    ]
+
+    for record, hit_met in zip(records, complete_mets, strict=True):
+        same = int(np.flatnonzero(frame_start == hit_met)[0])
+        prev = int(np.flatnonzero(frame_start == hit_met - 60)[0])
+        counts = science["ialirtrates"].values[same][11]
+        livetime = float(science_livetime.values[prev])
+        assert counts > 0
+
+        intensity = float(record["hit_e_b_side_300_400_kev"])
+        # I-ALiRT counts can be 1 lower than science (read before minute ends).
+        assert (counts - 1) / livetime / denominator - 1e-3 <= intensity
+        assert intensity <= counts / livetime / denominator + 1e-3
+        assert record["hit_e_a_side_400_800_kev"] is None

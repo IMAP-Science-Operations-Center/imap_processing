@@ -476,6 +476,74 @@ hit_e_b_side_gt_2000_kev:
   VALIDMIN: 0
   VAR_NOTES: A-side indicates the HIT aperture that is nominally looking in the anti-sunward direction. B-side indicates the aperture looking nominally in the sunward direction.
 
+hit_e_a_side_low_en:
+  <<: *default_float32
+  CATDESC: Count rates from HIT for electrons above 0.5 MeV, A-side aperture (anti-sunward) look direction
+  DEPEND_0: hit_epoch
+  FIELDNAM: Low energy electron count rate (A-side)
+  LABLAXIS: A-side e- >0.5 MeV
+  UNITS: counts
+  VALIDMAX: 1000000000.0
+  VALIDMIN: 0
+  VAR_NOTES: A-side indicates the HIT aperture that is nominally looking in the anti-sunward direction. B-side indicates the aperture looking nominally in the sunward direction.
+
+hit_e_a_side_med_en:
+  <<: *default_float32
+  CATDESC: Counts from HIT for electrons above 1.2 MeV, A-side aperture (anti-sunward) look direction
+  DEPEND_0: hit_epoch
+  FIELDNAM: Electron counts >1.2 MeV (A-side)
+  FORMAT: F17.6
+  LABLAXIS: A-side e- >1.2 MeV
+  UNITS: counts
+  VALIDMAX: 1000000000.0
+  VALIDMIN: 0
+  VAR_NOTES: Sum of I-ALiRT Rate 5 and Rate 6 (1200 to 2000 keV and >2000 keV), not livetime corrected. Before the 2026-05-13 HIT onboard energy bin change these rates covered different energies (<1 MeV). A-side indicates the HIT aperture that is nominally looking in the anti-sunward direction. B-side indicates the aperture looking nominally in the sunward direction.
+
+hit_e_a_side_high_en:
+  <<: *default_float32
+  CATDESC: High energy (>3 MeV) electron count rate (A-side, anti-sunward)
+  DEPEND_0: hit_epoch
+  FIELDNAM: High energy electron count rate (A-side)
+  LABLAXIS: A-side e- >3 MeV
+  UNITS: counts
+  VALIDMAX: 1000000000.0
+  VALIDMIN: 0
+  VAR_NOTES: A-side indicates the HIT aperture that is nominally looking in the anti-sunward direction. B-side indicates the aperture looking nominally in the sunward direction.
+
+hit_e_b_side_low_en:
+  <<: *default_float32
+  CATDESC: Count rates from HIT for electrons above 0.5 MeV, B-side aperture (sunward) look direction
+  DEPEND_0: hit_epoch
+  FIELDNAM: Low energy electron count rate (B-side)
+  LABLAXIS: B-side e- >0.5 MeV
+  UNITS: counts
+  VALIDMAX: 1000000000.0
+  VALIDMIN: 0
+  VAR_NOTES: A-side indicates the HIT aperture that is nominally looking in the anti-sunward direction. B-side indicates the aperture looking nominally in the sunward direction.
+
+hit_e_b_side_med_en:
+  <<: *default_float32
+  CATDESC: Counts from HIT for electrons above 1.2 MeV, B-side aperture (sunward) look direction
+  DEPEND_0: hit_epoch
+  FIELDNAM: Electron counts >1.2 MeV (B-side)
+  FORMAT: F17.6
+  LABLAXIS: B-side e- >1.2 MeV
+  UNITS: counts
+  VALIDMAX: 1000000000.0
+  VALIDMIN: 0
+  VAR_NOTES: Sum of I-ALiRT Rate 15 and Rate 16 (1200 to 2000 keV and >2000 keV), not livetime corrected. Before the 2026-05-13 HIT onboard energy bin change these rates covered different energies (<1 MeV). A-side indicates the HIT aperture that is nominally looking in the anti-sunward direction. B-side indicates the aperture looking nominally in the sunward direction.
+
+hit_e_b_side_high_en:
+  <<: *default_float32
+  CATDESC: High energy (>3 MeV) electron count rate (B-side, sunward)
+  DEPEND_0: hit_epoch
+  FIELDNAM: High energy electron count rate (B-side)
+  LABLAXIS: B-side e- >3 MeV
+  UNITS: counts
+  VALIDMAX: 1000000000.0
+  VALIDMIN: 0
+  VAR_NOTES: A-side indicates the HIT aperture that is nominally looking in the anti-sunward direction. B-side indicates the aperture looking nominally in the sunward direction.
+
 hit_h_omni_low_en:
   <<: *default_float32
   CATDESC: Counts from HIT for protons between 6 to 8 MeV, omnidirectional

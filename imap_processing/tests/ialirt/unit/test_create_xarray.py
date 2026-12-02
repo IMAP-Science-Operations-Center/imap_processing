@@ -72,6 +72,8 @@ def test_create_dataset():
             "hit_e_b_side_800_1200_kev": Decimal("0.0"),
             "hit_e_b_side_1200_2000_kev": Decimal("0.0"),
             "hit_e_b_side_gt_2000_kev": Decimal("0.0"),
+            "hit_e_a_side_med_en": Decimal("0.0"),
+            "hit_e_b_side_med_en": Decimal("0.0"),
             "hit_h_omni_low_en": Decimal("0.0"),
             "hit_h_omni_med_en": Decimal("0.0"),
             "hit_h_a_side_high_en": Decimal("0.0"),

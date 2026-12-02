@@ -46,6 +46,10 @@ IALIRT_DIMS = {
     "hit_e_b_side_1200_2000_kev": ["hit_epoch"],
     # >2000 keV electron intensity (B-side)
     "hit_e_b_side_gt_2000_kev": ["hit_epoch"],
+    # >1.2 MeV electron counts, Rate 5 + Rate 6 (A-side)
+    "hit_e_a_side_med_en": ["hit_epoch"],
+    # >1.2 MeV electron counts, Rate 15 + Rate 16 (B-side)
+    "hit_e_b_side_med_en": ["hit_epoch"],
     # Low energy (6 to 8 MeV) protons (Omnidirectional)
     "hit_h_omni_low_en": ["hit_epoch"],
     # Medium energy (12 to 15 MeV) protons (Omnidirectional)
@@ -111,6 +115,8 @@ IALIRT_DTYPES = {
     "hit_e_b_side_800_1200_kev": np.float32,
     "hit_e_b_side_1200_2000_kev": np.float32,
     "hit_e_b_side_gt_2000_kev": np.float32,
+    "hit_e_a_side_med_en": np.float32,
+    "hit_e_b_side_med_en": np.float32,
     "hit_h_omni_low_en": np.float32,
     "hit_h_omni_med_en": np.float32,
     "hit_he_omni_low_en": np.float32,
@@ -139,8 +145,12 @@ IALIRT_DTYPES = {
 }
 
 hit_restricted_fields = {
+    "hit_e_a_side_high_en",
+    "hit_e_b_side_high_en",
     "hit_h_a_side_high_en",
     "hit_h_b_side_high_en",
+    "hit_e_a_side_low_en",
+    "hit_e_b_side_low_en",
 }
 
 # HIT I-ALiRT electron intensity factors from HIT Algorithm Document v1.11.05,
