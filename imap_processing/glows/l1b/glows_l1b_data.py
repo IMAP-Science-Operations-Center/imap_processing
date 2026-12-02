@@ -1353,6 +1353,10 @@ class HistogramL1B:
         for index in match:
             # Parse the "0"/"1" character string into a boolean array
             mask_str = mask_dataset["histogram_mask_array"].values[index]
+            if len(mask_str) != len(mask):
+                raise ValueError(
+                    f"Histogram mask has {len(mask_str)} bins; expected {len(mask)}"
+                )
             mask |= np.array(list(mask_str)) == "1"
         return mask
 
