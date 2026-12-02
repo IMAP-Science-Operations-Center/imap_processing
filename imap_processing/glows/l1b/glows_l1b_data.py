@@ -292,15 +292,21 @@ class AncillaryExclusions:
         - 'angular_radius_for_masking': DataArray with dimension ('epoch', 'source')
 
     suspected_transients : xr.Dataset
-        Dataset containing suspected transient signals with time-based masks.
+        Dataset containing suspected transient signals with per-block masks.
+        Blocks are identified by the pair (first_spin_id, last_spin_id).
         Expected structure from GlowsAncillaryCombiner:
-        - 'l1b_unique_block_identifier', dimensions ('epoch', 'time_block')
+        - 'repoint', dimensions ('epoch', 'time_block'), for information only
+        - 'first_spin_id', dimensions ('epoch', 'time_block')
+        - 'last_spin_id', dimensions ('epoch', 'time_block')
         - 'histogram_mask_array', dimensions ('epoch', 'time_block')
 
     exclusions_by_instr_team : xr.Dataset
-        Dataset containing manual exclusions by instrument team with time-based masks.
+        Dataset containing manual exclusions by instrument team with per-block masks.
+        Blocks are identified by the pair (first_spin_id, last_spin_id).
         Expected structure from GlowsAncillaryCombiner:
-        - 'l1b_unique_block_identifier', dimensions ('epoch', 'time_block')
+        - 'repoint', dimensions ('epoch', 'time_block'), for information only
+        - 'first_spin_id', dimensions ('epoch', 'time_block')
+        - 'last_spin_id', dimensions ('epoch', 'time_block')
         - 'histogram_mask_array', dimensions ('epoch', 'time_block')
 
     Notes
@@ -1328,7 +1334,7 @@ class HistogramL1B:
         Parameters
         ----------
         mask_dataset : xr.Dataset
-            Dataset with ``l1b_unique_block_identifier`` and
+            Dataset with ``first_spin_id``, ``last_spin_id`` and
             ``histogram_mask_array`` variables indexed by ``time_block``.
 
         Returns
@@ -1336,24 +1342,18 @@ class HistogramL1B:
         mask : np.ndarray
             Boolean array of shape (n_bins,). True where the bin is flagged.
         """
-        # Match by timestamp within a tolerance rather than exact string equality:
-        # the ancillary file's block identifier can differ from this block's own
-        # by a few seconds, because the GLOWS team and the SDC may use different
-        # sclk kernel versions when converting the block start time. If more than
-        # one entry falls within the tolerance, use the closest one.
-        identifiers = mask_dataset["l1b_unique_block_identifier"].values.astype(
-            "datetime64[s]"
-        )
-        self_time = np.datetime64(self.unique_block_identifier)
-        diffs = np.abs(identifiers - self_time)
-        match = np.where(diffs <= np.timedelta64(5, "s"))[0]
-        if not match.size:
-            return np.zeros(len(self.histogram), dtype=bool)
-        best = match[np.argmin(diffs[match])]
-        mask_str = mask_dataset["histogram_mask_array"].values[best]
-
-        # Parse the "0"/"1" character string into a boolean array
-        mask = np.array(list(mask_str)) == "1"
+        # Blocks are identified by the pair (first_spin_id, last_spin_id);
+        # first_spin_id alone is not always unique. If the list has more than one
+        # entry for this block, the union of their masks is used.
+        match = np.where(
+            (mask_dataset["first_spin_id"].values == self.first_spin_id)
+            & (mask_dataset["last_spin_id"].values == self.last_spin_id)
+        )[0]
+        mask: np.ndarray = np.zeros(len(self.histogram), dtype=bool)
+        for index in match:
+            # Parse the "0"/"1" character string into a boolean array
+            mask_str = mask_dataset["histogram_mask_array"].values[index]
+            mask |= np.array(list(mask_str)) == "1"
         return mask
 
     def _compute_histogram_flag_array(

@@ -163,13 +163,28 @@ def mock_ancillary_exclusions():
         coords={"epoch": epoch_range},
     )
 
-    # Mask array based on data in imap_glows_suspected-transients_20250923_v002.dat.
+    # Blocks are identified by (first_spin_id, last_spin_id), see the format of
+    # imap_glows_suspected-transients_20250923_v003.dat. The spin ids are chosen
+    # not to occur in the test packet files; the first pair is used by
+    # test_glows_l1b.py::test_hist_spice_output to check the lookup.
+    mock_spin_ids = {
+        "repoint": (
+            ["epoch", "time_block"],
+            [[0, 0]] * len(epoch_range),
+        ),
+        "first_spin_id": (
+            ["epoch", "time_block"],
+            [[1000000, 1000008]] * len(epoch_range),
+        ),
+        "last_spin_id": (
+            ["epoch", "time_block"],
+            [[1000007, 1000015]] * len(epoch_range),
+        ),
+    }
+
     mock_suspected_transients = xr.Dataset(
         {
-            "l1b_unique_block_identifier": (
-                ["epoch", "time_block"],
-                [["2026-01-01T15:00:00", "2026-01-01T15:01:00"]] * len(epoch_range),
-            ),
+            **mock_spin_ids,
             "histogram_mask_array": (
                 ["epoch", "time_block"],
                 [["0" * 3600, "0" * 600 + "1" * 100 + "0" * 2900]] * len(epoch_range),
@@ -180,10 +195,7 @@ def mock_ancillary_exclusions():
 
     mock_exclusions_by_instr_team = xr.Dataset(
         {
-            "l1b_unique_block_identifier": (
-                ["epoch", "time_block"],
-                [["2026-01-01T15:00:00", "2026-01-01T15:01:00"]] * len(epoch_range),
-            ),
+            **mock_spin_ids,
             "histogram_mask_array": (
                 ["epoch", "time_block"],
                 [["0" * 100 + "1" * 10 + "0" * 3490, "0" * 3600]] * len(epoch_range),

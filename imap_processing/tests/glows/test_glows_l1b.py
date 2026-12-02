@@ -656,8 +656,9 @@ def test_hist_spice_output(
     params = {
         "histogram": np.zeros(3600),
         "seq_count_in_pkts_file": 0,
-        "first_spin_id": 0,
-        "last_spin_id": 0,
+        # matches the first block of mock_ancillary_exclusions
+        "first_spin_id": 1000000,
+        "last_spin_id": 1000007,
         "flags_set_onboard": 0,
         "is_generated_on_ground": 1,
         "number_of_spins_per_block": 1,

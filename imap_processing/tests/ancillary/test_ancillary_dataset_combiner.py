@@ -270,7 +270,7 @@ def test_glows_uv_sources_combiner(glows_ancillary_filepath):
 
 def test_glows_suspected_transients_combiner(glows_ancillary_filepath):
     file_path = (
-        glows_ancillary_filepath / "imap_glows_suspected-transients_20250923_v002.dat"
+        glows_ancillary_filepath / "imap_glows_suspected-transients_20250923_v003.dat"
     )
 
     # Test the convert_file_to_dataset method directly
@@ -280,15 +280,26 @@ def test_glows_suspected_transients_combiner(glows_ancillary_filepath):
     dataset = combiner.convert_file_to_dataset(file_path)
 
     assert dataset is not None
-    assert "l1b_unique_block_identifier" in dataset.data_vars
-    assert "histogram_mask_array" in dataset.data_vars
-    assert dataset["l1b_unique_block_identifier"].dims == ("time_block",)
+    assert "l1b_unique_block_identifier" not in dataset.data_vars
+    for var in ["repoint", "first_spin_id", "last_spin_id", "histogram_mask_array"]:
+        assert var in dataset.data_vars
+        assert dataset[var].dims == ("time_block",)
+    assert dataset.sizes["time_block"] == 4
+    np.testing.assert_array_equal(dataset["repoint"].values, [47, 47, 49, 49])
+    np.testing.assert_array_equal(
+        dataset["first_spin_id"].values, [285867, 286569, 299398, 299398]
+    )
+    np.testing.assert_array_equal(
+        dataset["last_spin_id"].values, [285874, 286569, 299398, 299406]
+    )
+    assert dataset["first_spin_id"].dtype == np.int64
+    assert all(len(mask) == 3600 for mask in dataset["histogram_mask_array"].values)
 
 
 def test_glows_exclusions_by_instr_team_combiner(glows_ancillary_filepath):
     file_path = (
         glows_ancillary_filepath
-        / "imap_glows_exclusions-by-instr-team_20250923_v002.dat"
+        / "imap_glows_exclusions-by-instr-team_20250923_v003.dat"
     )
 
     # Test the convert_file_to_dataset method directly
@@ -298,19 +309,78 @@ def test_glows_exclusions_by_instr_team_combiner(glows_ancillary_filepath):
     dataset = combiner.convert_file_to_dataset(file_path)
 
     assert dataset is not None
-    assert "l1b_unique_block_identifier" in dataset.data_vars
-    assert "histogram_mask_array" in dataset.data_vars
-    assert dataset["l1b_unique_block_identifier"].dims == ("time_block",)
+    assert "l1b_unique_block_identifier" not in dataset.data_vars
+    for var in ["repoint", "first_spin_id", "last_spin_id", "histogram_mask_array"]:
+        assert var in dataset.data_vars
+        assert dataset[var].dims == ("time_block",)
+    # Comment lines inside the data section are skipped; the duplicated entry is
+    # kept (the lookup in L1B combines duplicates).
+    assert dataset.sizes["time_block"] == 7
+    np.testing.assert_array_equal(
+        dataset["first_spin_id"].values,
+        [287582, 291702, 286569, 647734, 647734, 668207, 668207],
+    )
+    np.testing.assert_array_equal(
+        dataset["last_spin_id"].values,
+        [287589, 291709, 286569, 647734, 647742, 668214, 668214],
+    )
+    np.testing.assert_array_equal(
+        dataset["repoint"].values, [47, 48, 47, 127, 127, 131, 131]
+    )
+    assert dataset["histogram_mask_array"].values[0].count("1") == 673
 
     # Test with mocked construct_path to simulate full file path workflow
     with patch(
         "imap_data_access.AncillaryFilePath.construct_path", return_value=str(file_path)
     ):
         combiner = GlowsAncillaryCombiner(
-            ["imap_glows_exclusions-by-instr-team_20250923_v002.dat"], "20250925"
+            ["imap_glows_exclusions-by-instr-team_20250923_v003.dat"], "20250925"
         )
         assert len(combiner.timestamped_data) == 1
-        assert combiner.timestamped_data[0].version == "v002"
+        assert combiner.timestamped_data[0].version == "v003"
+        combined = combiner.combined_dataset
+        assert combined["first_spin_id"].dims == ("epoch", "first_spin_id_dim_0")
+        np.testing.assert_array_equal(
+            combined["last_spin_id"].sel(epoch=np.datetime64("2025-09-24")).values,
+            dataset["last_spin_id"].values,
+        )
+
+
+@pytest.mark.parametrize(
+    "descriptor", ["suspected-transients", "exclusions-by-instr-team"]
+)
+@pytest.mark.parametrize(
+    "bad_line",
+    [
+        # old format: timestamp identifier + mask
+        "2026-01-01T15:00:00 0101",
+        # missing repoint column
+        "287582 287589 0101",
+        # non-integer spin id
+        "47 287582 x287589 0101",
+    ],
+)
+def test_glows_spin_id_mask_files_reject_bad_lines(tmp_path, descriptor, bad_line):
+    file_path = tmp_path / f"imap_glows_{descriptor}_20250923_v001.dat"
+    file_path.write_text(
+        "# columns: repoint, first_spin_id, last_spin_id, histogram_mask_array\n"
+        f"{bad_line}\n"
+    )
+    combiner = GlowsAncillaryCombiner([], "20250925")
+    with pytest.raises(ValueError, match="repoint first_spin_id last_spin_id mask"):
+        combiner.convert_file_to_dataset(file_path)
+
+
+@pytest.mark.parametrize(
+    "descriptor", ["suspected-transients", "exclusions-by-instr-team"]
+)
+def test_glows_spin_id_mask_files_empty(tmp_path, descriptor):
+    file_path = tmp_path / f"imap_glows_{descriptor}_20250923_v001.dat"
+    file_path.write_text("# header only\n\n")
+    combiner = GlowsAncillaryCombiner([], "20250925")
+    dataset = combiner.convert_file_to_dataset(file_path)
+    assert dataset.sizes["time_block"] == 0
+    assert dataset["first_spin_id"].dtype == np.int64
 
 
 def test_glows_l2_calibration_combiner(tmp_path):
