@@ -489,15 +489,15 @@ hit_e_a_side_low_en:
 
 hit_e_a_side_med_en:
   <<: *default_float32
-  CATDESC: Counts from HIT for electrons above 1.2 MeV, A-side aperture (anti-sunward) look direction
+  CATDESC: Counts from HIT for electrons below 1 MeV, A-side aperture (sunward directed particles) look direction
   DEPEND_0: hit_epoch
-  FIELDNAM: Electron counts >1.2 MeV (A-side)
+  FIELDNAM: Medium energy electron count rate (A-side)
   FORMAT: F17.6
-  LABLAXIS: A-side e- >1.2 MeV
+  LABLAXIS: A-side e- <1 MeV
   UNITS: counts
   VALIDMAX: 1000000000.0
   VALIDMIN: 0
-  VAR_NOTES: Sum of I-ALiRT Rate 5 and Rate 6 (1200 to 2000 keV and >2000 keV), not livetime corrected. Before the 2026-05-13 HIT onboard energy bin change these rates covered different energies (<1 MeV). A-side indicates the HIT aperture that is nominally looking in the anti-sunward direction. B-side indicates the aperture looking nominally in the sunward direction.
+  VAR_NOTES: A-side indicates the HIT aperture that is nominally looking in the anti-sunward direction. B-side indicates the aperture looking nominally in the sunward direction.
 
 hit_e_a_side_high_en:
   <<: *default_float32
@@ -523,15 +523,15 @@ hit_e_b_side_low_en:
 
 hit_e_b_side_med_en:
   <<: *default_float32
-  CATDESC: Counts from HIT for electrons above 1.2 MeV, B-side aperture (sunward) look direction
+  CATDESC: Counts from HIT for electrons below 1 MeV, B-side aperture (anti-sunward directed particles) look direction
   DEPEND_0: hit_epoch
-  FIELDNAM: Electron counts >1.2 MeV (B-side)
+  FIELDNAM: Medium energy electron count rate (B-side)
   FORMAT: F17.6
-  LABLAXIS: B-side e- >1.2 MeV
+  LABLAXIS: B-side e- <1 MeV
   UNITS: counts
   VALIDMAX: 1000000000.0
   VALIDMIN: 0
-  VAR_NOTES: Sum of I-ALiRT Rate 15 and Rate 16 (1200 to 2000 keV and >2000 keV), not livetime corrected. Before the 2026-05-13 HIT onboard energy bin change these rates covered different energies (<1 MeV). A-side indicates the HIT aperture that is nominally looking in the anti-sunward direction. B-side indicates the aperture looking nominally in the sunward direction.
+  VAR_NOTES: A-side indicates the HIT aperture that is nominally looking in the anti-sunward direction. B-side indicates the aperture looking nominally in the sunward direction.
 
 hit_e_b_side_high_en:
   <<: *default_float32
