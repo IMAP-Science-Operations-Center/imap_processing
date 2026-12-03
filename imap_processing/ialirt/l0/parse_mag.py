@@ -708,15 +708,18 @@ def process_packet(
             updated_vector_magi, magi_calibration, offsets, is_magi=True
         )
 
-        # Find the first packet time that comes after the vector's time.
-        idx = np.searchsorted(sorted_attitude_time, time_data["primary_epoch"])
-        #   - sorted_attitude_time[idx] is the time of the first packet after
-        #   the vector.
-        #   - sorted_attitude_time[idx - 1] is the time of the last packet before
-        #   the vector.
+        # Find the first packet time at or after the vector's time.
+        epoch = time_data["primary_epoch"]
+        idx = np.searchsorted(sorted_attitude_time, epoch)
+        #   - sorted_attitude_time[idx] is the first packet at or after the vector.
+        #   - sorted_attitude_time[idx - 1] is the last packet before the vector.
+        #   - A vector exactly on a packet time has a known spin phase, so it
+        #   is never skipped.
         #   - MAX_ATTITUDE_GAP_NS asks whether that spacing is more than 5 s.
-        if 0 < idx < len(sorted_attitude_time) and (
-            sorted_attitude_time[idx] - sorted_attitude_time[idx - 1]
+        if (
+            0 < idx < len(sorted_attitude_time)
+            and sorted_attitude_time[idx] != epoch
+            and sorted_attitude_time[idx] - sorted_attitude_time[idx - 1]
             > MAX_ATTITUDE_GAP_NS
         ):
             gap_skipped_groups.append(group)
