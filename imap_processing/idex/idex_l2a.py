@@ -440,10 +440,14 @@ def _mask_saturated_derived_estimates(l2a_dataset: xr.Dataset) -> None:
 def calculate_rise_time_10_90(fit_parameters: NDArray) -> float:
     """Calculate the fitted leading-edge 10-90 percent rise time.
 
+    Measures how long the leading edge takes to go from 10 percent to 90 percent
+    of the peak excursion. It works on the fitted curve, not the raw samples.
+
     The thresholds are fractions of the pulse excursion from its fitted baseline
     to its analytic extremum. Normalizing the pulse removes its offset, amplitude,
-    and polarity, so negative Ion Grid pulses use the same definition. Crossings
-    are solved on the continuous leading edge, not on the waveform sample grid.
+    and polarity, so negative Ion Grid pulses use the same definition. Threshold
+    crossings are solved on the continuous leading edge, not on the waveform
+    sample grid.
 
     Parameters
     ----------
@@ -470,7 +474,7 @@ def calculate_rise_time_10_90(fit_parameters: NDArray) -> float:
 
     # Solve in units of peak_delay to keep tolerances independent of units
     # and avoid subtracting nearly equal absolute crossing times.
-    t10, t90 = (
+    thresh10, thresh90 = (
         root_scalar(
             lambda fraction, level: (
                 -np.expm1(-fraction * peak_delay / rise)
@@ -484,7 +488,7 @@ def calculate_rise_time_10_90(fit_parameters: NDArray) -> float:
         ).root
         for level in (0.1, 0.9)
     )
-    return float((t90 - t10) * peak_delay)
+    return float((thresh90 - thresh10) * peak_delay)
 
 
 def calculate_velocity_and_mass(
