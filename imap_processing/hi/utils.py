@@ -72,6 +72,12 @@ class HiConstants:
         with a time tag less than this value are excluded from Pointing Set
         counts, and these ticks are excluded from exposure time. See IMAP-Hi
         Algorithm Document Sections 2.3.4 and 2.3.5.
+    ESA_STEP_END_EXCLUSION_S : float
+        Duration in seconds at the end of each 8-spin ESA step that is dropped
+        to avoid flight software issues. Direct events with a time tag in this
+        window are excluded from Pointing Set counts and backgrounds, and clock
+        ticks that start in this window are excluded from exposure time. See
+        IMAP-Hi Algorithm Document Sections 2.3.4 and 2.3.5.
     TOF1_TICK_DUR : int
         Duration of Time-of-Flight 1 clock tick in nanoseconds.
     TOF2_TICK_DUR : int
@@ -124,6 +130,7 @@ class HiConstants:
     DE_CLOCK_TICK_S = DE_CLOCK_TICK_US / 1e6
     HALF_CLOCK_TICK_S = DE_CLOCK_TICK_S / 2
     N_FLYBACK_TICKS = 3
+    ESA_STEP_END_EXCLUSION_S = 0.030
 
     TOF1_TICK_DUR = 1  # 1 ns
     TOF2_TICK_DUR = 1  # 1 ns
@@ -324,6 +331,59 @@ def create_dataset_variables(
             var, attrs, shape=variable_shape, coords=coords, fill_value=fill_value
         )
     return new_variables
+
+
+def get_esa_step_spin_bounds(
+    ccsds_mets: npt.ArrayLike, spin_df: pd.DataFrame
+) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
+    """
+    Get the start and end METs of the 8-spin groups that end ESA steps.
+
+    For each packet creation time (`ccsds_met`) of the last DE packet at an
+    ESA step, find the last spin start time in the input spin dataframe at or
+    before `ccsds_met` + 2 seconds. That spin start is the end of the ESA step
+    and the start is 8 spins earlier.
+
+    Parameters
+    ----------
+    ccsds_mets : numpy.typing.ArrayLike
+        The CCSDS MET of the last DE packet at each ESA step.
+    spin_df : pandas.DataFrame
+        Universal spin table dataframe. The spin pulse triggers the ESA step,
+        so this should be built from the uncorrected spin start times.
+
+    Returns
+    -------
+    start_mets : numpy.ndarray
+        MET of the spin start at which each ESA step began.
+    end_mets : numpy.ndarray
+        MET of the spin start at which each ESA step ended. Both start and end
+        are NaN for an ESA step whose `ccsds_met` is more than half a spin
+        after the matched spin start, or that has fewer than 8 spins before
+        the matched spin start in the spin table.
+    """
+    ccsds_mets = np.asarray(ccsds_mets, dtype=float)
+    spin_start_mets = spin_df.spin_start_met.to_numpy()
+    spin_periods = spin_df.spin_period_sec.to_numpy()
+    # The CCSDS packet gets created just AFTER the final spin in the 8-spin
+    # ESA step group so the last spin start before it is the end time. The
+    # start time is 8-spins earlier.
+    # CCSDS MET has one second resolution, add two to it to make sure it is
+    # greater than the spin start time it ended on. Theotretically, adding
+    # one second should be sufficeint, but in practice, with flight data, adding
+    # two seconds was found to be necessary.
+    end_inds = np.searchsorted(spin_start_mets, ccsds_mets + 2, side="right") - 1
+    # Needs 8 spins before the end in the spin table to get a start time.
+    valid = end_inds >= 8
+    # Clip so that invalid entries still index the table; they are masked below.
+    end_inds = np.clip(end_inds, 0, None)
+    start_inds = np.clip(end_inds - 8, 0, None)
+    # If the packet is more than 1/2 spin after the matched spin start, the
+    # spin table does not match this pointing.
+    valid &= ccsds_mets - spin_start_mets[end_inds] <= spin_periods[end_inds] / 2
+    start_mets = np.where(valid, spin_start_mets[start_inds], np.nan)
+    end_mets = np.where(valid, spin_start_mets[end_inds], np.nan)
+    return start_mets, end_mets
 
 
 class CoincidenceBitmap(IntEnum):
