@@ -41,7 +41,8 @@ dependencies = [
     "xarray>=2024.10.0,<2026",
     "numpy>=2,<3",
     "sammi-cdf>=1.0.2,<2",
-    "scipy>=1.13,<2"
+    "scipy>=1.13,<2",
+    "numba>=0.60"
 ]
 
 [tool.poetry]
@@ -147,3 +148,8 @@ explicit_package_bases = true
 follow_imports = 'skip' #may want to remove
 exclude = ["tests"]
 packages = ["imap_processing" , "tools"]
+
+[[tool.mypy.overrides]]
+# numba is untyped, so every @numba.njit would make its function untyped
+module = "imap_processing.swapi.forward_model.*"
+disallow_untyped_decorators = false

@@ -1,17 +1,30 @@
-from unittest import mock
-
 import numpy as np
 import pandas as pd
 import pytest
 import xarray as xr
 
 from imap_processing import imap_module_directory
+from imap_processing.ialirt.l0 import process_swapi
 from imap_processing.ialirt.l0.process_swapi import (
-    Consts,
-    count_rate,
-    geometric_mean,
-    optimize_pseudo_parameters,
+    _complete_coarse_sweeps,
+    _fit_chunk,
+    _inertial_to_swapi,
+    _voltages_for_table,
     process_swapi_ialirt,
+)
+from imap_processing.spice.time import et_to_ttj2000ns, str_to_et
+from imap_processing.swapi.constants import (
+    NOMINAL_K_FACTOR,
+    SWEEP_CADENCE_SECONDS,
+    Species,
+)
+from imap_processing.swapi.fitting.common import OneMinuteChunk
+from imap_processing.swapi.forward_model.maxwellian.builder import (
+    maxwellian_model,
+)
+from imap_processing.swapi.forward_model.response.deadtime import deadtime_factor
+from imap_processing.swapi.forward_model.response.measurement_times import (
+    sweep_measurement_times,
 )
 from imap_processing.swapi.l2.swapi_l2 import SWAPI_LIVETIME
 from imap_processing.swapi.swapi_utils import read_swapi_lut_table
@@ -19,494 +32,354 @@ from imap_processing.utils import packet_file_to_datasets
 
 
 @pytest.fixture(scope="session")
-def xtce_swapi_path():
-    """Returns the xtce auxiliary directory."""
-    return imap_module_directory / "ialirt" / "packet_definitions" / "ialirt_swapi.xml"
-
-
-@pytest.fixture(scope="session")
-def binary_packet_path():
-    """Returns the binary packet path."""
-    return (
-        imap_module_directory
-        / "tests"
-        / "ialirt"
-        / "data"
-        / "l0"
-        / "BinLog CCSDS_FRAG_TLM_20240826_152323Z_IALIRT_data_for_SDC.bin"
-    )
-
-
-@pytest.fixture(scope="session")
 def esa_unit_conversion_table() -> pd.DataFrame:
-    """
-    Read the ESA unit conversion table.
-
-    Returns
-    -------
-    esa_unit_conversion_table : pandas.DataFrame
-        The ESA unit conversion table.
-    """
     esa_file_path = (
         imap_module_directory
-        / "tests/swapi/lut/imap_swapi_esa-unit-conversion_20250626_v001.csv"
+        / "tests/swapi/lut/imap_swapi_esa-unit-conversion_20251210_v002.csv"
     )
     df = read_swapi_lut_table(esa_file_path)
     return df
 
 
-@pytest.fixture(scope="session")
-def swapi_test_data():
-    """Returns the l0 validation dataframe."""
-    data_path = (
-        imap_module_directory
-        / "tests"
-        / "ialirt"
-        / "data"
-        / "l0"
-        / "eu_SWP_IAL_20240826_152033.csv"
-    )
-    data = pd.read_csv(data_path)
+@pytest.mark.parametrize(
+    "table_id, expected_first, expected_last",
+    [
+        # Sweep 0 has two timestamps (2/11/2025 and 5/19/2025); the latest
+        # one (622.52 ... 51.81) should be used, not the older (619 ... 57).
+        (0, [622.52, 622.52], [56.5, 51.81]),
+        (1, [2994.5, 2994.5], [56.5, 51.81]),
+        # This is the one used in flight
+        (2, [10240.0, 9389.94292], [56.5, 51.81]),
+    ],
+)
+def test_voltages_for_table(
+    esa_unit_conversion_table, table_id, expected_first, expected_last
+):
+    """Test that voltages_for_table() returns the absolute value of the 62
+    coarse ESA step voltages from the most recent LUT entry for the sweep
+    table."""
+    voltages = _voltages_for_table(esa_unit_conversion_table, table_id)
 
-    return data
+    assert voltages.shape == (62,)
+    assert voltages.dtype == np.float64
+    assert np.all(voltages > 0)
+    np.testing.assert_allclose(voltages[:2], expected_first)
+    np.testing.assert_allclose(voltages[-2:], expected_last)
 
 
-@pytest.fixture
-def xarray_data(binary_packet_path, xtce_swapi_path):
-    """Create SWAPI xarray dataset for testing."""
-
-    xarray_data = packet_file_to_datasets(
-        binary_packet_path, xtce_swapi_path, use_derived_value=True
-    )[1187]
-    return xarray_data
-
-
-@pytest.fixture
-def sc_xarray_data(sc_packet_path):
-    """Extract spacecraft packet for testing."""
-
-    packet_path, xtce_ialirt_path = sc_packet_path
-    sc_xarray_data = packet_file_to_datasets(
-        packet_path, xtce_ialirt_path, use_derived_value=False
-    )[478]
-    return sc_xarray_data
+def test_voltages_for_table_unknown_sweep(esa_unit_conversion_table):
+    """Test that voltages_for_table() raises for a sweep not in the LUT."""
+    with pytest.raises(ValueError, match="No esa unit conversion available"):
+        _voltages_for_table(esa_unit_conversion_table, 99)
 
 
 @pytest.fixture
-def ialirt_test_data():
-    """Extract test data for unit tests below."""
-
-    energy_data = pd.read_csv(
-        f"{imap_module_directory}/tests/ialirt/data/l0/ialirt_test_data.csv"
+def sample_unpacked_data(sc_packet_path, furnish_kernels):
+    """Flight I-ALiRT packets from 2026-03-31 (25 consecutive complete sweeps)."""
+    _, xtce_path = sc_packet_path
+    packet_files = sorted(
+        (imap_module_directory / "tests/ialirt/data/l0").glob(
+            "iois_1_packets_2026_090_*"
+        )
     )
-    count_rates = energy_data["Count Rates [Hz]"].to_numpy()
-    count_rates = np.tile(count_rates, (2, 1))
-    count_rates_errors = energy_data["Count Rates Error [Hz]"].to_numpy()
-    count_rates_errors = np.tile(count_rates_errors, (2, 1))
-
-    return [count_rates, count_rates_errors]
-
-
-def test_decom_packets(xarray_data, swapi_test_data):
-    """Check that all instrument parameters are accounted for after decom."""
-
-    # TODO: confirm w/ SWAPI team validity_enum flag can be
-    #  consistent with other instruments.
-    fields_to_test = {
-        "swapi_flag": "I_ALIRT_STATUS",
-        "swapi_reserved": "INST_RES_ST",
-        "swapi_seq_number": "SEQ_NUMBER",
-        "swapi_version": "SWEEP_TABLE",
-        "swapi_coin_cnt0": "COIN_CNT0",
-        "swapi_coin_cnt1": "COIN_CNT1",
-        "swapi_coin_cnt2": "COIN_CNT2",
-        "swapi_coin_cnt3": "COIN_CNT3",
-        "swapi_coin_cnt4": "COIN_CNT4",
-        "swapi_coin_cnt5": "COIN_CNT5",
-        "swapi_spare": "SPARE",
-        "swapi_shcoarse": "SHCOARSE",
-    }
-    _, index, test_index = np.intersect1d(
-        xarray_data["swapi_acq"], swapi_test_data["ACQ_TIME"], return_indices=True
-    )
-
-    for xarray_field, test_field in fields_to_test.items():
-        actual_values = xarray_data[xarray_field].values[index]
-        expected_values = swapi_test_data[test_field].values[test_index]
-
-        # Assert that all values match
-        assert np.all(actual_values == expected_values), (
-            f"Mismatch found in {xarray_field}: "
-            f"actual {actual_values}, expected {expected_values}"
+    with furnish_kernels(["naif0012.tls", "imap_sclk_0036.tsc"]):
+        return xr.concat(
+            [
+                packet_file_to_datasets(f, xtce_path, use_derived_value=False)[478]
+                for f in packet_files
+            ],
+            dim="epoch",
         )
 
 
 @pytest.mark.external_test_data
-@mock.patch("imap_processing.ialirt.l0.process_swapi.process_sweep_data")
-def test_process_swapi_ialirt(
-    mock_process_sweep_data,
-    xarray_data,
-    ialirt_test_data,
-    sc_xarray_data,
-    esa_unit_conversion_table,
+def test_complete_coarse_sweeps_peak_matches_l2(
+    sample_unpacked_data, esa_unit_conversion_table
 ):
-    """Test that the process_swapi_ialirt() function returns expected keys."""
+    # TODO rewrite this
+    """Spot check complete_sweeps() on flight I-ALiRT packets: the peak voltage and
+    peak count rate of a sweep match the SWAPI L2 sweep with the same start time."""
+    sweep_start_met = 512629392
+    l2_peak_energy = 1038.004216
+    l2_peak_count_rate = 10379.311
 
-    mock_process_sweep_data.return_value = ialirt_test_data[0]
+    sweeps = _complete_coarse_sweeps(sample_unpacked_data, esa_unit_conversion_table)
+    assert sweeps is not None
+    assert sweeps["count_rate"].shape == (25, 62)
+    np.testing.assert_array_equal(
+        sweeps["esa_energy"].values,
+        np.broadcast_to(
+            _voltages_for_table(esa_unit_conversion_table, 4),
+            sweeps["esa_energy"].shape,
+        ),
+    )
 
-    # Adding necessary time variables from spacecraft packet
-    xarray_data = xarray_data.assign(sc_sclk_sec=sc_xarray_data["sc_sclk_sec"])
-    xarray_data["sc_sclk_sec"].data = sc_xarray_data["sc_sclk_sec"][
-        0 : xarray_data["swapi_flag"].shape[0]
-    ].data
-    xarray_data = xarray_data.assign(sc_sclk_sub_sec=sc_xarray_data["sc_sclk_sub_sec"])
-    xarray_data["sc_sclk_sub_sec"].data = sc_xarray_data["sc_sclk_sub_sec"][
-        0 : xarray_data["swapi_flag"].shape[0]
-    ].data
+    sweep = sweeps.isel(sweep=sweeps["sweep_start_met"].values == sweep_start_met)
+    assert sweep.sizes["sweep"] == 1
+    sweep = sweep.isel(sweep=0)
 
-    swapi_result = process_swapi_ialirt(xarray_data, esa_unit_conversion_table)
+    peak = np.argmax(sweep["count_rate"].values)
+    peak_voltage = sweep["esa_energy"].values[peak]
+    # L2 esa_energy [eV/q] = voltage * K factor (1.93 in the LUT).
+    np.testing.assert_allclose(peak_voltage, l2_peak_energy / 1.93, rtol=1e-3)
 
-    assert swapi_result[0]["swapi_pseudo_proton_speed"] is None
-    assert swapi_result[0]["swapi_pseudo_proton_density"] is None
-    assert swapi_result[0]["swapi_pseudo_proton_temperature"] is None
+    # I-ALiRT counts are compressed by 16 (truncated), so the peak rate
+    # is the L2 rate rounded down to a multiple of 16 counts.
+    peak_count_rate = sweep["count_rate"].values[peak]
+    l2_peak_counts = round(l2_peak_count_rate * SWAPI_LIVETIME)
+    np.testing.assert_allclose(
+        peak_count_rate, (l2_peak_counts // 16 * 16) / SWAPI_LIVETIME, rtol=1e-9
+    )
 
 
 @pytest.mark.external_test_data
-@mock.patch("imap_processing.ialirt.l0.process_swapi.optimize_pseudo_parameters")
-@mock.patch("imap_processing.ialirt.l0.process_swapi.process_sweep_data")
-def test_process_swapi_ialirt_large_counts(
-    mock_process_sweep_data,
-    mock_optimize,
-    xarray_data,
-    sc_xarray_data,
-    esa_unit_conversion_table,
+def test_complete_coarse_sweeps_spin_period(
+    sample_unpacked_data, esa_unit_conversion_table
+):
+    # TODO rewrite this
+    """Test the per-sweep spin period parsing behavior."""
+    # the spin period is all ~14.889 s here
+    sweeps = _complete_coarse_sweeps(sample_unpacked_data, esa_unit_conversion_table)
+    assert sweeps is not None
+    np.testing.assert_allclose(sweeps["spin_period"].values, 14.889, rtol=1e-4)
+
+    # if there are no valid values for the sweep, NaN spin period for just that sweep
+    acq = sample_unpacked_data["swapi_acq"].values
+    first_start = sweeps["sweep_start_met"].values[0]
+    modified = sample_unpacked_data.copy(deep=True)
+    in_first_sweep = (acq >= first_start) & (acq < first_start + 12)
+    modified["sc_spinperiodvalid"].values[in_first_sweep] = 0
+    sweeps = _complete_coarse_sweeps(modified, esa_unit_conversion_table)
+    assert sweeps is not None
+    assert np.isnan(sweeps["spin_period"].values[0])
+    assert np.all(np.isfinite(sweeps["spin_period"].values[1:]))
+
+
+@pytest.mark.external_test_data
+def test_complete_coarse_sweeps_drops_incomplete(
+    sample_unpacked_data, esa_unit_conversion_table
+):
+    # TODO rewrite this
+    """Test that complete_sweeps() drops a sweep with a missing or duplicated
+    packet, keeps the others, and returns None when no sweep is complete."""
+    acq = sample_unpacked_data["swapi_acq"].values
+    baseline = _complete_coarse_sweeps(sample_unpacked_data, esa_unit_conversion_table)
+    assert baseline is not None
+    all_starts = baseline["sweep_start_met"].values
+
+    # drop the 6th packet (seq 5) of the second sweep.
+    dropped_start = all_starts[1]
+    missing = sample_unpacked_data.isel(epoch=acq != dropped_start + 5)
+    sweeps = _complete_coarse_sweeps(missing, esa_unit_conversion_table)
+    assert sweeps is not None
+    expected = all_starts[all_starts != dropped_start]
+    np.testing.assert_array_equal(sweeps["sweep_start_met"].values, expected)
+
+    # repeat the 6th packet of the third sweep.
+    repeated_start = all_starts[2]
+    i_repeat = int(np.flatnonzero(acq == repeated_start + 5)[0])
+    with_duplicate = xr.concat(
+        [sample_unpacked_data, sample_unpacked_data.isel(epoch=[i_repeat])],
+        dim="epoch",
+    ).sortby("epoch")
+    sweeps = _complete_coarse_sweeps(with_duplicate, esa_unit_conversion_table)
+    assert sweeps is not None
+    expected = all_starts[all_starts != repeated_start]
+    np.testing.assert_array_equal(sweeps["sweep_start_met"].values, expected)
+
+    # less than 12s of data -> no full sweeps
+    assert (
+        _complete_coarse_sweeps(
+            sample_unpacked_data.isel(epoch=slice(0, 11)), esa_unit_conversion_table
+        )
+        is None
+    )
+
+
+@pytest.mark.external_test_data
+def test_complete_coarse_sweeps_large_counts(
+    sample_unpacked_data, esa_unit_conversion_table, monkeypatch
 ):
     """Test that uint16 counts above 4095 don't overflow when decompressed."""
-    mock_process_sweep_data.return_value = np.full((1, 72), 4370, dtype=np.uint16)
-    mock_optimize.return_value = np.array([400.0, 5.0, 60000.0])
+    baseline = _complete_coarse_sweeps(sample_unpacked_data, esa_unit_conversion_table)
+    assert baseline is not None
+    n_sweeps = baseline.sizes["sweep"]
 
-    xarray_data = xarray_data.assign(sc_sclk_sec=sc_xarray_data["sc_sclk_sec"])
-    xarray_data["sc_sclk_sec"].data = sc_xarray_data["sc_sclk_sec"][
-        0 : xarray_data["swapi_flag"].shape[0]
-    ].data
-    xarray_data = xarray_data.assign(sc_sclk_sub_sec=sc_xarray_data["sc_sclk_sub_sec"])
-    xarray_data["sc_sclk_sub_sec"].data = sc_xarray_data["sc_sclk_sub_sec"][
-        0 : xarray_data["swapi_flag"].shape[0]
-    ].data
-
-    process_swapi_ialirt(xarray_data, esa_unit_conversion_table)
-
-    count_rates = mock_optimize.call_args[0][0]
-    np.testing.assert_allclose(count_rates, (4370 * 16 + 8) / SWAPI_LIVETIME)
-
-
-def test_count_rate():
-    """Use random realistic values to test for expected output of count_rate()."""
-
-    actual_result = count_rate(1370, *[550, 5.27, 1e5])
-    expected_result = 3073.023325893161 * Consts.temporary_density_factor
-    assert np.isclose(actual_result, expected_result), (
-        f"The actual result of count_rate()"
-        f" {actual_result} does not "
-        f"match the expected result "
-        f"{expected_result}."
+    monkeypatch.setattr(
+        process_swapi,
+        "process_sweep_data",
+        lambda *a, **k: np.full((n_sweeps, 72), 4370, dtype=np.uint16),
     )
-
-
-def test_optimize_parameters():
-    """Test that the optimize_pseudo_parameters() function works correctly."""
-
-    # The following files and values are all validation sets provided by the SWAPI team.
-    test_data = {
-        "test_set_1": {
-            "file_name": "ialirt_test_data_u_sw_550_n_sw_5_T_sw_100000_v2.csv",
-            "expected_values": {  # expected output and acceptable tolerance
-                "pseudo_speed": (550, 0.01),
-                "pseudo_density": (5 / Consts.temporary_density_factor, 0.14),
-                "pseudo_temperature": (1e5, 0.25),
-            },
-        },
-        "test_set_2": {
-            "file_name": "ialirt_test_data_u_sw_650_n_sw_3.0_T_sw_120000_v2.csv",
-            "expected_values": {  # expected output and acceptable tolerance
-                "pseudo_speed": (650, 0.01),
-                "pseudo_density": (3 / Consts.temporary_density_factor, 0.3),
-                "pseudo_temperature": (1.2e5, 0.28),
-            },
-        },
-        "test_set_3": {
-            "file_name": "ialirt_test_data_u_sw_400_n_sw_6.0_T_sw_80000_v2.csv",
-            "expected_values": {  # expected output and acceptable tolerance
-                "pseudo_speed": (400, 0.01),
-                "pseudo_density": (6 / Consts.temporary_density_factor, 0.39),
-                "pseudo_temperature": (8e4, 0.2),
-            },
-        },
-    }
-
-    calibration_test_file = pd.read_csv(
-        f"{imap_module_directory}/tests/ialirt/data/l0/swapi_ialirt_energy_steps.csv"
-    )
-    energy_passbands = calibration_test_file["Energy"][0:63].to_numpy().astype(float)
-
-    for test_set in test_data:
-        energy_data = pd.read_csv(
-            f"{imap_module_directory}/tests/ialirt/data/l0/"
-            f"{test_data[test_set]['file_name']}",
-        )
-        count_rates = energy_data["Count Rates [Hz]"].to_numpy(copy=True)
-        count_rates[0] = 0.0
-        count_rates_errors = energy_data["Count Rates Error [Hz]"].to_numpy()
-
-        result = optimize_pseudo_parameters(
-            count_rates, count_rates_errors, energy_passbands
-        )
-
-        result_dict = {
-            "pseudo_speed": result[0],
-            "pseudo_density": result[1],
-            "pseudo_temperature": result[2],
-        }
-
-        for param in test_data[test_set]["expected_values"]:
-            (
-                np.testing.assert_allclose(
-                    result_dict[param],
-                    test_data[test_set]["expected_values"][param][0],
-                    rtol=test_data[test_set]["expected_values"][param][1],
-                ),
-                f"{param} did not match the expected result within the tolerance.",
-            )
-
-
-def test_optimize_parameters_exception_handling():
-    """Test that the optimize_pseudo_parameters() function reports
-    speed only when given data that causes curve_fit to fail."""
-
-    expected_speed = 557.279273  # peak passband speed
-    file_name = "ialirt_test_data_u_sw_550_n_sw_5_T_sw_100000_v2.csv"
-
-    calibration_test_file = pd.read_csv(
-        f"{imap_module_directory}/tests/ialirt/data/l0/swapi_ialirt_energy_steps.csv"
-    )
-    energy_passbands = calibration_test_file["Energy"][0:63].to_numpy().astype(float)
-
-    energy_data = pd.read_csv(
-        f"{imap_module_directory}/tests/ialirt/data/l0/{file_name}"
-    )
-    count_rates = energy_data["Count Rates [Hz]"].to_numpy(copy=True)
-    count_rates[0] = 0.0
-    count_rates = np.tile(count_rates, (2, 1))
-    count_rates_errors = energy_data["Count Rates Error [Hz]"].to_numpy()
-
-    """
-    code to select the random seed:
-    for i in range(100):
-    np.random.seed(i)
-    result = optimize_pseudo_parameters(count_rates *
-    np.abs(np.random.standard_normal(size=count_rates.shape)),
-    count_rates_errors, energy_passbands)
-    if np.isclose(result['pseudo_speed'][0], expected_speed,
-    rtol=1e-6) and np.isnan(result['pseudo_density'][0]):
-        print(i)
-    """
-    np.random.seed(14)
-    speed, density, temperature = optimize_pseudo_parameters(
-        count_rates * np.abs(np.random.standard_normal(size=count_rates.shape)),
-        count_rates_errors,
-        energy_passbands,
-    )
-
-    np.testing.assert_allclose(speed, expected_speed, rtol=1e-6)
-    np.testing.assert_allclose(density, np.nan)
-    np.testing.assert_allclose(temperature, np.nan)
-
-
-def test_optimize_parameters_bad_fit_handling():
-    """Test that the optimize_pseudo_parameters() function
-    reports speed only when the fit is too poor."""
-
-    file_name = "ialirt_test_data_u_sw_550_n_sw_5_T_sw_100000_v2.csv"
-
-    calibration_test_file = pd.read_csv(
-        f"{imap_module_directory}/tests/ialirt/data/l0/swapi_ialirt_energy_steps.csv"
-    )
-    energy_passbands = calibration_test_file["Energy"][0:63].to_numpy().astype(float)
-
-    energy_data = pd.read_csv(
-        f"{imap_module_directory}/tests/ialirt/data/l0/{file_name}"
-    )
-    count_rates = energy_data["Count Rates [Hz]"].to_numpy(copy=True)
-    count_rates[0] = 0.0
-    count_rates_errors = energy_data["Count Rates Error [Hz]"].to_numpy()
-
-    # add high-amplitude randomness to the count rates to make the fit poor
-    np.random.seed(0)
-    count_rates = count_rates + np.abs(
-        np.random.standard_normal(size=count_rates.shape) * count_rates.max()
-    )
-
-    speed, density, temperature = optimize_pseudo_parameters(
-        count_rates, count_rates_errors, energy_passbands
-    )
-
-    expected_speed = (
-        np.sqrt(energy_passbands[count_rates.argmax(axis=-1)]) * Consts.speed_coeff
-    )
-
-    np.testing.assert_allclose(speed, expected_speed, rtol=1e-6)
-    np.testing.assert_allclose(density, np.nan)
-    np.testing.assert_allclose(temperature, np.nan)
-
-
-def test_optimize_parameters_bad_covariance_handling():
-    """Test that the optimize_pseudo_parameters() function
-    reports speed only when output covariance is nonsensical."""
-
-    file_name = "ialirt_test_data_u_sw_550_n_sw_5_T_sw_100000_v2.csv"
-
-    calibration_test_file = pd.read_csv(
-        f"{imap_module_directory}/tests/ialirt/data/l0/swapi_ialirt_energy_steps.csv"
-    )
-    energy_passbands = calibration_test_file["Energy"][0:63].to_numpy().astype(float)
-
-    energy_data = pd.read_csv(
-        f"{imap_module_directory}/tests/ialirt/data/l0/{file_name}"
-    )
-    count_rates = energy_data["Count Rates [Hz]"].to_numpy(copy=True)
-    count_rates[0] = 0.0
-    count_rates_errors = energy_data["Count Rates Error [Hz]"].to_numpy(copy=True)
-
-    # setting errors to 0 results in infinite covariance
-    count_rates_errors *= 0
-
-    speed, density, temperature = optimize_pseudo_parameters(
-        count_rates, count_rates_errors, energy_passbands
-    )
-
-    expected_speed = (
-        np.sqrt(energy_passbands[count_rates.argmax(axis=-1)]) * Consts.speed_coeff
-    )
-
-    np.testing.assert_allclose(speed, expected_speed, rtol=1e-6)
-    np.testing.assert_allclose(density, np.nan)
-    np.testing.assert_allclose(temperature, np.nan)
-
-
-def test_geometric_mean():
-    """Test geometric_mean function."""
-
-    swapi_met_list = [12, 24, 36, 48, 60]
-
-    pseudo_proton_speed_list = [400, 420, 440, 460, 480]
-    pseudo_proton_density_list = [5.0, 6.0, 7.0, 8.0, 9.0]
-    pseudo_proton_temperature_list = [60000, 62000, 64000, 66000, 68000]
-
-    avg_swapi_met, avg_density, avg_speed, avg_temperature = geometric_mean(
-        swapi_met_list,
-        pseudo_proton_speed_list,
-        pseudo_proton_density_list,
-        pseudo_proton_temperature_list,
-    )
-
-    expected_density = np.exp(np.mean(np.log(pseudo_proton_density_list)))
-    expected_speed = np.exp(np.mean(np.log(pseudo_proton_speed_list)))
-    expected_temperature = np.exp(np.mean(np.log(pseudo_proton_temperature_list)))
-    expected_met = np.mean(swapi_met_list)
-
-    assert np.isclose(avg_density, expected_density)
-    assert np.isclose(avg_speed, expected_speed)
-    assert np.isclose(avg_temperature, expected_temperature)
-    assert np.isclose(avg_swapi_met, expected_met)
-
-
-def test_geometric_mean_nan():
-    """Test geometric_mean function."""
-
-    swapi_met_list = [12, 24, 36, 48, 60]
-
-    pseudo_proton_speed_list = [400, 420, 440, 460, np.nan]
-    pseudo_proton_density_list = [5.0, 6.0, 7.0, 8.0, np.nan]
-    pseudo_proton_temperature_list = [60000, 62000, 64000, 66000, np.nan]
-
-    avg_swapi_met, avg_density, avg_speed, avg_temperature = geometric_mean(
-        swapi_met_list,
-        pseudo_proton_speed_list,
-        pseudo_proton_density_list,
-        pseudo_proton_temperature_list,
-    )
-
-    expected_density = np.exp(np.mean(np.log(pseudo_proton_density_list[0:4])))
-    expected_speed = np.exp(np.mean(np.log(pseudo_proton_speed_list[0:4])))
-    expected_temperature = np.exp(np.mean(np.log(pseudo_proton_temperature_list[0:4])))
-    expected_met = np.mean(swapi_met_list[0:4])
-
-    assert np.isclose(avg_density, expected_density)
-    assert np.isclose(avg_speed, expected_speed)
-    assert np.isclose(avg_temperature, expected_temperature)
-    assert np.isclose(avg_swapi_met, expected_met)
-
-
-def test_geometric_gaps():
-    """Test geometric_mean function."""
-
-    swapi_met_list = [0, 12, 24, 36, 240, 252, 264, 272, 284]
-
-    bool_check = len(swapi_met_list) >= 5 and np.all(
-        np.isclose(np.diff(swapi_met_list[-5:]), 12.0, atol=0.05)
-    )
-    assert not bool_check
-
-    pseudo_proton_speed_list = [400, 420, 440, 460, 480, 500, 520, 540, 560]
-    pseudo_proton_density_list = [5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0, 13.0]
-    pseudo_proton_temperature_list = [
-        60000,
-        62000,
-        64000,
-        66000,
-        68000,
-        70000,
-        72000,
-        74000,
-        76000,
-    ]
-
-    avg_swapi_met, avg_density, avg_speed, avg_temperature = geometric_mean(
-        swapi_met_list[4::],
-        pseudo_proton_speed_list[4::],
-        pseudo_proton_density_list[4::],
-        pseudo_proton_temperature_list[4::],
-    )
-
-    expected_density = np.exp(np.mean(np.log(pseudo_proton_density_list[4::])))
-    expected_speed = np.exp(np.mean(np.log(pseudo_proton_speed_list[4::])))
-    expected_temperature = np.exp(np.mean(np.log(pseudo_proton_temperature_list[4::])))
-    expected_met = np.mean(swapi_met_list[4::])
-
-    assert np.isclose(avg_density, expected_density)
-    assert np.isclose(avg_speed, expected_speed)
-    assert np.isclose(avg_temperature, expected_temperature)
-    assert np.isclose(avg_swapi_met, expected_met)
+    sweeps = _complete_coarse_sweeps(sample_unpacked_data, esa_unit_conversion_table)
+    assert sweeps is not None
+    np.testing.assert_allclose(sweeps["count_rate"].values, 4370 * 16 / SWAPI_LIVETIME)
 
 
 @pytest.mark.external_test_data
-def test_process_spacecraft_packet(
-    esa_unit_conversion_table, swapi_postlaunch_sc_packet_path
+def test_process_swapi_ialirt(
+    sample_unpacked_data, esa_unit_conversion_table, furnish_kernels, swapi_calibration
 ):
-    """Tests spacecraft packet processing."""
+    """Test process_swapi_ialirt() on flight I-ALiRT packets: one record per
+    window of 5 consecutive sweeps, with the header on the spacecraft clock and
+    swapi_epoch on SWAPI's clock."""
+    with furnish_kernels(["naif0012.tls", "imap_sclk_0036.tsc"]):
+        swapi_data = process_swapi_ialirt(
+            sample_unpacked_data,
+            calibration_lut_table=esa_unit_conversion_table,
+            calibration=swapi_calibration,
+        )
 
-    packet_path, xtce_ialirt_path = swapi_postlaunch_sc_packet_path
-    xarray_data = tuple(
-        packet_file_to_datasets(packet, xtce_ialirt_path, use_derived_value=False)[478]
-        for packet in packet_path
-    )
-    postlaunch_sc_xarray_data = xr.concat(xarray_data, dim="epoch")
+    # TODO figure out how to deal with None here...
+    sweeps = _complete_coarse_sweeps(sample_unpacked_data, esa_unit_conversion_table)
+    assert sweeps is not None
+    n_sweeps = sweeps.sizes["sweep"]
 
-    postlaunch_sc_xarray_data["swapi_version"].data = np.full_like(
-        postlaunch_sc_xarray_data["swapi_version"].data, 2
-    )
-    swapi_product = process_swapi_ialirt(
-        postlaunch_sc_xarray_data, esa_unit_conversion_table
+    assert len(swapi_data) == n_sweeps - 4
+
+    # TODO add assertions on content
+
+
+@pytest.mark.external_test_data
+def test_process_swapi_ialirt_needs_5_consecutive_sweeps(
+    sample_unpacked_data, esa_unit_conversion_table, swapi_calibration
+):
+    """Test that process_swapi_ialirt() returns no records when there is no run
+    of 5 consecutive sweeps."""
+    acq = sample_unpacked_data["swapi_acq"].values
+    baseline = _complete_coarse_sweeps(sample_unpacked_data, esa_unit_conversion_table)
+    assert baseline is not None
+    all_starts = baseline["sweep_start_met"].values
+
+    # keep only the first 4 complete sweeps.
+    four_sweeps = sample_unpacked_data.isel(epoch=acq < all_starts[4])
+    sweeps = _complete_coarse_sweeps(four_sweeps, esa_unit_conversion_table)
+    assert sweeps is not None
+    assert sweeps.sizes["sweep"] == 4
+    assert (
+        process_swapi_ialirt(
+            four_sweeps,
+            calibration_lut_table=esa_unit_conversion_table,
+            calibration=swapi_calibration,
+        )
+        == []
     )
 
-    assert len(swapi_product) == 0
+    # drop one packet from every 5th sweep, leaving runs of 4.
+    dropped_starts = all_starts[4::5]
+    gapped = sample_unpacked_data.isel(epoch=~np.isin(acq, dropped_starts + 5))
+    assert (
+        process_swapi_ialirt(
+            gapped,
+            calibration_lut_table=esa_unit_conversion_table,
+            calibration=swapi_calibration,
+        )
+        == []
+    )
+
+
+SPIN = "fit_single_maxwellian_with_spin"
+DUAL = "fit_dual_maxwellian_no_spin"
+
+
+@pytest.mark.parametrize(
+    ("params", "expected_calls"),
+    [
+        pytest.param(
+            {
+                "velocity": [0.0, -400.0, 0.0],
+                "density": 5.0,
+                "temperature": 80_000.0,
+            },
+            [SPIN],
+            id="on_axis",
+        ),
+        pytest.param(
+            {
+                "velocity": [15.0, -450.0, -15.0],
+                "density": 5.0,
+                "temperature": 100_000.0,
+            },
+            [SPIN],
+            id="deflected",
+        ),
+        pytest.param(
+            {
+                "velocity": [0.0, -400.0, 0.0],
+                "density": 5.0,
+                "temperature": 200_000.0,
+                "suprathermal": (0.25, 3e6),
+            },
+            [DUAL],
+            id="shocked",
+        ),
+        pytest.param(
+            {
+                "velocity": [0.0, -350.0, 0.0],
+                "density": 5.0,
+                "temperature": 300_000.0,
+                "suprathermal": (2.0, 1.2e6),
+            },
+            [DUAL],
+            id="shocked_blended",
+        ),
+    ],
+)
+def test_fit_chunk(
+    swapi_calibration,
+    monkeypatch,
+    params,
+    expected_calls,
+):
+
+    epoch = int(et_to_ttj2000ns(str_to_et("2026-01-01T00:00:00")))
+    cadence_ns = int(SWEEP_CADENCE_SECONDS * 1e9)
+    esa_voltages = np.geomspace(100, 20_000, 62)[::-1] / NOMINAL_K_FACTOR
+    # (sweep, esa_step) like the count rates
+    chunk_voltages = np.tile(esa_voltages, (5, 1))
+    sweep_start_epochs = [epoch + i * cadence_ns for i in range(5)]
+    epochs = np.array(
+        [sweep_measurement_times(start)[1:63] for start in sweep_start_epochs]
+    )
+    inertial_to_swapi = _inertial_to_swapi(
+        epochs.ravel(), reference_epoch=sweep_start_epochs[0], spin_period=14.889
+    ).reshape(*epochs.shape, 3, 3)
+    chunk_model = maxwellian_model(
+        esa_voltages=chunk_voltages.ravel(),
+        epochs=epochs.ravel(),
+        inertial_to_swapi=inertial_to_swapi.reshape(-1, 3, 3),
+        species=Species.PROTON,
+        calibration=swapi_calibration,
+    )
+    velocity = np.asarray(params["velocity"])
+    populations = [(params["density"], params["temperature"])] + (
+        [params["suprathermal"]] if "suprathermal" in params else []
+    )
+    ideal = sum(chunk_model(n, t, velocity)[0] for n, t in populations).reshape(
+        5, esa_voltages.size
+    )
+    observable = ideal * deadtime_factor(ideal)
+
+    # TODO is there a cleaner way to do this?
+    calls = []
+    for name in [DUAL, SPIN]:
+        original = getattr(process_swapi, name)
+        monkeypatch.setattr(
+            process_swapi,
+            name,
+            lambda *a, _f=original, _n=name, **k: calls.append(_n) or _f(*a, **k),
+        )
+
+    fit_speed, fit_density, fit_temperature = _fit_chunk(
+        OneMinuteChunk(
+            count_rates=observable,
+            esa_voltages=chunk_voltages,
+            epochs=epochs,
+            inertial_to_swapi=inertial_to_swapi,
+        ),
+        calibration=swapi_calibration,
+    )
+
+    assert calls == expected_calls
+    assert fit_speed == pytest.approx(np.linalg.norm(velocity), rel=0.01)
+    assert fit_density == pytest.approx(params["density"], rel=0.05)
+    assert fit_temperature == pytest.approx(params["temperature"], rel=0.05)
