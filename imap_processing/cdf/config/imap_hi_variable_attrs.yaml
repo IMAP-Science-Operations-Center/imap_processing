@@ -419,7 +419,9 @@ hi_de_quality_flag:
   VAR_NOTES: >
     Bitwise quality flag. Bit 0 (value 1) FLYBACK: event time tag falls in the
     first 3 clock ticks of the ESA step, while the ESA voltages settle; these
-    events are excluded from Pointing Set counts.
+    events are excluded from Pointing Set counts. Bit 1 (value 2)
+    END_OF_ESA_STEP: event time tag falls in the last 30 ms of the ESA step;
+    these events are excluded from Pointing Set counts and backgrounds.
 
 hi_de_nominal_bin:
   <<: *default_uint8

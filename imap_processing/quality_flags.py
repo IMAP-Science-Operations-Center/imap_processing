@@ -183,6 +183,7 @@ class ImapHiL1bDeEventFlags(FlagNameMixin):
 
     NONE = CommonFlags.NONE
     FLYBACK = 2**0  # bit 0, event occurred during the ESA voltage flyback
+    END_OF_ESA_STEP = 2**1  # bit 1, event in the last 30 ms of the ESA step
 
 
 class ImapCodiceL1aFlags(FlagNameMixin):
