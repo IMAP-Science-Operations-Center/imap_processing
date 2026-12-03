@@ -1,4 +1,4 @@
-"""Tests for the continuous fitted 10-90 percent rise time."""
+"""Tests for the L2A continuous fitted 10-90 percent rise time."""
 
 import numpy as np
 import pytest
