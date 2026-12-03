@@ -174,8 +174,10 @@ def calculate_electron_intensities(
 
     J = (C / livetime fraction − b) / (Δt · ΔE · σ)
 
-    where C = counts, b = background, Δt = accumulation time (60 s),
-    ΔE = width of each energy step (MeV), and σ = geometric factor (cm² sr).
+    where C = counts, b = background (counts per minute), Δt = accumulation
+    time (60 s), ΔE = width of each energy step (MeV), and σ = geometric
+    factor (cm² sr).
+    Negative intensities are set to 0.
 
     Parameters
     ----------
@@ -214,6 +216,8 @@ def calculate_electron_intensities(
         intensity = (l1[f"IALRT_RATE_{rate}"] / livetime_fraction - factors["b"]) / (
             60 * factors["delta_e"] * factors["geometry_factor"]
         )
+        # Counts below the background give a negative intensity.
+        intensity = max(intensity, 0.0)
         intensities[key] = Decimal(f"{intensity:.3f}")
 
     return intensities

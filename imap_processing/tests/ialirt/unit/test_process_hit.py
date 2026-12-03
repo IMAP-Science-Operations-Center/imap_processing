@@ -225,10 +225,8 @@ def test_calculate_electron_intensities():
     assert float(intensities["hit_e_b_side_gt_2000_kev"]) == pytest.approx(
         (3 / 0.5 - 5.895) / (60 * 88.0 * 0.35), abs=1e-3
     )
-    # Counts below the background give a negative intensity (not clipped).
-    assert float(intensities["hit_e_b_side_800_1200_kev"]) == pytest.approx(
-        -28.0 / (60 * 0.4 * 3.25), abs=1e-3
-    )
+    # Counts below the background would give a negative intensity: set to 0.
+    assert float(intensities["hit_e_b_side_800_1200_kev"]) == 0
     # Rate 3 duplicates Rate 2 onboard and is never released.
     assert intensities["hit_e_a_side_400_800_kev"] is None
 
@@ -423,7 +421,7 @@ def test_process_hit_intensities_match_science(hit_ialirt_and_science_20260707):
     frame_start = science["sc_tick"].values[::20]
     science_livetime = livetime_fraction_calculation(science["livetime_counter"])
     # Table 38 (v1.11.08), Rate 12: delta E = 0.1 MeV, geometry factor =
-    # 3.11 cm^2 sr, B-side background = 28.5 counts.
+    # 3.11 cm^2 sr, B-side background = 28.5 counts per minute.
     denominator = 60 * 0.1 * 3.11
     background = 28.5
 

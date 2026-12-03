@@ -160,7 +160,8 @@ hit_restricted_fields = {
 # background is the quiet-time average from 2026-11-13 to 2026-11-15 and is
 # expected to be updated periodically.
 HIT_IALIRT_ELECTRON_FACTORS = {
-    # rate: delta E (MeV), geometry factor sigma (cm^2 sr), background b
+    # rate: delta E (MeV), geometry factor sigma (cm^2 sr),
+    # background b (counts per minute)
     2: {"delta_e": 0.1, "geometry_factor": 3.11, "b": 20.75},
     3: {"delta_e": 0.4, "geometry_factor": 3.37, "b": 27.64},
     4: {"delta_e": 0.4, "geometry_factor": 3.25, "b": 26.34},
