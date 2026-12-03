@@ -634,6 +634,7 @@ def test_process_packet(
     calibration_dataset,
     ialirt_mag_test_l1d_data_postlaunch,
     furnish_kernels,
+    caplog,
 ):
     """Test the process_packet function."""
     kernels = [
@@ -680,6 +681,7 @@ def test_process_packet(
     mid = half + np.argmax(pkt_counter[half:] == 0)
     keep = np.ones(postlaunch_xarray_data.sizes["epoch"], dtype=bool)
     keep[mid - 10 : mid] = False
+    caplog.set_level("INFO")
     with furnish_kernels(kernels):
         gap_data = process_packet(
             postlaunch_xarray_data.isel(epoch=keep),
@@ -689,6 +691,7 @@ def test_process_packet(
 
     expected = {row["mag_epoch"]: row["mag_B_GSM"] for row in mag_data}
     assert len(gap_data) < len(mag_data)
+    assert "attitude gap longer than 5 s" in caplog.text
     for row in gap_data:
         assert row["mag_B_GSM"] == expected[row["mag_epoch"]]
 

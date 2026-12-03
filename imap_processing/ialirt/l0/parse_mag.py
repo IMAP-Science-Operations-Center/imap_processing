@@ -652,6 +652,7 @@ def process_packet(
     magi_vectors_all = []
     magi_times_all = []
     incomplete_groups = []
+    gap_skipped_groups = []
     sorted_attitude_time = np.sort(attitude_time)
 
     for group in unique_groups:
@@ -718,6 +719,7 @@ def process_packet(
             sorted_attitude_time[idx] - sorted_attitude_time[idx - 1]
             > MAX_ATTITUDE_GAP_NS
         ):
+            gap_skipped_groups.append(group)
             continue
 
         # Convert to IMAP_ECLIPMOD frame.
@@ -753,6 +755,13 @@ def process_packet(
             f"The following mag groups were skipped due to "
             f"missing or duplicate pkt_counter values: "
             f"{incomplete_groups}"
+        )
+
+    if gap_skipped_groups:
+        logger.info(
+            f"The following mag groups were skipped because they fall in "
+            f"an attitude gap longer than {MAX_ATTITUDE_GAP_NS / 1e9:.0f} s: "
+            f"{gap_skipped_groups}"
         )
 
     mago_corrected, magnitude = apply_gradiometry_correction(
