@@ -21,6 +21,7 @@ from imap_processing.hi.utils import (
     filter_events_by_coincidence,
     full_dataarray,
     get_bin_range_with_wrap,
+    get_esa_step_spin_bounds,
     get_tof_window_mask,
     iter_background_events_by_config,
     iter_qualified_events_by_config,
@@ -211,6 +212,46 @@ def test_create_dataset_variables(var_names, shape, fill_value, lookup_str):
 def test_coincidence_type_string_to_int(sensor_hit_str, expected_val):
     """Test coverage for coincidence_type_string_to_int function"""
     assert CoincidenceBitmap.detector_hit_str_to_int(sensor_hit_str) == expected_val
+
+
+@pytest.fixture
+def spin_df():
+    """A synthetic spin table with ten 15 s spins starting at MET 1000."""
+    return pd.DataFrame(
+        {
+            "spin_start_met": 1000.0 + 15.0 * np.arange(10),
+            "spin_period_sec": np.full(10, 15.0),
+        }
+    )
+
+
+def test_get_esa_step_spin_bounds(spin_df):
+    """The bounds are the last spin start before ccsds_met and 8 spins earlier."""
+    # Packet created 3 s after the spin at index 9 starts, and up to 2 s before
+    # a spin start still maps to that spin
+    start_mets, end_mets = get_esa_step_spin_bounds([1138.0, 1133.5], spin_df)
+    np.testing.assert_array_equal(start_mets, [1015.0, 1015.0])
+    np.testing.assert_array_equal(end_mets, [1135.0, 1135.0])
+    # Scalar input
+    start_mets, end_mets = get_esa_step_spin_bounds(1123.0, spin_df)
+    assert (start_mets, end_mets) == (1000.0, 1120.0)
+
+
+def test_get_esa_step_spin_bounds_unresolvable(spin_df):
+    """ESA steps the spin table cannot resolve get NaN bounds."""
+    ccsds_mets = [
+        # more than 1/2 spin period past the spin start
+        spin_df.iloc[8].spin_start_met + spin_df.iloc[8].spin_period_sec / 2 + 0.1,
+        # fewer than 8 spins before the matched spin start
+        spin_df.iloc[7].spin_start_met,
+        # before the first spin in the table
+        spin_df.iloc[0].spin_start_met - 100,
+        # resolvable
+        1123.0,
+    ]
+    start_mets, end_mets = get_esa_step_spin_bounds(ccsds_mets, spin_df)
+    np.testing.assert_array_equal(start_mets, [np.nan, np.nan, np.nan, 1000.0])
+    np.testing.assert_array_equal(end_mets, [np.nan, np.nan, np.nan, 1120.0])
 
 
 class TestEsaEnergyStepLookupTable:
