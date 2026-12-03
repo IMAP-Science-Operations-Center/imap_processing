@@ -38,8 +38,9 @@ from imap_processing.spice.time import met_to_ttj2000ns, ttj2000ns_to_et
 
 logger = logging.getLogger(__name__)
 
-# The spin phase can't be unwrapped across a gap longer than half a spin
-# so vectors in wider gaps are skipped.
+# np.unwrap can't recover the spin phase across a gap of half a spin
+# (~7.5 s at 4 RPM) or more. Use 5 s to leave margin for spin-rate
+# variation, and skip vectors that fall in wider gaps.
 MAX_ATTITUDE_GAP_NS = 5 * 10**9
 
 
