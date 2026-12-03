@@ -444,6 +444,13 @@ def _combine_pivot_maps(
         "bg_intensity_stat_uncert": _propagate(
             "bg_intensity_stat_uncert", background_weight
         ),
+        "bg_intensity_sys_err": _mean("bg_intensity_sys_err", background_weight).where(
+            ~sum(
+                (w > 0) & (variables["bg_intensity_sys_err"] == FILLVAL_FLOAT)
+                for w, variables in zip(background_weight, per_pivot, strict=True)
+            ).astype(bool),
+            FILLVAL_FLOAT,
+        ),
     }
 
     # The combined map covers the whole window its pivots were taken over, not
