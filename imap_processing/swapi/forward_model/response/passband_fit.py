@@ -85,6 +85,8 @@ class PassbandFitTable:
         """
         Evaluate the normalized passband for a particular ESA voltage and aperture.
 
+        Caches the result for repeated calls.
+
         Parameters
         ----------
         esa_voltage : float
