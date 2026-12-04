@@ -1,15 +1,15 @@
 """
 Polynomial fit to SWAPI's energy-angle passband as a function of ESA voltage.
 
-For each pixel, the coefficients c give a polynomial fit to ln P as a function of
-ln(k*|V|). The current ancillary file contains quadratic coefficients, ordered from
-highest degree to constant term. In the future, a higher-order polynomial may be
+For each pixel, the coefficients ``c`` give a polynomial fit to ``ln P`` as a function
+of ``ln(k*|V|)``. The current ancillary file contains quadratic coefficients, ordered
+from highest degree to constant term. In the future, a higher-order polynomial may be
 used.
 
-The fits' x-axis is ln of the central beam energy, k |V|. We use energy-angle passbands
-for modeling the coincidence rate, but fits were made to voltage-angle passbands as a
-function of natural log of beam energy; effectively equivalent as long as the x-axis is
-E/|V| and not E or |V|.
+The fits' x-axis is the natural logarithm of the central beam energy, ``k*|V|``. We use
+energy-angle passbands for modeling the coincidence rate, but fits were made to
+voltage-angle passbands as a function of natural log of beam energy; effectively
+equivalent as long as the x-axis is ``E/|V|`` and not ``E`` or ``|V|``.
 """
 
 from __future__ import annotations

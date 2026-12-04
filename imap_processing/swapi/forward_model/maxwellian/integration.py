@@ -318,8 +318,9 @@ def _speed_window_misses_passband(
     """
     Check whether the distribution is out of range entirely for a particular ESA step.
 
-    Based on the bulk speed and n_sigma*sigma thermal width, determines if
-    there is overlap with the ESA step's conservative passband range (0.9, 1.1)v_0.
+    Based on the bulk speed and ``n_sigma * sigma`` thermal width, determines if
+    there is overlap with the ESA step's conservative passband range
+    ``[0.9 v_0, 1.1 v_0]``.
     This is separate from the per-elevation speed range of the passband, which is
     narrower.
 

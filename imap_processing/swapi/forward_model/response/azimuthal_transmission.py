@@ -17,9 +17,9 @@ class AzimuthalRegion(Enum):
     """
     Azimuthal segment of the aperture.
 
-    Includes the sunglasses (SG, |az| <= 20 deg) and the two sides of the
-    open aperture (OA+/-, 20 deg <= |az| <= 150 deg). The values are ``(lower, upper)``
-    azimuth ranges in degrees.
+    Includes the sunglasses (SG, ``|phi| <= 20 deg``) and the two sides of the
+    open aperture (OA+/-, ``20 deg <= |phi| <= 150 deg``). The values are
+    ``(lower, upper)`` azimuth ranges in degrees.
     """
 
     OPEN_APERTURE_NEGATIVE = (-150.0, -20.0)
@@ -31,8 +31,8 @@ class AzimuthalTransmissionTable(NamedTuple):
     """
     Azimuthal transmission tabulated on a uniform grid starting at 0 deg.
 
-    In the ancillary file, T(phi) is tabulated as a function of |phi| from 0 deg to 180
-    deg at 0.1 deg spacing.
+    In the ancillary file, ``T(phi)`` is tabulated as a function of ``|phi|`` from 0 deg
+    to 180 deg at 0.1 deg spacing.
     """
 
     values: npt.NDArray[np.float64]
@@ -91,10 +91,11 @@ def interpolate_azimuthal_transmission(
     """
     Interpolate the azimuthal transmission function.
 
-    The interpolator uses |az| after wrapping to [-180 deg, 180 deg). The flat portions
-    of the azimuth response are explicitly included in the interpolator for performance:
-    1/1000 for the central sunglasses region (|phi| <= 9 deg), and 100% across the
-    main open aperture range (31 deg <= |phi| <= 115 deg).
+    The interpolator uses ``|phi|`` after wrapping ``phi`` to ``[-180 deg, 180 deg)``.
+    The flat portions of the azimuth response are explicitly included in the
+    interpolator for performance: 1/1000 for the central sunglasses region
+    (``|phi| <= 9 deg``), and 100% across the main open aperture range
+    (``31 deg <= |phi| <= 115 deg``).
 
     Parameters
     ----------

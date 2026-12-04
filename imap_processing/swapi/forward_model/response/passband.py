@@ -14,8 +14,8 @@ class PassbandGrid(NamedTuple):
     """
     Energy-angle passband for SWAPI at a fixed ESA voltage for a particular aperture.
 
-    Stores the interpolated values for a given V and region(phi) in addition to an
-    integration contour of 1% relative to the maximum value.
+    Stores the interpolated values for a given ``V`` and ``region(phi)`` in addition
+    to an integration contour of 1% relative to the maximum value.
 
     ``speed_ratio_spans`` holds, for each elevation row, the (lowest, highest)
     speed-ratio contour values on that row, shape (n_elevation, 2). Rows that are

@@ -1,12 +1,13 @@
 """
 Conversions for SWAPI-frame velocities between spherical and Cartesian coordinates.
 
-Convention: the spherical angles (azimuth phi, elevation theta) give the look
+Convention: the spherical angles (azimuth ``phi``, elevation ``theta``) give the look
 direction, which is opposite to the flow, while the Cartesian vector is the flow
 velocity itself. Look angles (0 deg, 0 deg) imply a velocity vector straight into the
 instrument's boresight along the -y direction.
 
-Unit flow direction (see instrument paper for details):
+Unit flow direction (see instrument paper for details)::
+
     X = -cos theta sin phi
     Y = -cos theta cos phi
     Z = -sin theta
