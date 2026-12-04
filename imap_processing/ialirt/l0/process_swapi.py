@@ -17,8 +17,12 @@ from imap_processing.ialirt.utils.grouping import (
     find_groups,
 )
 from imap_processing.ialirt.utils.time import calculate_time
-from imap_processing.spice.time import met_to_ttj2000ns, met_to_utc
-from imap_processing.swapi.constants import SWAPI_LIVETIME, SWEEP_CADENCE_SECONDS
+from imap_processing.spice.time import met_to_datetime64, met_to_ttj2000ns, met_to_utc
+from imap_processing.swapi.constants import (
+    NUM_ENERGY_STEPS,
+    SWAPI_LIVETIME,
+    SWEEP_CADENCE_SECONDS,
+)
 from imap_processing.swapi.fitting.common import MIN_R_SQUARED, OneMinuteChunk
 from imap_processing.swapi.fitting.dual_maxwellian import fit_dual_maxwellian_no_spin
 from imap_processing.swapi.fitting.single_maxwellian import (
@@ -258,11 +262,14 @@ def _complete_coarse_sweeps(
         epoch=complete_sweep_packets["swapi_seq_number"] == 11
     )
     table_ids = first_packets["swapi_version"].values.astype(int)
+    sweep_start_met_times = first_packets["swapi_acq"].values.astype(float)
+    sweep_start_times = np.atleast_1d(met_to_datetime64(sweep_start_met_times))
     esa_voltages = np.stack(
-        [_voltages_for_table(calibration_lut_table, table_id) for table_id in table_ids]
+        [
+            _voltages_for_table(calibration_lut_table, table_id, sweep_time)
+            for table_id, sweep_time in zip(table_ids, sweep_start_times, strict=True)
+        ]
     )
-
-    sweep_start_met = first_packets["swapi_acq"].values.astype(float)
 
     spin_periods = (
         (complete_sweep_packets.sc_spin_period * SPIN_PERIOD_CONVERSION)
@@ -283,7 +290,7 @@ def _complete_coarse_sweeps(
             "spin_period": ("sweep", spin_periods, {"units": "s"}),
         },
         coords={
-            "sweep_start_met": ("sweep", sweep_start_met),
+            "sweep_start_met": ("sweep", sweep_start_met_times),
             "sweep_start_sc_met": ("sweep", first_packets["met"].values),
             "sweep_end_sc_met": ("sweep", last_packets["met"].values),
         },
@@ -291,10 +298,14 @@ def _complete_coarse_sweeps(
 
 
 def _voltages_for_table(
-    calibration_lut_table: pd.DataFrame, table_id: int
+    calibration_lut_table: pd.DataFrame,
+    table_id: int,
+    sweep_time: np.datetime64,
 ) -> np.ndarray:
     """
-    Look up the coarse ESA voltages for a sweep table.
+    Look up the coarse ESA voltages for a sweep table at a given time.
+
+    Uses the latest entry with matching table ID where (timestamp <= ``sweep_time``).
 
     Parameters
     ----------
@@ -303,22 +314,32 @@ def _voltages_for_table(
     table_id : int
         ID of the ESA voltage sweep table. The packet refers to this as
         ``swapi_version``. The table refers to it as "Sweep #".
+    sweep_time : np.datetime64
+        Start time of the sweep.
 
     Returns
     -------
     esa_voltages : np.ndarray
         Absolute value ESA voltage [V] for the 62 coarse steps.
     """
-    subset = calibration_lut_table[calibration_lut_table["Sweep #"] == table_id]
-    # Use the most recent entry for this sweep table.
-    timestamps = pd.to_datetime(subset["timestamp"])
-    subset = subset.loc[timestamps == timestamps.max()]
-    if subset.empty:
+    timestamps = pd.to_datetime(
+        calibration_lut_table["timestamp"], format="%m/%d/%Y %H:%M"
+    )
+    is_table = calibration_lut_table["Sweep #"] == table_id
+    in_effect = timestamps[is_table & (timestamps <= pd.Timestamp(sweep_time))]
+    if in_effect.empty:
         raise ValueError(
-            f"No esa unit conversion available for sweep table {table_id}. "
-            f"Check lookup table?"
+            f"No entry available for sweep table {table_id} at {sweep_time}."
         )
+    entry_time = in_effect.max()
+    subset = calibration_lut_table[is_table & (timestamps == entry_time)]
     subset = subset.sort_values("ESA Step #")
+    steps = subset["ESA Step #"].to_numpy()
+    if not np.array_equal(steps, np.arange(NUM_ENERGY_STEPS)):
+        raise ValueError(
+            f"Sweep table {table_id} entry at {entry_time} should have ESA steps "
+            f"0-{NUM_ENERGY_STEPS - 1}; got {steps.tolist()}."
+        )
     esa_voltages: np.ndarray = np.abs(subset["Voltage"].to_numpy()[1:63].astype(float))
     return esa_voltages
 

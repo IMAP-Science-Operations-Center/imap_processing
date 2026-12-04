@@ -97,8 +97,9 @@ def sample_unpacked_data(sc_packet_path, furnish_kernels):
             "iois_1_packets_2026_090_*"
         )
     )
+    # yield inside the with block so that the kernels stay loaded during the test
     with furnish_kernels(["naif0012.tls", "imap_sclk_0036.tsc"]):
-        return xr.concat(
+        yield xr.concat(
             [
                 packet_file_to_datasets(f, xtce_path, use_derived_value=False)[478]
                 for f in packet_files
@@ -209,23 +210,24 @@ def test_process_swapi_ialirt_large_counts(
 
 @pytest.mark.external_test_data
 @pytest.mark.parametrize(
-    "table_id, expected_first, expected_last",
+    "table_id, expected_first, expected_last, sweep_time",
     [
         # Sweep 0 has two timestamps (2/11/2025 and 5/19/2025); the latest
         # one (622.52 ... 51.81) should be used, not the older (619 ... 57).
-        (0, [622.52, 622.52], [56.5, 51.81]),
-        (1, [2994.5, 2994.5], [56.5, 51.81]),
+        (0, [622.52, 622.52], [56.5, 51.81], np.datetime64("2026-03-31")),
+        # a sweep from between those dates uses the 2/11/2025 entry
+        (0, [619.0, 619.0], [64.0, 57.0], np.datetime64("2025-03-01")),
+        (1, [2994.5, 2994.5], [56.5, 51.81], np.datetime64("2026-03-31")),
         # This is the one used in flight
-        (2, [10240.0, 9389.94292], [56.5, 51.81]),
+        (2, [10240.0, 9389.94292], [56.5, 51.81], np.datetime64("2026-03-31")),
     ],
 )
 def test_voltages_for_table(
-    esa_unit_conversion_table, table_id, expected_first, expected_last
+    esa_unit_conversion_table, table_id, expected_first, expected_last, sweep_time
 ):
     """Test that voltages_for_table() returns the absolute value of the 62
-    coarse ESA step voltages from the most recent LUT entry for the sweep
-    table."""
-    voltages = _voltages_for_table(esa_unit_conversion_table, table_id)
+    coarse ESA step voltages from the LUT entry in effect at the sweep time."""
+    voltages = _voltages_for_table(esa_unit_conversion_table, table_id, sweep_time)
 
     assert voltages.shape == (62,)
     assert voltages.dtype == np.float64
@@ -236,9 +238,31 @@ def test_voltages_for_table(
 
 @pytest.mark.external_test_data
 def test_voltages_for_table_unknown_sweep(esa_unit_conversion_table):
-    """Test that voltages_for_table() raises for a sweep not in the LUT."""
-    with pytest.raises(ValueError, match="No esa unit conversion available"):
-        _voltages_for_table(esa_unit_conversion_table, 99)
+    """Test that voltages_for_table() raises when no LUT entry is in effect."""
+    with pytest.raises(ValueError, match="No entry available"):
+        _voltages_for_table(esa_unit_conversion_table, 99, np.datetime64("2026-03-31"))
+    # Claude: table 0's first entry is from 2/11/2025
+    with pytest.raises(ValueError, match="No entry available"):
+        _voltages_for_table(esa_unit_conversion_table, 0, np.datetime64("2024-01-01"))
+
+
+@pytest.mark.external_test_data
+def test_voltages_for_table_wrong_steps(esa_unit_conversion_table):
+    """Test that voltages_for_table() raises if the selected LUT entry does not
+    have each of the 72 ESA steps exactly once."""
+    entry = esa_unit_conversion_table[esa_unit_conversion_table["Sweep #"] == 4]
+    time = np.datetime64("2026-03-31")
+    voltages = _voltages_for_table(entry, 4, time)
+    assert voltages.shape == (62,)
+
+    # row order doesn't matter, since the function sorts by step
+    np.testing.assert_array_equal(_voltages_for_table(entry[::-1], 4, time), voltages)
+
+    missing_step = entry.drop(entry.index[-1])
+    duplicate_step = pd.concat([entry, entry.iloc[[5]]])
+    for broken in (missing_step, duplicate_step):
+        with pytest.raises(ValueError, match="should have ESA steps 0-71"):
+            _voltages_for_table(broken, 4, time)
 
 
 @pytest.mark.external_test_data
@@ -257,7 +281,9 @@ def test_complete_coarse_sweeps_peak_matches_l2(
     np.testing.assert_array_equal(
         sweeps["esa_voltage"].values,
         np.broadcast_to(
-            _voltages_for_table(esa_unit_conversion_table, 4),
+            _voltages_for_table(
+                esa_unit_conversion_table, 4, np.datetime64("2026-03-31")
+            ),
             sweeps["esa_voltage"].shape,
         ),
     )
