@@ -23,7 +23,12 @@ from imap_processing.swapi.forward_model.response.measurement_species_response i
 
 
 class MaxwellianModel(Protocol):
-    """SWAPI forward model of a Maxwellian for a fixed set of measurements."""
+    """
+    SWAPI forward model of a Maxwellian for a fixed set of measurements.
+
+    This Protocol serves as a type hint for the callable returned by
+    ``maxwellian_model(...)``.
+    """
 
     def __call__(
         self,
