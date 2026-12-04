@@ -43,7 +43,7 @@ def process_swapi_ialirt(
     unpacked_data: xr.Dataset,
     *,
     calibration_lut_table: pd.DataFrame,
-    calibration: SwapiResponseCalibration,
+    response_calibration: SwapiResponseCalibration,
 ) -> list[dict]:
     """
     Extract I-ALiRT variables and calculate coincidence count rate.
@@ -54,7 +54,7 @@ def process_swapi_ialirt(
         SWAPI I-ALiRT data that has been parsed from the spacecraft packet.
     calibration_lut_table : pd.DataFrame
         DataFrame containing the contents of the SWAPI esa-unit-conversion lookup table.
-    calibration : SwapiResponseCalibration
+    response_calibration : SwapiResponseCalibration
         Instrument calibration data.
 
     Returns
@@ -120,7 +120,9 @@ def process_swapi_ialirt(
             ).reshape(*epochs.shape, 3, 3),
         )
 
-        speed, density, temperature = _fit_chunk(fit_input, calibration=calibration)
+        speed, density, temperature = _fit_chunk(
+            fit_input, calibration=response_calibration
+        )
 
         # TODO document the lag between this and the SWAPI epoch
         sc_met = np.array(

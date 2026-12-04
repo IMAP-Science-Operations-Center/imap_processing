@@ -167,7 +167,7 @@ def test_process_swapi_ialirt(
         swapi_result = process_swapi_ialirt(
             sample_unpacked_data,
             calibration_lut_table=esa_unit_conversion_table,
-            calibration=mock.sentinel.calibration,
+            response_calibration=mock.sentinel.calibration,
         )
 
     # 25 consecutive sweeps -> 21 five-sweep windows
@@ -200,7 +200,7 @@ def test_process_swapi_ialirt_large_counts(
         process_swapi_ialirt(
             sample_unpacked_data,
             calibration_lut_table=esa_unit_conversion_table,
-            calibration=mock.sentinel.calibration,
+            response_calibration=mock.sentinel.calibration,
         )
 
     count_rates = mock_fit_chunk.call_args[0][0].count_rates
@@ -497,7 +497,7 @@ def test_process_spacecraft_packet(
     swapi_product = process_swapi_ialirt(
         postlaunch_sc_xarray_data,
         calibration_lut_table=esa_unit_conversion_table,
-        calibration=mock.sentinel.calibration,
+        response_calibration=mock.sentinel.calibration,
     )
 
     assert len(swapi_product) == 0
