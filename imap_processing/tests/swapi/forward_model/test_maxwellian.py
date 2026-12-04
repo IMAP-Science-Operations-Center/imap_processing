@@ -42,7 +42,7 @@ def test_maxwellian_model_matches_reference(
     esa_voltages = REFERENCE_RATES.columns.astype(float).to_numpy()
     epoch = int(et_to_ttj2000ns(str_to_et("2026-01-01T00:00:00")))
     measurement_times = np.full(esa_voltages.size, epoch)
-    # TODO use non-constant rotation matrices or add a separate test for that
+    # TODO (#3718) use non-constant rotation matrices or add a separate test for that
     inertial_to_swapi = np.broadcast_to(np.eye(3), (esa_voltages.size, 3, 3))
     model = maxwellian_model(
         esa_voltages=esa_voltages,
@@ -77,7 +77,7 @@ def test_maxwellian_model_matches_reference(
     )
 
 
-# TODO review/rewrite tests below
+# TODO (#3718) review/rewrite tests below
 
 
 @pytest.mark.parametrize(
