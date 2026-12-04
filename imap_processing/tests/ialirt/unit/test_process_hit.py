@@ -9,12 +9,15 @@ from imap_processing.hit.l0.decom_hit import decom_hit
 from imap_processing.hit.l1b.hit_l1b import livetime_fraction_calculation
 from imap_processing.ialirt.l0.process_hit import (
     HIT_PREFIX_TO_RATE_TYPE,
+    calculate_electron_intensities,
     calculate_livetime_fraction,
     create_l1,
     process_hit,
 )
+from imap_processing.ialirt.utils.constants import HIT_IALIRT_ELECTRON_PRODUCTS
 from imap_processing.ialirt.utils.grouping import find_groups
 from imap_processing.ialirt.utils.time import calculate_time
+from imap_processing.spice.time import str_yyyymmdd_to_ttj2000ns
 from imap_processing.utils import packet_file_to_datasets
 
 
@@ -103,7 +106,7 @@ def test_process_spacecraft_packet(sc_packet_path):
     )[478]
     hit_product = process_hit(sc_xarray_data)
 
-    assert len(hit_product[0].keys()) == 18
+    assert len(hit_product[0].keys()) == 28
 
 
 def generate_prefixes(prefixes):
@@ -197,10 +200,77 @@ def test_create_l1(xarray_data):
     assert l1["L4IBHG"] == 2
 
 
-def test_calculate_livetime_fraction_no_livetime():
-    """Tests that a group with all ERATES zero has no livetime."""
-    l1 = {f"ERATE_{i}": 0 for i in range(1, 6)}
+@pytest.mark.parametrize("other_erates", [0, 100])
+def test_calculate_livetime_fraction_no_livetime(other_erates):
+    """Tests that a group with ERATE_1 zero has no livetime."""
+    l1 = {f"ERATE_{i}": other_erates for i in range(2, 6)}
+    l1["ERATE_1"] = 0
     assert np.isnan(calculate_livetime_fraction(l1))
+
+
+def test_calculate_electron_intensities():
+    """Tests the electron count to intensity conversion."""
+    epoch = str_yyyymmdd_to_ttj2000ns("20260707")
+    l1 = {f"IALRT_RATE_{i}": 0 for i in range(1, 21)}
+    l1["IALRT_RATE_2"] = 120
+    l1["IALRT_RATE_16"] = 3
+
+    intensities = calculate_electron_intensities(l1, 0.5, epoch)
+
+    assert set(intensities) == set(HIT_IALIRT_ELECTRON_PRODUCTS)
+    # J = (counts / livetime - b) / (60 * delta_E * sigma), Table 38 (v1.11.08)
+    assert float(intensities["hit_e_a_side_300_400_kev"]) == pytest.approx(
+        (120 / 0.5 - 20.75) / (60 * 0.1 * 3.11), abs=1e-3
+    )
+    assert float(intensities["hit_e_b_side_gt_2000_kev"]) == pytest.approx(
+        (3 / 0.5 - 5.895) / (60 * 88.0 * 0.35), abs=1e-3
+    )
+    # Counts below the background would give a negative intensity: set to 0.
+    assert float(intensities["hit_e_b_side_800_1200_kev"]) == 0
+    # Rate 3 duplicates Rate 2 onboard and is never released.
+    assert intensities["hit_e_a_side_400_800_kev"] is None
+
+
+@pytest.mark.parametrize(
+    "product, rate, delta_e, geometry_factor, background",
+    [
+        # HIT Algorithm Document v1.11.08, Sec. 8.2 and Table 38.
+        ("hit_e_a_side_300_400_kev", 2, 0.1, 3.11, 20.75),
+        ("hit_e_a_side_800_1200_kev", 4, 0.4, 3.25, 26.34),
+        ("hit_e_a_side_1200_2000_kev", 5, 0.8, 1.81, 13.4),
+        ("hit_e_a_side_gt_2000_kev", 6, 88.0, 0.35, 6.674),
+        ("hit_e_b_side_300_400_kev", 12, 0.1, 3.11, 28.5),
+        ("hit_e_b_side_400_800_kev", 13, 0.4, 3.37, 24.55),
+        ("hit_e_b_side_800_1200_kev", 14, 0.4, 3.25, 28.0),
+        ("hit_e_b_side_1200_2000_kev", 15, 0.8, 1.81, 13.85),
+        ("hit_e_b_side_gt_2000_kev", 16, 88.0, 0.35, 5.895),
+    ],
+)
+def test_calculate_electron_intensities_per_rate(
+    product, rate, delta_e, geometry_factor, background
+):
+    """Tests each product reads its own rate with its own Table 38 factors."""
+    epoch = str_yyyymmdd_to_ttj2000ns("20260707")
+    # Distinct count per rate, so a swapped rate gives a wrong value.
+    l1 = {f"IALRT_RATE_{i}": 100 + i for i in range(1, 21)}
+
+    intensities = calculate_electron_intensities(l1, 0.5, epoch)
+
+    expected = ((100 + rate) / 0.5 - background) / (60 * delta_e * geometry_factor)
+    assert float(intensities[product]) == pytest.approx(expected, abs=1e-3)
+
+
+@pytest.mark.parametrize(
+    "livetime_fraction, date",
+    [(np.nan, "20260707"), (0.0, "20260707"), (0.5, "20260518")],
+)
+def test_calculate_electron_intensities_none(livetime_fraction, date):
+    """Tests no intensities without livetime or before the start date."""
+    l1 = {f"IALRT_RATE_{i}": 10 for i in range(1, 21)}
+    intensities = calculate_electron_intensities(
+        l1, livetime_fraction, str_yyyymmdd_to_ttj2000ns(date)
+    )
+    assert all(value is None for value in intensities.values())
 
 
 def test_process_hit(xarray_data, caplog):
@@ -217,12 +287,15 @@ def test_process_hit(xarray_data, caplog):
     hit_product = process_hit(xarray_data)
     assert len(hit_product) == 15
 
-    assert hit_product[0]["hit_e_a_side_low_en"] == 0
-    assert hit_product[0]["hit_e_a_side_med_en"] == 0
-    assert hit_product[0]["hit_e_b_side_low_en"] == 0
-    assert hit_product[0]["hit_e_b_side_high_en"] == 0
-    assert hit_product[0]["hit_e_b_side_med_en"] == 0
+    # Ground test data: no livetime and before the intensity start date.
+    for key in HIT_IALIRT_ELECTRON_PRODUCTS:
+        assert hit_product[0][key] is None
     assert hit_product[0]["hit_he_omni_high_en"] == 0
+
+    # Raw summed counts are always released, even without intensities.
+    for record in hit_product:
+        assert record["hit_e_a_side_med_en"] is not None
+        assert record["hit_e_b_side_med_en"] is not None
 
 
 def test_decom_packets(xarray_data, hit_test_data):
@@ -322,7 +395,7 @@ def test_ialirt_matches_science(hit_ialirt_and_science_20260707):
 
         # I-ALiRT rates match the same science minute, within 1 count (the
         # I-ALiRT values are read just before the minute closes). Rate 3 is
-        # skipped: onboard it duplicates Rate 2 (open question with HIT team).
+        # skipped: onboard it duplicates Rate 2 (FSW bug confirmed by HIT team).
         ialirt_rates = np.array([l1[f"IALRT_RATE_{i}"] for i in range(1, 21)])
         keep = np.arange(20) != 2
         np.testing.assert_allclose(
@@ -330,3 +403,47 @@ def test_ialirt_matches_science(hit_ialirt_and_science_20260707):
         )
 
     assert n_groups == 4
+
+
+@pytest.mark.external_test_data
+def test_process_hit_intensities_match_science(hit_ialirt_and_science_20260707):
+    """Tests process_hit electron intensities against HIT science data.
+
+    For each complete group, the B-side 300-400 keV intensity (Rate 12) is
+    recomputed from the science frames: counts from the same minute and
+    livetime from the previous minute (see test_ialirt_matches_science).
+    """
+    ialirt, science = hit_ialirt_and_science_20260707
+
+    records = process_hit(ialirt)
+    assert len(records) == 4
+
+    frame_start = science["sc_tick"].values[::20]
+    science_livetime = livetime_fraction_calculation(science["livetime_counter"])
+    # Table 38 (v1.11.08), Rate 12: delta E = 0.1 MeV, geometry factor =
+    # 3.11 cm^2 sr, B-side background = 28.5 counts per minute.
+    denominator = 60 * 0.1 * 3.11
+    background = 28.5
+
+    groups = find_groups(ialirt, (0, 59), "hit_subcom", "met")
+    complete_mets = [
+        int(groups["hit_met"][(groups["group"] == g).values].values[0])
+        for g in np.unique(groups["group"])
+        if np.array_equal(
+            groups["hit_subcom"][(groups["group"] == g).values], np.arange(60)
+        )
+    ]
+
+    for record, hit_met in zip(records, complete_mets, strict=True):
+        same = int(np.flatnonzero(frame_start == hit_met)[0])
+        prev = int(np.flatnonzero(frame_start == hit_met - 60)[0])
+        counts = science["ialirtrates"].values[same][11]
+        livetime = float(science_livetime.values[prev])
+        assert counts > 0
+
+        intensity = float(record["hit_e_b_side_300_400_kev"])
+        # I-ALiRT counts can be 1 lower than science (read before minute ends).
+        lower = ((counts - 1) / livetime - background) / denominator
+        upper = (counts / livetime - background) / denominator
+        assert lower - 1e-3 <= intensity <= upper + 1e-3
+        assert record["hit_e_a_side_400_800_kev"] is None
