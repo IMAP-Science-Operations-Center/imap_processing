@@ -7,6 +7,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import xarray as xr
+from numpy import typing as npt
 
 from imap_processing import imap_module_directory
 from imap_processing.cdf.imap_cdf_manager import ImapCdfAttributes
@@ -20,9 +21,10 @@ from imap_processing.hi.utils import (
     GoodMetRangeLookupTable,
     HiConstants,
     create_dataset_variables,
+    get_esa_step_spin_bounds,
     parse_sensor_number,
 )
-from imap_processing.quality_flags import ImapHiL1bDeFlags
+from imap_processing.quality_flags import ImapHiL1bDeEventFlags, ImapHiL1bDeFlags
 from imap_processing.spice.geometry import (
     SpiceFrame,
     instrument_pointing,
@@ -30,6 +32,7 @@ from imap_processing.spice.geometry import (
 from imap_processing.spice.spin import (
     get_instrument_spin_phase,
     get_spacecraft_spin_phase,
+    get_spin_data,
 )
 from imap_processing.spice.time import met_to_sclkticks, met_to_utc, sct_to_et
 from imap_processing.utils import packet_file_to_datasets
@@ -147,13 +150,7 @@ def annotate_direct_events(
     l1b_de_dataset.update(compute_coincidence_type_and_tofs(l1b_de_dataset))
     l1b_de_dataset.update(de_nominal_bin_and_spin_phase(l1b_de_dataset))
     l1b_de_dataset.update(compute_hae_coordinates(l1b_de_dataset))
-    l1b_de_dataset.update(
-        create_dataset_variables(
-            ["quality_flag"],
-            l1b_de_dataset["event_met"].size,
-            att_manager_lookup_str="hi_de_{0}",
-        )
-    )
+    l1b_de_dataset.update(de_quality_flag(l1b_de_dataset))
     l1b_de_dataset = l1b_de_dataset.drop_vars(
         [
             "src_seq_ctr",
@@ -797,6 +794,104 @@ def de_esa_step_met(dataset: xr.Dataset) -> dict[str, xr.DataArray]:
     )
 
     return new_vars
+
+
+def de_quality_flag(dataset: xr.Dataset) -> dict[str, xr.DataArray]:
+    """
+    Compute the per-event quality flag for each direct event.
+
+    Sets the FLYBACK bit on events whose time tag (de_tag) falls in the first
+    `HiConstants.N_FLYBACK_TICKS` clock ticks of the ESA step, while the ESA
+    voltages are still settling, and the END_OF_ESA_STEP bit on events in the
+    last `HiConstants.ESA_STEP_END_EXCLUSION_S` seconds of the ESA step. See
+    IMAP-Hi Algorithm Document Section 2.3.4.
+
+    Parameters
+    ----------
+    dataset : xarray.Dataset
+        The L1A/B dataset containing "de_tag", "event_met", "trigger_id" and
+        "ccsds_index" for each event and "ccsds_met" and "esa_step_met" for
+        each packet. The spin table must be loaded.
+
+    Returns
+    -------
+    new_vars : dict[str, xarray.DataArray]
+        Dictionary with the new "quality_flag" DataArray.
+    """
+    new_vars = create_dataset_variables(
+        ["quality_flag"],
+        dataset["event_met"].size,
+        att_manager_lookup_str="hi_de_{0}",
+        fill_value=ImapHiL1bDeEventFlags.NONE,
+    )
+    flyback_mask = dataset["de_tag"].values < HiConstants.N_FLYBACK_TICKS
+    new_vars["quality_flag"].values[flyback_mask] |= np.uint16(
+        ImapHiL1bDeEventFlags.FLYBACK
+    )
+    new_vars["quality_flag"].values[_end_of_esa_step_mask(dataset)] |= np.uint16(
+        ImapHiL1bDeEventFlags.END_OF_ESA_STEP
+    )
+    return new_vars
+
+
+def _end_of_esa_step_mask(dataset: xr.Dataset) -> npt.NDArray[np.bool_]:
+    """
+    Find direct events in the last part of their ESA step.
+
+    Packets sharing an "esa_step_met" belong to one 8-spin ESA step. The end
+    of each ESA step is found from the uncorrected spin table, anchored on the
+    step's last packet, exactly as the L1C exposure calculation does. Events
+    whose time tag is within `HiConstants.ESA_STEP_END_EXCLUSION_S` seconds of
+    that end are marked. ESA steps whose end cannot be found in the spin table
+    are logged and left unmarked.
+
+    Parameters
+    ----------
+    dataset : xarray.Dataset
+        The L1A/B dataset containing "event_met", "trigger_id" and
+        "ccsds_index" for each event and "ccsds_met" and "esa_step_met" for
+        each packet.
+
+    Returns
+    -------
+    end_of_step_mask : numpy.ndarray
+        Boolean array, True for events in the last
+        `HiConstants.ESA_STEP_END_EXCLUSION_S` seconds of their ESA step.
+    """
+    n_events = dataset["event_met"].size
+    if not any_good_direct_events(dataset):
+        return np.zeros(n_events, dtype=bool)
+
+    # The spin pulse, recorded as the uncorrected spin start time, triggers the
+    # ESA step, so the uncorrected spin table gives the ESA step boundaries.
+    spin_df = get_spin_data(use_corrected_spin_start=False)
+
+    step_mets, packet_step_index = np.unique(
+        dataset["esa_step_met"].values, return_inverse=True
+    )
+    # Find the CCSDS MET of the last packet of each ESA step, which anchors the
+    # step's end in the spin table. np.maximum.at takes, for each ESA step, the
+    # maximum ccsds_met over the packets that map to it (packet_step_index).
+    last_ccsds_met = np.full(step_mets.size, -np.inf)
+    np.maximum.at(last_ccsds_met, packet_step_index, dataset["ccsds_met"].values)
+
+    _, step_end_mets = get_esa_step_spin_bounds(last_ccsds_met, spin_df)
+    unresolved = np.isnan(step_end_mets)
+    if np.any(unresolved):
+        logger.warning(
+            f"Unable to find the end of {unresolved.sum()} ESA step(s) in the "
+            f"spin table (esa_step_met {step_mets[unresolved].tolist()}); their "
+            f"direct events are not checked for the end-of-ESA-step window."
+        )
+
+    event_step_end_mets = step_end_mets[
+        packet_step_index[dataset["ccsds_index"].values]
+    ]
+    # NaN step ends compare False, leaving those events unmarked.
+    return np.asarray(
+        dataset["event_met"].values
+        >= event_step_end_mets - HiConstants.ESA_STEP_END_EXCLUSION_S
+    )
 
 
 def de_ccsds_qf(dataset: xr.Dataset) -> dict[str, xr.DataArray]:
