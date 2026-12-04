@@ -96,14 +96,14 @@ def main() -> None:
 def effective_area_grid(lut_path: Path) -> xr.DataArray:
     """Reference effective area [cm^2] over ESA voltage, angles and speed ratio."""
     central_effective_area = (
-        pd.read_csv(lut_path / "imap_swapi_central-effective-area.csv")
+        pd.read_csv(lut_path / "imap_swapi_central-effective-area_20250924_v001.csv")
         .set_index("esa_voltage")["effective_area"]
         .to_xarray()
     )
 
     target_azimuth_deg = np.arange(-180, 180 + 0.5, 0.5)
     transmission = (
-        pd.read_csv(lut_path / "imap_swapi_azimuthal-transmission.csv")
+        pd.read_csv(lut_path / "imap_swapi_azimuthal-transmission_20250924_v001.csv")
         .set_index("abs_azimuth")["transmission"]
         .dropna()
     )
@@ -119,7 +119,7 @@ def effective_area_grid(lut_path: Path) -> xr.DataArray:
     # as a function of log beam energy
     # note that the x-axis is energy_ratio=E/|V|
     passband_table = (
-        pd.read_csv(lut_path / "imap_swapi_passband-fit-coefficients.csv")
+        pd.read_csv(lut_path / "imap_swapi_passband-fit-coefficients_20250924_v001.csv")
         .set_index(["region", "energy_ratio", "elevation"])
         .to_xarray()
     )

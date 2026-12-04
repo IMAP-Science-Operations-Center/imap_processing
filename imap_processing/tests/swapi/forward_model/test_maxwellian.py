@@ -235,7 +235,9 @@ def test_maxwellian_model_invalid_inputs_are_nan(
 def test_maxwellian_model_rejects_invalid_voltages(swapi_calibration, bad_voltage):
     esa_voltages = np.array([1000.0, bad_voltage])
     epoch = int(et_to_ttj2000ns(str_to_et("2026-01-01T00:00:00")))
-    with pytest.raises(ValueError, match="ESA voltages must be positive and finite"):
+    with pytest.raises(
+        ValueError, match="ESA voltage magnitudes must be positive and finite"
+    ):
         maxwellian_model(
             esa_voltages=esa_voltages,
             epochs=np.full(esa_voltages.size, epoch),

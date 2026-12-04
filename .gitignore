@@ -189,10 +189,10 @@ test_data/
 /imap_processing/tests/swe/l2_validation/
 imap_processing/tests/lo/test_cdfs/imap_lo_l1c_pset_20260101-repoint01261_v001.cdf
 /imap_processing/tests/glows/validation_data/combined_de_l1a.csv
-/imap_processing/tests/swapi/lut/imap_swapi_azimuthal-transmission.csv
-/imap_processing/tests/swapi/lut/imap_swapi_central-effective-area.csv
-/imap_processing/tests/swapi/lut/imap_swapi_efficiency-lut.dat
-/imap_processing/tests/swapi/lut/imap_swapi_passband-fit-coefficients.csv
+/imap_processing/tests/swapi/lut/imap_swapi_azimuthal-transmission_20250924_v001.csv
+/imap_processing/tests/swapi/lut/imap_swapi_central-effective-area_20250924_v001.csv
+/imap_processing/tests/swapi/lut/imap_swapi_efficiency-lut_20241020_v002.dat
+/imap_processing/tests/swapi/lut/imap_swapi_passband-fit-coefficients_20250924_v001.csv
 /imap_processing/tests/swapi/lut/imap_swapi_esa-unit-conversion_20251210_v002.csv
 # Ignore specific SPICE kernels that get downloaded from NAIF automatically for tests
 # marked with @pytest.mark.external_kernel

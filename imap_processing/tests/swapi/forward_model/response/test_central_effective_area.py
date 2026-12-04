@@ -12,8 +12,9 @@ pytestmark = pytest.mark.external_test_data
 def test_central_effective_area(swapi_test_data_path):
     table = CentralEffectiveAreaTable.from_files(
         central_effective_area_path=swapi_test_data_path
-        / "lut/imap_swapi_central-effective-area.csv",
-        efficiency_path=swapi_test_data_path / "lut/imap_swapi_efficiency-lut.dat",
+        / "lut/imap_swapi_central-effective-area_20250924_v001.csv",
+        efficiency_path=swapi_test_data_path
+        / "lut/imap_swapi_efficiency-lut_20241020_v002.dat",
     )
     epoch = et_to_ttj2000ns(str_to_et("2026-01-01"))
 

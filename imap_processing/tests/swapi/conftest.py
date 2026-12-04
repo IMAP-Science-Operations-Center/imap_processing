@@ -27,8 +27,10 @@ def swapi_calibration(
     lut_path = swapi_test_data_path / "lut"
     return SwapiResponseCalibration.from_files(
         passband_fit_coefficients_path=lut_path
-        / "imap_swapi_passband-fit-coefficients.csv",
-        central_effective_area_path=lut_path / "imap_swapi_central-effective-area.csv",
-        efficiency_path=lut_path / "imap_swapi_efficiency-lut.dat",
-        azimuthal_transmission_path=lut_path / "imap_swapi_azimuthal-transmission.csv",
+        / "imap_swapi_passband-fit-coefficients_20250924_v001.csv",
+        central_effective_area_path=lut_path
+        / "imap_swapi_central-effective-area_20250924_v001.csv",
+        efficiency_path=lut_path / "imap_swapi_efficiency-lut_20241020_v002.dat",
+        azimuthal_transmission_path=lut_path
+        / "imap_swapi_azimuthal-transmission_20250924_v001.csv",
     )

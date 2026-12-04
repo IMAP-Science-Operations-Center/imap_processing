@@ -286,9 +286,9 @@ EXTERNAL_TEST_DATA = [
     ("imap_glows_l0_raw_20251113-repoint00047_v001.pkts", "glows/validation_data"),
 
     # SWAPI
-    ("imap_swapi_azimuthal-transmission.csv", "swapi/lut/"),
-    ("imap_swapi_central-effective-area.csv", "swapi/lut/"),
-    ("imap_swapi_efficiency-lut.dat", "swapi/lut/"),
-    ("imap_swapi_passband-fit-coefficients.csv", "swapi/lut/"),
+    ("imap_swapi_azimuthal-transmission_20250924_v001.csv", "swapi/lut/"),
+    ("imap_swapi_central-effective-area_20250924_v001.csv", "swapi/lut/"),
+    ("imap_swapi_efficiency-lut_20241020_v002.dat", "swapi/lut/"),
+    ("imap_swapi_passband-fit-coefficients_20250924_v001.csv", "swapi/lut/"),
     ("imap_swapi_esa-unit-conversion_20251210_v002.csv", "swapi/lut/"),
 ]  # fmt: skip
