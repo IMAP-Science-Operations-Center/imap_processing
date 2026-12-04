@@ -181,8 +181,9 @@ def speed_ratio_range_at_elevation(
     Compute the speed ratio integration limits for a particular elevation angle.
 
     This is the passband's integration contour at elevation ``theta``: the speed-ratio
-    limits ``[r_min(theta)v_0, r_max(theta)v_0]``, where speed ratio is ``v/v_0``, and
-    ``v_0`` is the passband-center speed.
+    limits ``[r_min(theta), r_max(theta)]``, where speed ratio is ``v/v_0`` and ``v_0``
+    is the passband-center speed. Between grid rows, the limits are the envelope of the
+    two neighbouring rows.
 
     Parameters
     ----------
