@@ -74,8 +74,8 @@ def passband_center_speed(esa_voltages: VoltageT, species: Species) -> VoltageT:
     """
     Compute the passband-center speed as a function of ESA voltage.
 
-    The central speed is v_0^s = sqrt(2 k* q^s |V| / m^s), where
-    k* = SIMION_K_FACTOR(1.88) is the peak (E/q)/|V| at 0 elevation from
+    The central speed is ``v_0^s = sqrt(2 k* q^s |V| / m^s)``, where
+    ``k* = SIMION_K_FACTOR`` is the peak ``(E/q)/|V|`` at 0 elevation from
     high-resolution SIMION simulations.
 
     The function is automatically vectorized for non-scalar input.

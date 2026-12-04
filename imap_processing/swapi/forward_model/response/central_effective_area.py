@@ -2,8 +2,8 @@
 Handling for the central effective area component of SWAPI's instrument response.
 
 Central effective area ``Aeff(V)`` is defined as the ratio of count rate (C) to particle
-flux ``nv`` for a uniform beam of energy ``k * |V|`` incident on SWAPI through the open
-aperture at elevation angle ``theta = 0``, where ``k = 1.88`` is the SIMION-calibrated
+flux ``nv`` for a uniform beam of energy ``k*|V|`` incident on SWAPI through the open
+aperture at elevation angle ``theta = 0``, where ``k*`` is the SIMION-calibrated
 k-factor, provided that SWAPI's ESA voltage setting is ``V``.
 
 This module handles the ESA voltage-dependent central effective area from before launch,
