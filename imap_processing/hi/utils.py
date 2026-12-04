@@ -335,7 +335,7 @@ def create_dataset_variables(
 
 def get_esa_step_spin_bounds(
     ccsds_mets: npt.ArrayLike, spin_df: pd.DataFrame
-) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
+) -> tuple[NDArray[np.floating], NDArray[np.floating]]:
     """
     Get the start and end METs of the 8-spin groups that end ESA steps.
 
@@ -346,7 +346,7 @@ def get_esa_step_spin_bounds(
 
     Parameters
     ----------
-    ccsds_mets : numpy.typing.ArrayLike
+    ccsds_mets : float, numpy.ndarray
         The CCSDS MET of the last DE packet at each ESA step.
     spin_df : pandas.DataFrame
         Universal spin table dataframe. The spin pulse triggers the ESA step,
