@@ -857,6 +857,12 @@ def pset_exposure(
     """
     Calculate PSET exposure time.
 
+    Exposure is accumulated per clock tick of each ESA step, excluding the ESA
+    flyback ticks at the start of the step and the ticks in the last
+    `HiConstants.ESA_STEP_END_EXCLUSION_S` seconds of the step (see
+    `get_de_clock_ticks_for_esa_step`). ESA step boundaries come from the
+    uncorrected spin table, since the spin pulse triggers the ESA step.
+
     Parameters
     ----------
     pset_coords : dict[str, xarray.DataArray]
@@ -896,7 +902,7 @@ def pset_exposure(
     # When implementing this, the memory needed to avoid this for loop was computed
     # and determined to be so large that the for loop is warranted.
     for _, packet_row in data_subset.groupby("epoch"):
-        clock_tick_mets, clock_tick_weights = get_de_clock_ticks_for_esa_step(
+        clock_tick_mets = get_de_clock_ticks_for_esa_step(
             packet_row["ccsds_met"].values, spin_df
         )
 
@@ -923,12 +929,9 @@ def pset_exposure(
             clock_tick_mets, nominal_bins, goodtimes_ds
         )
         spin_phases = spin_phases[good_mask]
-        clock_tick_weights = clock_tick_weights[good_mask]
 
         # Bin exposure times into spin-phase bins
-        new_exposure_times, _ = np.histogram(
-            spin_phases, bins=SPIN_PHASE_BIN_EDGES, weights=clock_tick_weights
-        )
+        new_exposure_times, _ = np.histogram(spin_phases, bins=SPIN_PHASE_BIN_EDGES)
         # Accumulate the new exposure times for current esa_step
         i_esa = np.flatnonzero(
             pset_coords["esa_energy_step"].values
@@ -991,15 +994,15 @@ def find_last_de_packet_data(l1b_dataset: xr.Dataset) -> xr.Dataset:
 
 def get_de_clock_ticks_for_esa_step(
     ccsds_met: float, spin_df: pd.DataFrame
-) -> tuple[np.ndarray, np.ndarray]:
+) -> np.ndarray:
     """
     Generate an array of clock tick MET times for an 8-spin ESA step.
 
-    Find the 8-spin group that ends at the last spin start before the packet
-    creation time (`ccsds_met`) and generate an array of clock tick MET times
-    for that group and an array of weights to bin them with. Two sets of clock
-    ticks are
-    excluded (see IMAP-Hi Algorithm Document Section 2.3.5):
+    Find the 8-spin group that ends at the last spin start at or before the
+    packet creation time (`ccsds_met`) + 2 s (see `get_esa_step_spin_bounds`)
+    and generate an array of the MET times of the whole clock ticks in that
+    group. Two sets of clock ticks are excluded (see IMAP-Hi Algorithm Document
+    Section 2.3.5):
 
     * The first `HiConstants.N_FLYBACK_TICKS` clock ticks, because the ESA
       voltages are still settling (flyback).
@@ -1020,8 +1023,6 @@ def get_de_clock_ticks_for_esa_step(
     clock_tick_mets : np.ndarray
         Array of MET times that a clock tick occurred in an 8-spin group of spins
         during which the ESA step was constant.
-    clock_tick_weights : np.ndarray
-        Array of weights to use when binning the clock tick MET times into spin-bins.
 
     Raises
     ------
@@ -1045,11 +1046,9 @@ def get_de_clock_ticks_for_esa_step(
     )
     keep = clock_tick_mets < end_met - HiConstants.ESA_STEP_END_EXCLUSION_S
     keep[: HiConstants.N_FLYBACK_TICKS] = False
-    clock_tick_mets = clock_tick_mets[keep]
     # The partial clock tick cut off by the next ESA step lies in the excluded
     # end-of-step window, so every remaining clock tick is whole.
-    clock_tick_weights = np.ones_like(clock_tick_mets)
-    return clock_tick_mets, clock_tick_weights
+    return clock_tick_mets[keep]
 
 
 def good_time_and_phase_mask(

@@ -1112,9 +1112,7 @@ class TestDeQualityFlag:
         result = de_quality_flag(
             self._dataset(event_met, de_tag=de_tag, ccsds_met=(ccsds_met,))
         )
-        exposure_ticks, _ = hi_l1c.get_de_clock_ticks_for_esa_step(
-            ccsds_met, self.SPIN_DF
-        )
+        exposure_ticks = hi_l1c.get_de_clock_ticks_for_esa_step(ccsds_met, self.SPIN_DF)
 
         flagged = result["quality_flag"].values != 0
         # Every tick is either kept for exposure or has its events flagged

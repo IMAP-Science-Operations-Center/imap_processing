@@ -1997,12 +1997,13 @@ def test_pset_exposure(
     # ESA step 1 should have repeating values of 3, 1.
     # ESA step 2 should have repeating values of 6, 2
     mock_sc_spin_phase.return_value = np.concat(
-        [hi_l1c.SPIN_PHASE_BIN_CENTERS, hi_l1c.SPIN_PHASE_BIN_CENTERS[::2]]
+        [
+            hi_l1c.SPIN_PHASE_BIN_CENTERS,
+            hi_l1c.SPIN_PHASE_BIN_CENTERS[::2],
+            hi_l1c.SPIN_PHASE_BIN_CENTERS[::2],
+        ]
     )
-    mock_de_clock_ticks.return_value = (
-        np.zeros(hi_l1c.N_SPIN_BINS + hi_l1c.N_SPIN_BINS // 2),
-        np.concat([np.ones(hi_l1c.N_SPIN_BINS), np.ones(hi_l1c.N_SPIN_BINS // 2) * 2]),
-    )
+    mock_de_clock_ticks.return_value = np.zeros(2 * hi_l1c.N_SPIN_BINS)
 
     # The above mocks mean no data needs to be in the l1b_dataset. It
     # only needs to provide a logical source that contains "90sensor".
@@ -2075,7 +2076,7 @@ def test_pset_exposure_goodtimes_filtering(
     # Create 10 clock ticks at METs 100-109 with uniform spin phases
     n_ticks = 10
     clock_tick_mets = np.arange(100.0, 100.0 + n_ticks)
-    mock_de_clock_ticks.return_value = (clock_tick_mets, np.ones(n_ticks))
+    mock_de_clock_ticks.return_value = clock_tick_mets
 
     # Mock spacecraft spin phase - each tick maps to a different spin bin
     # Spin phases 0.0, 0.1, 0.2, ... -> nominal_bins 0, 9, 18, ...
@@ -2178,8 +2179,8 @@ def test_get_de_clock_ticks_for_esa_step(fake_spin_df):
             spin_row.spin_start_met + np.floor(spin_row.spin_period_sec / 2),
             10,
         ):
-            clock_tick_mets, clock_tick_weights = (
-                hi_l1c.get_de_clock_ticks_for_esa_step(ccsds_met, fake_spin_df)
+            clock_tick_mets = hi_l1c.get_de_clock_ticks_for_esa_step(
+                ccsds_met, fake_spin_df
             )
             # The ESA flyback ticks at the start of the 8-spin group are excluded
             end_time_ind = np.flatnonzero(
@@ -2198,12 +2199,8 @@ def test_get_de_clock_ticks_for_esa_step(fake_spin_df):
             np.testing.assert_array_equal(clock_tick_mets, expected)
             assert clock_tick_mets[-1] < cutoff
             assert clock_tick_mets[-1] + HiConstants.DE_CLOCK_TICK_S >= cutoff
-            # The fractional final tick is in the excluded window, so every
-            # remaining tick is whole.
-            np.testing.assert_array_equal(
-                clock_tick_weights, np.ones_like(clock_tick_mets)
-            )
-            # Between 28 and 30 ms of exposure is dropped at the end of the step
+            # Every kept tick is whole, and between 28 and 30 ms of exposure is
+            # dropped at the end of the step
             dropped_s = end_met - (clock_tick_mets[-1] + HiConstants.DE_CLOCK_TICK_S)
             assert (
                 HiConstants.ESA_STEP_END_EXCLUSION_S - HiConstants.DE_CLOCK_TICK_S
