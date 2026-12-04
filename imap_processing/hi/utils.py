@@ -66,6 +66,12 @@ class HiConstants:
     HALF_CLOCK_TICK_S : float
         Half of the Direct Event clock tick duration in seconds. This is derived
         from DE_CLOCK_TICK_S.
+    N_FLYBACK_TICKS : int
+        Number of Direct Event clock ticks at the start of each ESA step that
+        are dropped to allow the ESA voltages to settle (flyback). Direct events
+        with a time tag less than this value are excluded from Pointing Set
+        counts, and these ticks are excluded from exposure time. See IMAP-Hi
+        Algorithm Document Sections 2.3.4 and 2.3.5.
     TOF1_TICK_DUR : int
         Duration of Time-of-Flight 1 clock tick in nanoseconds.
     TOF2_TICK_DUR : int
@@ -117,6 +123,7 @@ class HiConstants:
     DE_CLOCK_TICK_US = 1999
     DE_CLOCK_TICK_S = DE_CLOCK_TICK_US / 1e6
     HALF_CLOCK_TICK_S = DE_CLOCK_TICK_S / 2
+    N_FLYBACK_TICKS = 3
 
     TOF1_TICK_DUR = 1  # 1 ns
     TOF2_TICK_DUR = 1  # 1 ns
