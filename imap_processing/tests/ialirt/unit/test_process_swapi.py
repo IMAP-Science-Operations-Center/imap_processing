@@ -13,7 +13,7 @@ from imap_processing.ialirt.l0.process_swapi import (
     optimize_pseudo_parameters,
     process_swapi_ialirt,
 )
-from imap_processing.swapi.l2.swapi_l2 import SWAPI_LIVETIME
+from imap_processing.swapi.constants import SWAPI_LIVETIME
 from imap_processing.swapi.swapi_utils import read_swapi_lut_table
 from imap_processing.utils import packet_file_to_datasets
 

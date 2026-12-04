@@ -9,9 +9,9 @@ from imap_data_access import ProcessingInputCollection
 
 from imap_processing import imap_module_directory
 from imap_processing.cdf.utils import load_cdf, write_cdf
+from imap_processing.swapi.constants import SWAPI_LIVETIME
 from imap_processing.swapi.l1.swapi_l1 import swapi_l1
 from imap_processing.swapi.l2.swapi_l2 import (
-    SWAPI_LIVETIME,
     solve_full_sweep_energy,
     swapi_l2,
 )
