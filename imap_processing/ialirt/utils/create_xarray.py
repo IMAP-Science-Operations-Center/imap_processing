@@ -23,7 +23,9 @@ from imap_processing.ialirt.utils.constants import (
 )
 
 
-def create_xarray_from_records(records: list[dict]) -> xr.Dataset:  # noqa: PLR0912
+def create_xarray_from_records(  # noqa: PLR0912
+    records: list[dict], logical_source: str = "imap_ialirt_l1_realtime"
+) -> xr.Dataset:
     """
     Create dataset from a list of records.
 
@@ -31,6 +33,9 @@ def create_xarray_from_records(records: list[dict]) -> xr.Dataset:  # noqa: PLR0
     ----------
     records : list of dict
        Output of querying DynamoDB.
+    logical_source : str
+       Product whose global attributes are used: "imap_ialirt_l1_realtime"
+       or "imap_ialirt_l1_recorded".
 
     Returns
     -------
@@ -38,7 +43,11 @@ def create_xarray_from_records(records: list[dict]) -> xr.Dataset:  # noqa: PLR0
         Dataset in standard format.
     """
     cdf_manager = ImapCdfAttributes()
-    cdf_manager.add_instrument_global_attrs("ialirt")
+    # Load only this product's file: loading both would merge their lists.
+    if logical_source == "imap_ialirt_l1_recorded":
+        cdf_manager.add_instrument_global_attrs("ialirt_recorded")
+    else:
+        cdf_manager.add_instrument_global_attrs("ialirt")
     cdf_manager.add_instrument_variable_attrs("ialirt", "l1")
 
     one_epoch = {"codice_lo", "hit", "swapi", "swe", "spacecraft", "mag"}
@@ -283,7 +292,7 @@ def create_xarray_from_records(records: list[dict]) -> xr.Dataset:  # noqa: PLR0
     }
     dataset = xr.Dataset(
         coords=coords,
-        attrs=cdf_manager.get_global_attributes("imap_ialirt_l1_realtime"),
+        attrs=cdf_manager.get_global_attributes(logical_source),
     )
 
     # Create variables with fill values.
