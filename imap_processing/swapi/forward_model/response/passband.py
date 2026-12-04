@@ -9,6 +9,18 @@ import numpy as np
 import numpy.typing as npt
 import xarray as xr
 
+# conservative range of v/v_0 outside of which the passband is definitely zero
+PASSBAND_MIN_SPEED_RATIO = 0.9
+PASSBAND_MAX_SPEED_RATIO = 1.1
+# speed-ratio spacing of the uniform passband grid
+PASSBAND_SPEED_RATIO_SPACING = 0.002
+# elevation range and spacing of the uniform passband grid in degrees
+PASSBAND_MIN_ELEVATION = -15.0
+PASSBAND_MAX_ELEVATION = 15.0
+PASSBAND_ELEVATION_SPACING = 0.5
+# integration contour relative to the passband's maximum
+PASSBAND_CONTOUR_THRESHOLD = 1e-2
+
 
 class PassbandGrid(NamedTuple):
     """
@@ -31,18 +43,7 @@ class PassbandGrid(NamedTuple):
     elevation_range: tuple[float, float]
 
     @classmethod
-    def from_values(
-        cls,
-        raw_values: xr.DataArray,
-        *,
-        min_elevation: float = -15.0,
-        max_elevation: float = 15.0,
-        elevation_spacing: float = 0.5,
-        min_speed_ratio: float = 0.9,
-        max_speed_ratio: float = 1.1,
-        speed_ratio_spacing: float = 0.002,
-        contour_threshold: float = 1e-2,
-    ) -> PassbandGrid:
+    def from_values(cls, raw_values: xr.DataArray) -> PassbandGrid:
         """
         Construct PassbandGrid object from unnormalized values.
 
@@ -53,20 +54,6 @@ class PassbandGrid(NamedTuple):
         raw_values : xarray.DataArray
             Unnormalized passband values with dimensions and coordinates
             ``elevation`` [degrees] and ``speed_ratio``.
-        min_elevation : float
-            First elevation of the uniform grid [degrees].
-        max_elevation : float
-            Last elevation of the uniform grid [degrees].
-        elevation_spacing : float
-            Elevation spacing of the uniform grid [degrees].
-        min_speed_ratio : float
-            First speed ratio of the uniform grid.
-        max_speed_ratio : float
-            Last speed ratio of the uniform grid.
-        speed_ratio_spacing : float
-            Speed ratio spacing of the uniform grid.
-        contour_threshold : float
-            Level of the integration contour, relative to the passband's maximum.
 
         Returns
         -------
@@ -79,14 +66,22 @@ class PassbandGrid(NamedTuple):
             If a problem is identified with the input values.
         """
         grid_elevations = np.linspace(
-            min_elevation,
-            max_elevation,
-            round((max_elevation - min_elevation) / elevation_spacing) + 1,
+            PASSBAND_MIN_ELEVATION,
+            PASSBAND_MAX_ELEVATION,
+            round(
+                (PASSBAND_MAX_ELEVATION - PASSBAND_MIN_ELEVATION)
+                / PASSBAND_ELEVATION_SPACING
+            )
+            + 1,
         )
         grid_speed_ratios = np.linspace(
-            min_speed_ratio,
-            max_speed_ratio,
-            round((max_speed_ratio - min_speed_ratio) / speed_ratio_spacing) + 1,
+            PASSBAND_MIN_SPEED_RATIO,
+            PASSBAND_MAX_SPEED_RATIO,
+            round(
+                (PASSBAND_MAX_SPEED_RATIO - PASSBAND_MIN_SPEED_RATIO)
+                / PASSBAND_SPEED_RATIO_SPACING
+            )
+            + 1,
         )
         grid = (
             raw_values
@@ -109,7 +104,7 @@ class PassbandGrid(NamedTuple):
         # ensure consistent numba type: array(float64, 2d, C)
         normalized_values = np.ascontiguousarray(grid.values / center_value)
 
-        cutoff = contour_threshold * float(normalized_values.max())
+        cutoff = PASSBAND_CONTOUR_THRESHOLD * float(normalized_values.max())
         elevation_range = _span_above(
             grid_elevations, normalized_values.max(axis=1), cutoff
         )

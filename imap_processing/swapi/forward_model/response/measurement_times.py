@@ -4,9 +4,9 @@ import numpy as np
 
 from imap_processing.swapi.constants import (
     NUM_ENERGY_STEPS,
+    SWAPI_LIVETIME,
     SWEEP_CADENCE_SECONDS,
 )
-from imap_processing.swapi.l2.swapi_l2 import SWAPI_LIVETIME
 
 
 def sweep_measurement_times(sweep_start_epoch: int) -> list[int]:

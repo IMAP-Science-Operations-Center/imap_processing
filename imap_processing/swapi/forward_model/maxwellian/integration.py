@@ -8,11 +8,8 @@ from typing import NamedTuple
 import numba
 import numpy as np
 import numpy.typing as npt
+from scipy.constants import Boltzmann
 
-from imap_processing.swapi.constants import (
-    BOLTZMANN_CONSTANT_J_PER_K,
-    METERS_PER_KILOMETER,
-)
 from imap_processing.swapi.forward_model.look_angles import (
     cartesian_flow_to_spherical_look,
 )
@@ -24,6 +21,8 @@ from imap_processing.swapi.forward_model.response.measurement_species_response i
     MeasurementSpeciesResponse,
 )
 from imap_processing.swapi.forward_model.response.passband import (
+    PASSBAND_MAX_SPEED_RATIO,
+    PASSBAND_MIN_SPEED_RATIO,
     PassbandGrid,
     interpolate_passband,
     speed_ratio_range_at_elevation,
@@ -98,7 +97,7 @@ def calculate_integral(
     _, bulk_azimuth, bulk_elevation = cartesian_flow_to_spherical_look(
         velocity_xyz[0], velocity_xyz[1], velocity_xyz[2]
     )
-    thermal_energy_j = BOLTZMANN_CONSTANT_J_PER_K * temperature
+    thermal_energy_j = Boltzmann * temperature
     min_thermal_energy_j = _MIN_THERMAL_ENERGY_PER_CHARGE * response.charge_c
     params = _MaxwellianParams(
         density=density,
@@ -106,7 +105,7 @@ def calculate_integral(
         bulk_speed=bulk_speed,
         speed_sigma=(
             math.sqrt(max(thermal_energy_j, min_thermal_energy_j) / response.mass_kg)
-            / METERS_PER_KILOMETER
+            / 1e3  # m/s -> km/s
         ),
         temperature_below_floor=thermal_energy_j < min_thermal_energy_j,
         bulk_azimuth=bulk_azimuth,
@@ -341,8 +340,8 @@ def _speed_window_misses_passband(
     sw_window_hi = params.bulk_speed + half_width
 
     central_speed = response.central_speed
-    passband_lo = central_speed * 0.9
-    passband_hi = central_speed * 1.1
+    passband_lo = central_speed * PASSBAND_MIN_SPEED_RATIO
+    passband_hi = central_speed * PASSBAND_MAX_SPEED_RATIO
     return bool(sw_window_hi < passband_lo or sw_window_lo > passband_hi)
 
 
@@ -660,8 +659,10 @@ def _evaluate_oa_integrand_along_azimuth(
     # closest to the beam, not at v_0 as the L3a code does, so a beam that is many sigma
     # from v_0 but still inside the passband is not trimmed or skipped
     scan_speed = np.minimum(
-        np.maximum(bulk_speed * cos_view_to_bulk, 0.9 * central_speed),
-        1.1 * central_speed,
+        np.maximum(
+            bulk_speed * cos_view_to_bulk, PASSBAND_MIN_SPEED_RATIO * central_speed
+        ),
+        PASSBAND_MAX_SPEED_RATIO * central_speed,
     )
     delta_v_sq = (
         scan_speed**2 + bulk_speed**2 - 2.0 * scan_speed * bulk_speed * cos_view_to_bulk

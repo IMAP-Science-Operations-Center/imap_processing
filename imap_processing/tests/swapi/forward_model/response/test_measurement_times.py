@@ -2,10 +2,10 @@ import numpy as np
 import pytest
 
 from imap_processing.spice.time import str_yyyymmdd_to_ttj2000ns
+from imap_processing.swapi.constants import SWAPI_LIVETIME
 from imap_processing.swapi.forward_model.response.measurement_times import (
     sweep_measurement_times,
 )
-from imap_processing.swapi.l2.swapi_l2 import SWAPI_LIVETIME
 
 
 def test_sweep_measurement_times():

@@ -12,6 +12,15 @@ import numpy as np
 import numpy.typing as npt
 import pandas as pd
 
+# the azimuthal transmission is constant within two |phi| ranges:
+#   - sunglasses plateau: 1/1000 for |phi| <= 9 deg
+#   - open-aperture plateau: 1.0 for 31 deg <= |phi| <= 115 deg
+SUNGLASSES_PLATEAU_MAX_ABS_AZIMUTH = 9.0
+SUNGLASSES_PLATEAU_TRANSMISSION = 1e-3
+OPEN_APERTURE_PLATEAU_MIN_ABS_AZIMUTH = 31.0
+OPEN_APERTURE_PLATEAU_MAX_ABS_AZIMUTH = 115.0
+OPEN_APERTURE_PLATEAU_TRANSMISSION = 1.0
+
 
 class AzimuthalRegion(Enum):
     """
@@ -71,8 +80,18 @@ class AzimuthalTransmissionTable(NamedTuple):
                 "Azimuthal transmission must be on a uniform grid starting at 0 deg."
             )
         plateaus = (
-            ("sunglasses", 0.0, 9.0, 1e-3),
-            ("open-aperture", 31.0, 115.0, 1.0),
+            (
+                "sunglasses",
+                0.0,
+                SUNGLASSES_PLATEAU_MAX_ABS_AZIMUTH,
+                SUNGLASSES_PLATEAU_TRANSMISSION,
+            ),
+            (
+                "open-aperture",
+                OPEN_APERTURE_PLATEAU_MIN_ABS_AZIMUTH,
+                OPEN_APERTURE_PLATEAU_MAX_ABS_AZIMUTH,
+                OPEN_APERTURE_PLATEAU_TRANSMISSION,
+            ),
         )
         for name, lo, hi, value in plateaus:
             in_plateau = (azimuths >= lo - 1e-9) & (azimuths <= hi + 1e-9)
@@ -112,10 +131,14 @@ def interpolate_azimuthal_transmission(
     azimuth = (azimuth + 180) % 360 - 180
     abs_azimuth = abs(azimuth)
 
-    if 31.0 <= abs_azimuth <= 115.0:
-        return 1.0
-    if abs_azimuth <= 9.0:
-        return 1e-3
+    if (
+        OPEN_APERTURE_PLATEAU_MIN_ABS_AZIMUTH
+        <= abs_azimuth
+        <= OPEN_APERTURE_PLATEAU_MAX_ABS_AZIMUTH
+    ):
+        return OPEN_APERTURE_PLATEAU_TRANSMISSION
+    if abs_azimuth <= SUNGLASSES_PLATEAU_MAX_ABS_AZIMUTH:
+        return SUNGLASSES_PLATEAU_TRANSMISSION
 
     i_float = abs_azimuth / table.spacing
     i_lower = math.floor(i_float)

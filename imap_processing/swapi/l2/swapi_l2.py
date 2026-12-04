@@ -8,12 +8,9 @@ import pandas as pd
 import xarray as xr
 
 from imap_processing.cdf.imap_cdf_manager import ImapCdfAttributes
-from imap_processing.swapi.constants import NUM_ENERGY_STEPS
+from imap_processing.swapi.constants import NUM_ENERGY_STEPS, SWAPI_LIVETIME
 
 logger = logging.getLogger(__name__)
-
-
-SWAPI_LIVETIME = 0.145  # seconds
 
 
 def solve_full_sweep_energy(

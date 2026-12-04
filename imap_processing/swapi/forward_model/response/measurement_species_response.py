@@ -7,13 +7,7 @@ from typing import NamedTuple, TypeVar, cast
 import numpy as np
 import numpy.typing as npt
 
-from imap_processing.swapi.constants import (
-    METERS_PER_KILOMETER,
-    PROTON_CHARGE_C,
-    PROTON_MASS_KG,
-    SIMION_K_FACTOR,
-    Species,
-)
+from imap_processing.swapi.constants import SIMION_K_FACTOR, Species
 from imap_processing.swapi.forward_model.response.azimuthal_transmission import (
     AzimuthalTransmissionTable,
 )
@@ -97,9 +91,9 @@ def passband_center_speed(esa_voltages: VoltageT, species: Species) -> VoltageT:
             2.0
             * SIMION_K_FACTOR
             * np.asarray(esa_voltages, dtype=float)
-            * (PROTON_CHARGE_C / PROTON_MASS_KG)
-            / species.mass_per_charge
+            * species.charge_c
+            / species.mass_kg
         )
-        / METERS_PER_KILOMETER
+        / 1e3  # m/s -> km/s
     )
     return cast(VoltageT, speeds)

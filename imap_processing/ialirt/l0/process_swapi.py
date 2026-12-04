@@ -16,8 +16,8 @@ from imap_processing.ialirt.utils.grouping import (
 )
 from imap_processing.ialirt.utils.time import calculate_time
 from imap_processing.spice.time import met_to_ttj2000ns
+from imap_processing.swapi.constants import SWAPI_LIVETIME
 from imap_processing.swapi.l1.swapi_l1 import process_sweep_data
-from imap_processing.swapi.l2.swapi_l2 import SWAPI_LIVETIME
 
 logger = logging.getLogger(__name__)
 
