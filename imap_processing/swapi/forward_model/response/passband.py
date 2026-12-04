@@ -139,7 +139,7 @@ def interpolate_passband(
 
     Parameters
     ----------
-    passband : Passband
+    passband : PassbandGrid
         The passband to be interpolated.
     elevation : float
         Look direction elevation angle in degrees.
@@ -180,12 +180,13 @@ def speed_ratio_range_at_elevation(
     """
     Compute the speed ratio integration limits for a particular elevation angle.
 
-    This is the passband's integration contour, denoted mathematically
-    ``[r_min(theta)v_0, r_max(theta)v_0]``.
+    This is the passband's integration contour at elevation ``theta``: the speed-ratio
+    limits ``[r_min(theta)v_0, r_max(theta)v_0]``, where speed ratio is ``v/v_0``, and
+    ``v_0`` is the passband-center speed.
 
     Parameters
     ----------
-    passband : Passband
+    passband : PassbandGrid
         The passband.
     elevation : float
         Look direction elevation angle in degrees.
@@ -193,9 +194,7 @@ def speed_ratio_range_at_elevation(
     Returns
     -------
     tuple of (float, float) or None
-        (lowest, highest) speed ratio contour values, or None if ``elevation`` is
-        outside ``passband.elevation_range`` or neither row bracketing it reaches
-        the contour level.
+        (r_min, r_max) speed ratios bounding the contour; None if out of range.
     """
     min_elevation, max_elevation = passband.elevation_range
     if elevation < min_elevation or elevation > max_elevation:

@@ -36,9 +36,9 @@ class MeasurementSpeciesResponse(NamedTuple):
     adjusted_central_effective_area : float
         Effective area at 0 elevation for the measurement's ESA voltage,
         accounting for time-variable relative efficiency.
-    sg_passband : Passband
+    sg_passband : PassbandGrid
         Sunglasses passband for the measurement's ESA voltage.
-    oa_passband : Passband
+    oa_passband : PassbandGrid
         Open aperture passband for the measurement's ESA voltage.
     azimuthal_transmission : AzimuthalTransmissionTable
         Azimuthal transmission table (included for convenience; independent of ESA
