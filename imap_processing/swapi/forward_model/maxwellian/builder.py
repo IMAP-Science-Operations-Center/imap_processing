@@ -89,8 +89,19 @@ def maxwellian_model(
     -------
     MaxwellianModel
         The forward model.
+
+    Raises
+    ------
+    ValueError
+        If any ESA voltage is non-positive or non-finite.
     """
     esa_voltages = np.asarray(esa_voltages, dtype=float)
+    invalid_voltages = ~(np.isfinite(esa_voltages) & (esa_voltages > 0))
+    if invalid_voltages.any():
+        raise ValueError(
+            "ESA voltage magnitudes must be positive and finite, got "
+            f"{esa_voltages[invalid_voltages]}."
+        )
     epochs = np.asarray(epochs, dtype=np.int64)
     # C-ordered float64 for performance and stability reasons
     rotations = np.array(inertial_to_swapi, dtype=float, order="C")
