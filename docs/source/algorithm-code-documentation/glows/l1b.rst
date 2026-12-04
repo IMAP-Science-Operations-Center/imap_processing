@@ -196,8 +196,11 @@ histogram array**, which after L1A is always 3600 including fill bins -
 Unique block identifier
 ^^^^^^^^^^^^^^^^^^^^^^^
 
-**[DOC Table 3.8 item 2]** ``YYYY-MM-DDThh:mm:ss`` from the IMAP UTC time. This
-string is the join key for two of the ancillary mask files.
+**[DOC Table 3.8 item 2]** ``YYYY-MM-DDThh:mm:ss`` from the IMAP UTC time. It
+is still written to the L1B product, but it is **no longer** the join key for
+the two instrument-team mask files: since format version 3.0 of those files,
+blocks are matched on ``(first_spin_id, last_spin_id)``. See
+:ref:`glows-ancillary` and "Instrument-team masks" below.
 
 **[CODE]**
 
@@ -403,10 +406,29 @@ Points worth noting:
 Instrument-team masks
 """""""""""""""""""""
 
-``flag_from_mask_dataset`` looks up ``unique_block_identifier`` in the
-``l1b-exclusions-by-instr-team`` / ``l1b-suspected-transients`` dataset and
-parses the matching ``"0"``/``"1"`` character string into a boolean array. **No
-match → all zeros**, which is the document's specified default.
+``flag_from_mask_dataset`` looks up the block's ``(first_spin_id,
+last_spin_id)`` pair in the ``l1b-exclusions-by-instr-team`` /
+``l1b-suspected-transients`` dataset and parses the matching ``"0"``/``"1"``
+character string into a boolean array.
+
+* A row matches only when **both** spin IDs are equal to the block's.
+  ``first_spin_id`` alone is not always unique, and ``repoint`` is not used.
+* If more than one row matches, the result is the **union** (logical OR) of
+  their masks.
+* **No match → all zeros**, which is the document's specified default.
+
+.. code-block:: python
+
+   match = np.where(
+       (mask_dataset["first_spin_id"].values == self.first_spin_id)
+       & (mask_dataset["last_spin_id"].values == self.last_spin_id)
+   )[0]
+   mask = np.zeros(len(self.histogram), dtype=bool)
+   for index in match:
+       mask |= np.array(list(mask_dataset["histogram_mask_array"].values[index])) == "1"
+
+Days with no ancillary file are filled by the combiner with the integer maximum
+for the spin IDs, which never matches a real block.
 
 What SPICE contributes
 ^^^^^^^^^^^^^^^^^^^^^^

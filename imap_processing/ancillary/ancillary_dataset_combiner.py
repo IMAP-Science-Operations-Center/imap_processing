@@ -347,8 +347,10 @@ class GlowsAncillaryCombiner(AncillaryCombiner):
         This method handles different types of GLOWS ancillary files:
         - excluded_regions: longitude/latitude coordinate pairs
         - uv_sources: star names with coordinates and masking radii
-        - suspected_transients: time-based histogram masks
-        - exclusions_by_instr_team: time-based histogram masks
+        - suspected_transients: histogram masks keyed by (first_spin_id,
+          last_spin_id) of the L1B block
+        - exclusions_by_instr_team: histogram masks keyed by (first_spin_id,
+          last_spin_id) of the L1B block
 
         Parameters
         ----------
@@ -402,28 +404,78 @@ class GlowsAncillaryCombiner(AncillaryCombiner):
             )
 
         elif "suspected-transients" in filename:
-            # Handle suspected transients (time identifier + mask string)
+            # Handle suspected transients (4 columns: repoint, first_spin_id,
+            # last_spin_id, histogram_mask_array). L1B histogram blocks are
+            # identified by the (first_spin_id, last_spin_id) pair; the repoint
+            # number is for information only.
             with open(filepath) as f:
-                lines = [line.strip() for line in f if not line.startswith("#")]
-            identifiers = [line.split(" ", 1)[0] for line in lines]
-            masks = [line.split(" ", 1)[1] for line in lines]
+                rows = [
+                    line.split()
+                    for line in f
+                    if line.strip() and not line.startswith("#")
+                ]
+            for row in rows:
+                if len(row) != 4 or not all(col.isdigit() for col in row[:3]):
+                    raise ValueError(
+                        f"Bad line '{' '.join(row)[:60]}' in {filename}: expected "
+                        "columns: repoint first_spin_id last_spin_id mask"
+                    )
             return xr.Dataset(
                 {
-                    "l1b_unique_block_identifier": (["time_block"], identifiers),
-                    "histogram_mask_array": (["time_block"], masks),
+                    "repoint": (
+                        ["time_block"],
+                        np.array([int(row[0]) for row in rows], dtype=np.int64),
+                    ),
+                    "first_spin_id": (
+                        ["time_block"],
+                        np.array([int(row[1]) for row in rows], dtype=np.int64),
+                    ),
+                    "last_spin_id": (
+                        ["time_block"],
+                        np.array([int(row[2]) for row in rows], dtype=np.int64),
+                    ),
+                    "histogram_mask_array": (
+                        ["time_block"],
+                        np.array([row[3] for row in rows], dtype=str),
+                    ),
                 }
             )
 
         elif "exclusions-by-instr-team" in filename:
-            # Handle instrument team exclusions (time identifier + mask string)
+            # Handle instrument team exclusions (4 columns: repoint, first_spin_id,
+            # last_spin_id, histogram_mask_array). L1B histogram blocks are
+            # identified by the (first_spin_id, last_spin_id) pair; the repoint
+            # number is for information only.
             with open(filepath) as f:
-                lines = [line.strip() for line in f if not line.startswith("#")]
-            identifiers = [line.split(" ", 1)[0] for line in lines]
-            masks = [line.split(" ", 1)[1] for line in lines]
+                rows = [
+                    line.split()
+                    for line in f
+                    if line.strip() and not line.startswith("#")
+                ]
+            for row in rows:
+                if len(row) != 4 or not all(col.isdigit() for col in row[:3]):
+                    raise ValueError(
+                        f"Bad line '{' '.join(row)[:60]}' in {filename}: expected "
+                        "columns: repoint first_spin_id last_spin_id mask"
+                    )
             return xr.Dataset(
                 {
-                    "l1b_unique_block_identifier": (["time_block"], identifiers),
-                    "histogram_mask_array": (["time_block"], masks),
+                    "repoint": (
+                        ["time_block"],
+                        np.array([int(row[0]) for row in rows], dtype=np.int64),
+                    ),
+                    "first_spin_id": (
+                        ["time_block"],
+                        np.array([int(row[1]) for row in rows], dtype=np.int64),
+                    ),
+                    "last_spin_id": (
+                        ["time_block"],
+                        np.array([int(row[2]) for row in rows], dtype=np.int64),
+                    ),
+                    "histogram_mask_array": (
+                        ["time_block"],
+                        np.array([row[3] for row in rows], dtype=str),
+                    ),
                 }
             )
 

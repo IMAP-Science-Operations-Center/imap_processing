@@ -270,6 +270,18 @@ science-affecting difference rather than a missing feature: the code masks
 within **half a bin width (0.05°)** of an excluded-region point, not within the
 configured ``angular_radius_for_excl_regions__deg``.
 
+Instrument-team mask lookup
+^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+**[DOC Table 3.8 item 2]** describes ``unique_block_identifier`` as the key
+that links an L1B block to the ``exclusions-by-instr-team`` and
+``suspected-transients`` files. **[CODE]** follows the GLOWS team's format
+version 3.0 of those files instead (GLOWS toolkit 0.8), which keys each row on
+``(first_spin_id, last_spin_id)`` and requires both to match exactly. When
+several rows match a block, their masks are combined with a logical OR. If the
+algorithm document has not been updated for format 3.0, it is out of date here
+rather than the code.
+
 Masking algorithm implementation
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 

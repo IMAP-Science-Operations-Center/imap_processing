@@ -554,98 +554,79 @@ def test_update_spice_parameters_spin_axis_near_wrapping_point(
     assert lat_std < 1.0, f"Latitude std dev {lat_std} should be small"
 
 
-def test_flag_from_mask_dataset_tolerance():
-    """flag_from_mask_dataset matches block identifiers within a 5-second
-    tolerance rather than requiring an exact string match, since the
-    ancillary file's identifier can differ from this block's own by a few
-    seconds."""
-    mask_dataset = xr.Dataset(
+def _fake_hist(first_spin_id, last_spin_id, n_bins=10):
+    """Minimal stand-in for HistogramL1B for flag_from_mask_dataset tests."""
+    return SimpleNamespace(
+        first_spin_id=first_spin_id,
+        last_spin_id=last_spin_id,
+        histogram=np.zeros(n_bins),
+    )
+
+
+def _mask_dataset(first_spin_ids, last_spin_ids, masks):
+    return xr.Dataset(
         {
-            "l1b_unique_block_identifier": (
-                ["time_block"],
-                ["2026-01-01T15:00:00", "2026-01-01T15:01:00"],
-            ),
-            "histogram_mask_array": (
-                ["time_block"],
-                ["1" * 10, "0" * 5 + "1" * 5],
-            ),
+            "repoint": (["time_block"], np.zeros(len(masks), dtype=np.int64)),
+            "first_spin_id": (["time_block"], np.array(first_spin_ids, np.int64)),
+            "last_spin_id": (["time_block"], np.array(last_spin_ids, np.int64)),
+            "histogram_mask_array": (["time_block"], masks),
         }
     )
 
-    def fake_hist(identifier):
-        return SimpleNamespace(
-            unique_block_identifier=identifier, histogram=np.zeros(10)
+
+def test_flag_from_mask_dataset_spin_id_match():
+    """flag_from_mask_dataset identifies blocks by the exact
+    (first_spin_id, last_spin_id) pair."""
+    mask_dataset = _mask_dataset(
+        [100, 108, 108],
+        [107, 108, 115],
+        ["1" * 10, "1" * 5 + "0" * 5, "0" * 5 + "1" * 5],
+    )
+
+    # Exact match of the pair.
+    np.testing.assert_array_equal(
+        HistogramL1B.flag_from_mask_dataset(_fake_hist(100, 107), mask_dataset),
+        np.ones(10, dtype=bool),
+    )
+
+    # Same first_spin_id, different last_spin_id: the pair selects the entry.
+    np.testing.assert_array_equal(
+        HistogramL1B.flag_from_mask_dataset(_fake_hist(108, 108), mask_dataset),
+        np.array([True] * 5 + [False] * 5),
+    )
+    np.testing.assert_array_equal(
+        HistogramL1B.flag_from_mask_dataset(_fake_hist(108, 115), mask_dataset),
+        np.array([False] * 5 + [True] * 5),
+    )
+
+    # Only one of the two spin ids matches: no match, all-False mask.
+    for first_spin_id, last_spin_id in [(100, 108), (101, 107), (108, 116)]:
+        np.testing.assert_array_equal(
+            HistogramL1B.flag_from_mask_dataset(
+                _fake_hist(first_spin_id, last_spin_id), mask_dataset
+            ),
+            np.zeros(10, dtype=bool),
         )
 
-    all_ones = np.ones(10, dtype=bool)
-    all_zeros = np.zeros(10, dtype=bool)
-    second_entry_mask = np.array([False] * 5 + [True] * 5)
 
-    # Exact match.
-    mask = HistogramL1B.flag_from_mask_dataset(
-        fake_hist("2026-01-01T15:00:00"), mask_dataset
+def test_flag_from_mask_dataset_duplicates_are_combined():
+    """If the list has more than one entry for a block, the union of the masks
+    is used."""
+    mask_dataset = _mask_dataset(
+        [100, 100, 200],
+        [107, 107, 207],
+        ["1" * 3 + "0" * 7, "0" * 8 + "1" * 2, "1" * 10],
     )
-    np.testing.assert_array_equal(mask, all_ones)
-
-    # Within the 5-second tolerance.
-    mask = HistogramL1B.flag_from_mask_dataset(
-        fake_hist("2026-01-01T15:00:03"), mask_dataset
+    np.testing.assert_array_equal(
+        HistogramL1B.flag_from_mask_dataset(_fake_hist(100, 107), mask_dataset),
+        np.array([True] * 3 + [False] * 5 + [True] * 2),
     )
-    np.testing.assert_array_equal(mask, all_ones)
-
-    # Exactly at the tolerance boundary (inclusive).
-    mask = HistogramL1B.flag_from_mask_dataset(
-        fake_hist("2026-01-01T15:00:05"), mask_dataset
-    )
-    np.testing.assert_array_equal(mask, all_ones)
-
-    # Just beyond the tolerance: no match, all-False mask.
-    mask = HistogramL1B.flag_from_mask_dataset(
-        fake_hist("2026-01-01T15:00:06"), mask_dataset
-    )
-    np.testing.assert_array_equal(mask, all_zeros)
-
-    # Equidistant from both entries (30s from each), beyond tolerance either way:
-    # no match.
-    mask = HistogramL1B.flag_from_mask_dataset(
-        fake_hist("2026-01-01T15:00:30"), mask_dataset
-    )
-    np.testing.assert_array_equal(mask, all_zeros)
-
-    # Closer to the second entry: matches the second entry's mask, not the first.
-    mask = HistogramL1B.flag_from_mask_dataset(
-        fake_hist("2026-01-01T15:00:58"), mask_dataset
-    )
-    np.testing.assert_array_equal(mask, second_entry_mask)
 
 
-def test_flag_from_mask_dataset_picks_closest_within_tolerance():
-    """When more than one ancillary entry falls within the tolerance window,
-    flag_from_mask_dataset uses the closest one."""
-    mask_dataset = xr.Dataset(
-        {
-            "l1b_unique_block_identifier": (
-                ["time_block"],
-                ["2026-01-01T15:00:00", "2026-01-01T15:00:04"],
-            ),
-            "histogram_mask_array": (
-                ["time_block"],
-                ["1" * 5 + "0" * 5, "0" * 5 + "1" * 5],
-            ),
-        }
+def test_flag_from_mask_dataset_empty_list():
+    """An empty list (or days filled by the combiner) flags nothing."""
+    mask_dataset = _mask_dataset([], [], np.array([], dtype=str))
+    np.testing.assert_array_equal(
+        HistogramL1B.flag_from_mask_dataset(_fake_hist(100, 107), mask_dataset),
+        np.zeros(10, dtype=bool),
     )
-    hist = SimpleNamespace(
-        unique_block_identifier="2026-01-01T15:00:02", histogram=np.zeros(10)
-    )
-    # 2026-01-01T15:00:02 is within 5s of both entries (2s and 2s away - tied).
-    # np.argmin resolves ties by taking the first occurring minimum, matching
-    # the earlier (closer-in-index) entry.
-    mask = HistogramL1B.flag_from_mask_dataset(hist, mask_dataset)
-    np.testing.assert_array_equal(mask, np.array([True] * 5 + [False] * 5))
-
-    # Now favor the second entry unambiguously (1s vs 3s away).
-    hist = SimpleNamespace(
-        unique_block_identifier="2026-01-01T15:00:03", histogram=np.zeros(10)
-    )
-    mask = HistogramL1B.flag_from_mask_dataset(hist, mask_dataset)
-    np.testing.assert_array_equal(mask, np.array([False] * 5 + [True] * 5))
