@@ -7,14 +7,11 @@ from typing import NamedTuple
 
 import numpy as np
 import numpy.typing as npt
+from scipy.constants import Boltzmann, proton_mass
 from scipy.interpolate import interp1d
 from scipy.optimize import curve_fit
 
-from imap_processing.swapi.constants import (
-    BOLTZMANN_CONSTANT_J_PER_K,
-    PROTON_MASS_KG,
-    Species,
-)
+from imap_processing.swapi.constants import Species
 from imap_processing.swapi.fitting.common import (
     MAX_FIT_EVALUATIONS,
     MIN_INITIAL_DENSITY,
@@ -199,7 +196,7 @@ def _dual_maxwellian_grid_search(
     """
     peak_speed = float(central_speeds[np.argmax(sweep_mean_rates)])
     # K per (km/s)^2
-    temperature_factor = 0.5 * PROTON_MASS_KG * 1e6 / BOLTZMANN_CONSTANT_J_PER_K
+    temperature_factor = 0.5 * proton_mass * 1e6 / Boltzmann
     # normalized temperatures to evaluate the forward model at
     evaluated_normalized_temperatures: npt.NDArray[np.float64] = np.geomspace(
         DUAL_GRID_MIN_NORMALIZED_TEMPERATURE,
