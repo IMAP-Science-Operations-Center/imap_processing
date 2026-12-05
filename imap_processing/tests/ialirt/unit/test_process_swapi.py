@@ -580,24 +580,27 @@ def test_fit_chunk_single_fit_failed(no_spin_failed):
 
 
 @pytest.mark.parametrize(
-    ("peak_step", "peak_rate", "background", "expected_step"),
+    ("step", "fraction", "amplitude"),
     [
-        (30, 100.0, 0.0, 30),
-        (0, 100.0, 0.0, 0),
-        # NaN rates count as zero, so a finite peak still wins
-        (30, 100.0, np.nan, 30),
-        # with no positive rate, the first step is reported
-        (30, 0.0, 0.0, 0),
-        (30, np.nan, np.nan, 0),
+        (30, 0.0, 1e4),
+        (30, 0.3, 1e4),
+        (30, 0.5, 1e4),
+        (0, 0.3, 1e4),
+        (30, 0.0, 0.0),
+        (30, 0.0, np.nan),
     ],
 )
-def test_peak_speed(peak_step, peak_rate, background, expected_step):
-    """Test that _peak_speed() returns the proton passband-center speed of the
-    sweep-mean peak step."""
+def test_peak_speed(step, fraction, amplitude):
+    """Test that _peak_speed() recovers the center of a peak that is Gaussian in
+    ln speed, or returns NaN when there is no peak."""
     n_sweeps, n_steps = OneMinuteChunk.N_SWEEPS, OneMinuteChunk.N_STEPS
-    esa_voltages = np.tile(np.geomspace(5000.0, 50.0, n_steps), (n_sweeps, 1))
-    count_rates = np.full((n_sweeps, n_steps), background)
-    count_rates[:, peak_step] = peak_rate
+    esa_voltages = np.tile(np.geomspace(10000.0, 50.0, n_steps), (n_sweeps, 1))
+    ln_speeds = np.log(passband_center_speed(esa_voltages[0], Species.PROTON))
+    ln_center = (1 - fraction) * ln_speeds[step] + fraction * ln_speeds[step + 1]
+    count_rates = amplitude * np.tile(
+        np.exp(-(((ln_speeds - ln_center) / 0.1) ** 2)), (n_sweeps, 1)
+    )
+    count_rates[:, -1] = np.nan  # NaN rates count as zero
     chunk = OneMinuteChunk(
         count_rates=count_rates,
         esa_voltages=esa_voltages,
@@ -605,11 +608,8 @@ def test_peak_speed(peak_step, peak_rate, background, expected_step):
         inertial_to_swapi=np.broadcast_to(np.eye(3), (n_sweeps, n_steps, 3, 3)),
     )
 
-    result = _peak_speed(chunk)
-
-    assert result == pytest.approx(
-        passband_center_speed(esa_voltages[0, expected_step], Species.PROTON)
-    )
+    expected = np.exp(ln_center) if amplitude > 0 else np.nan
+    assert _peak_speed(chunk) == pytest.approx(expected, rel=1e-9, nan_ok=True)
 
 
 @pytest.mark.external_test_data

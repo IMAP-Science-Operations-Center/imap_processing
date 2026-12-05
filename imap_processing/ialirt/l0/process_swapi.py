@@ -475,8 +475,13 @@ def _peak_speed(chunk: OneMinuteChunk) -> float:
     """
     Compute the peak speed for a given chunk.
 
-    The peak speed is defined as the proton passband-center speed of the coarse ESA step
-    with the sweep-mean highest coincidence rate.
+    Uses quadratic interpolation in (ln speed, ln rate) around the sweep-mean peak
+    step (clamped so there's a 3-point peak window).
+
+    For more on using quadratic interpolation to infer a peak, see "Quadratic
+    Interpolation of Spectral Peaks" in Smith, Julius O., *Spectral Audio Signal
+    Processing*, W3K Publishing, http://books.w3k.org/, ISBN 978-0-9745607-3-1.
+    Online: https://ccrma.stanford.edu/~jos/sasp/Quadratic_Interpolation_Spectral_Peaks.html.
 
     Parameters
     ----------
@@ -486,10 +491,19 @@ def _peak_speed(chunk: OneMinuteChunk) -> float:
     Returns
     -------
     peak_speed : float
-        The peak speed [km/s].
+        The peak speed [km/s], or NaN if the rates have no peak.
     """
     sweep_mean_rates = np.nan_to_num(chunk.count_rates.mean(axis=0), nan=0.0)
+    speeds = passband_center_speed(chunk.esa_voltages.mean(axis=0), Species.PROTON)
     peak_step = int(np.argmax(sweep_mean_rates))
-    return float(
-        passband_center_speed(chunk.esa_voltages[0, peak_step], Species.PROTON)
-    )
+    center = int(np.clip(peak_step, 1, len(speeds) - 2))
+    neighborhood = slice(center - 1, center + 2)
+    u = np.log(speeds[neighborhood])
+
+    # rates are floored at 1 count/s so that empty steps have a finite log
+    a, b, _ = np.polyfit(u, np.log(np.maximum(sweep_mean_rates[neighborhood], 1.0)), 2)
+    # evaluate the quadratic peak
+    u_peak = -b / (2 * a)
+    # clamp to lie within the 3 points, just in case
+    u_peak = np.clip(u_peak, u.min(), u.max())
+    return float(np.exp(u_peak))
