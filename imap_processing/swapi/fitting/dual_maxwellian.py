@@ -50,6 +50,8 @@ DUAL_MIN_TEMPERATURE_RATIO = 2
 DUAL_MAX_TEMPERATURE_RATIO = 20.0
 DUAL_MAX_DENSITY_RATIO = 0.5
 DUAL_MIN_DENSITY_RATIO = 1e-3
+# order of the fit parameters (although they are logarithmic in the fit)
+DUAL_STATE_KEYS = ("Nc", "Tc", "V", "Ns_Nc", "Ts_Tc")
 
 
 class DualNoSpinMaxwellianFit(NamedTuple):
@@ -115,8 +117,7 @@ def fit_dual_maxwellian_no_spin(
         return None
 
     # optimize
-    keys = ["Nc", "Tc", "V", "Ns_Nc", "Ts_Tc"]
-    x0 = [np.log(initial_state[key]) for key in keys]
+    x0 = [np.log(initial_state[key]) for key in DUAL_STATE_KEYS]
 
     fit = least_squares_with_jacobian(
         partial(
@@ -134,7 +135,10 @@ def fit_dual_maxwellian_no_spin(
         return None
 
     with np.errstate(over="ignore", under="ignore"):
-        fitted_values = {key: float(np.exp(fit.x[i])) for i, key in enumerate(keys)}
+        fitted_values = {
+            key: float(np.exp(value))
+            for key, value in zip(DUAL_STATE_KEYS, fit.x, strict=True)
+        }
     if not (
         all(np.isfinite(value) and value > 0 for value in fitted_values.values())
         and np.all(np.isfinite(fit.fun))
@@ -391,8 +395,7 @@ def _dual_residuals_and_jacobian(
     Parameters
     ----------
     x : numpy.ndarray
-        (ln n_core, ln T_core, ln speed, ln n_supra/n_core, ln T_supra/T_core) with
-        densities in cm^-3, temperatures in K and speed in km/s (5,).
+        Logs of the parameters named in ``DUAL_STATE_KEYS``, matching its order.
     model : MaxwellianModel
         Forward model of the measurements.
     count_rates : numpy.ndarray of float64, shape (n,)
@@ -406,7 +409,11 @@ def _dual_residuals_and_jacobian(
         Derivatives of ``residuals`` w.r.t. ``state`` (n, 5).
     """
     # TODO add a test for this using numerical derivative
-    log_n_core, log_t_core, log_speed, log_n_ratio, log_t_ratio = x
+    log_n_core = x[DUAL_STATE_KEYS.index("Nc")]
+    log_t_core = x[DUAL_STATE_KEYS.index("Tc")]
+    log_speed = x[DUAL_STATE_KEYS.index("V")]
+    log_n_ratio = x[DUAL_STATE_KEYS.index("Ns_Nc")]
+    log_t_ratio = x[DUAL_STATE_KEYS.index("Ts_Tc")]
     core_rates, core_jacobian = boresight_aligned_ideal_rates_and_jacobian(
         np.array([log_n_core, log_t_core, log_speed]), model=model
     )
@@ -419,26 +426,26 @@ def _dual_residuals_and_jacobian(
     # (T_c and T_s/T_c are independent fitting parameters)
     # likewise ln(n_s) = ln(n_c) + ln(n_s/n_c), with n_c and n_s/n_c
     # as independent fitting parameters
-    jacobian = np.stack(
-        [
-            # dR/dln(n_c) = dR_c/dln(n_c) + dR_s/dln(n_s), since
-            # dln(n_s)/dln(n_c) = 1
-            core_jacobian[:, 0] + supra_jacobian[:, 0],
-            # dR/dln(T_c) = dR_c/dln(T_c)
-            #     + dR_s/dln(T_s) * dln(T_s)/dln(T_c)
-            #   = dR_c/dln(T_c) + dR_s/dln(T_s) [since dln(T_s)/dln(T_c) = 1]
-            core_jacobian[:, 1] + supra_jacobian[:, 1],
-            # dR/dln(v) = dR_c/dln(v) + dR_s/dln(v)
-            core_jacobian[:, 2] + supra_jacobian[:, 2],
-            # dR/dln(n_s/n_c) = dR_s/dln(n_s), since
-            # dln(n_s)/dln(n_s/n_c) = 1
-            supra_jacobian[:, 0],
-            # dR/dln(T_s/T_c) = dR_s/dln(T_s) * dln(T_s)/dln(T_s/T_c)
-            #   = dR_s/dln(T_s) [since dln(T_s)/dln(T_s/T_c) = 1]
-            supra_jacobian[:, 1],
-        ],
-        axis=-1,
+    jacobian = np.empty((len(core_rates), len(DUAL_STATE_KEYS)))
+    # dR/dln(n_c) = dR_c/dln(n_c) + dR_s/dln(n_s), since
+    # dln(n_s)/dln(n_c) = 1
+    jacobian[:, DUAL_STATE_KEYS.index("Nc")] = (
+        core_jacobian[:, 0] + supra_jacobian[:, 0]
     )
+    # dR/dln(T_c) = dR_c/dln(T_c)
+    #     + dR_s/dln(T_s) * dln(T_s)/dln(T_c)
+    #   = dR_c/dln(T_c) + dR_s/dln(T_s) [since dln(T_s)/dln(T_c) = 1]
+    jacobian[:, DUAL_STATE_KEYS.index("Tc")] = (
+        core_jacobian[:, 1] + supra_jacobian[:, 1]
+    )
+    # dR/dln(v) = dR_c/dln(v) + dR_s/dln(v)
+    jacobian[:, DUAL_STATE_KEYS.index("V")] = core_jacobian[:, 2] + supra_jacobian[:, 2]
+    # dR/dln(n_s/n_c) = dR_s/dln(n_s), since
+    # dln(n_s)/dln(n_s/n_c) = 1
+    jacobian[:, DUAL_STATE_KEYS.index("Ns_Nc")] = supra_jacobian[:, 0]
+    # dR/dln(T_s/T_c) = dR_s/dln(T_s) * dln(T_s)/dln(T_s/T_c)
+    #   = dR_s/dln(T_s) [since dln(T_s)/dln(T_s/T_c) = 1]
+    jacobian[:, DUAL_STATE_KEYS.index("Ts_Tc")] = supra_jacobian[:, 1]
     measured, measured_jacobian = simulate_deadtime_with_jacobian(
         core_rates + supra_rates, jacobian
     )
