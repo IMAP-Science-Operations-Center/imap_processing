@@ -12,6 +12,7 @@ import xarray as xr
 from scipy.spatial.transform import Rotation
 
 from imap_processing.codice.constants import SPIN_PERIOD_CONVERSION
+from imap_processing.constants import NOMINAL_SPIN_PERIOD_SEC
 from imap_processing.ialirt.utils.grouping import (
     _populate_instrument_header_items,
     find_groups,
@@ -106,6 +107,20 @@ def process_swapi_ialirt(
             )
             continue
 
+        # spin_period is NaN for any sweep with no valid spin period packets
+        spin_periods = chunk["spin_period"].dropna("sweep")
+        if spin_periods.size == 0:
+            spin_period = NOMINAL_SPIN_PERIOD_SEC
+            logger.warning(
+                "Chunk centered at MET %.3f (%s): no valid spin period,"
+                " falling back to nominal %.1f s.",
+                swapi_met,
+                met_to_utc(swapi_met),
+                spin_period,
+            )
+        else:
+            spin_period = spin_periods.median().item()
+
         sweep_start_epochs = met_to_ttj2000ns(chunk["sweep_start_met"].values).tolist()
 
         # (sweep, esa_step)
@@ -120,7 +135,7 @@ def process_swapi_ialirt(
             inertial_to_swapi=_inertial_to_swapi(
                 epochs.ravel(),
                 reference_epoch=sweep_start_epochs[0],
-                spin_period=chunk["spin_period"].median().item(),
+                spin_period=spin_period,
             ).reshape(*epochs.shape, 3, 3),
         )
 

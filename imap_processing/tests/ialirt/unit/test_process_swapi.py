@@ -7,6 +7,7 @@ import pytest
 import xarray as xr
 
 from imap_processing import imap_module_directory
+from imap_processing.constants import NOMINAL_SPIN_PERIOD_SEC
 from imap_processing.ialirt.l0 import process_swapi
 from imap_processing.ialirt.l0.process_swapi import (
     _complete_coarse_sweeps,
@@ -186,6 +187,39 @@ def test_process_swapi_ialirt(
     "imap_processing.ialirt.l0.process_swapi._fit_chunk",
     return_value=(400.0, 5.0, 60000.0),
 )
+@mock.patch(
+    "imap_processing.ialirt.l0.process_swapi._inertial_to_swapi",
+    wraps=process_swapi._inertial_to_swapi,
+)
+def test_process_swapi_ialirt_no_valid_spin_period(
+    spy_inertial_to_swapi,
+    mock_fit_chunk,
+    sample_unpacked_data,
+    esa_unit_conversion_table,
+    furnish_kernels,
+):
+    """Test that the nominal spin period is used when none are valid."""
+    modified = sample_unpacked_data.copy(deep=True)
+    modified["sc_spinperiodvalid"].values[:] = 0
+
+    with furnish_kernels(["naif0012.tls", "imap_sclk_0036.tsc"]):
+        process_swapi_ialirt(
+            modified,
+            calibration_lut_table=esa_unit_conversion_table,
+            response_calibration=mock.sentinel.calibration,
+        )
+
+    # windows are processed with the nominal spin period, not skipped
+    assert spy_inertial_to_swapi.called
+    for call in spy_inertial_to_swapi.call_args_list:
+        assert call.kwargs["spin_period"] == NOMINAL_SPIN_PERIOD_SEC
+
+
+@pytest.mark.external_test_data
+@mock.patch(
+    "imap_processing.ialirt.l0.process_swapi._fit_chunk",
+    return_value=(400.0, 5.0, 60000.0),
+)
 @mock.patch("imap_processing.ialirt.l0.process_swapi.process_sweep_data")
 def test_process_swapi_ialirt_large_counts(
     mock_process_sweep_data,
@@ -241,7 +275,7 @@ def test_voltages_for_table_unknown_sweep(esa_unit_conversion_table):
     """Test that voltages_for_table() raises when no LUT entry is in effect."""
     with pytest.raises(ValueError, match="No entry available"):
         _voltages_for_table(esa_unit_conversion_table, 99, np.datetime64("2026-03-31"))
-    # Claude: table 0's first entry is from 2/11/2025
+    # table 0's first entry is from 2/11/2025
     with pytest.raises(ValueError, match="No entry available"):
         _voltages_for_table(esa_unit_conversion_table, 0, np.datetime64("2024-01-01"))
 
