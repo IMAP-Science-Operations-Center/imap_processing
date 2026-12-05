@@ -1,3 +1,4 @@
+import itertools
 from decimal import Decimal
 from unittest import mock
 
@@ -150,6 +151,8 @@ def test_decom_packets(xarray_data, swapi_test_data):
         ((400.0, 5.0, 1e5), [Decimal("400.000"), Decimal("5.000"), Decimal("1e5")]),
         # a failed fit must be None, not a NaN Decimal (DynamoDB rejects it)
         ((np.nan, np.nan, np.nan), [None, None, None]),
+        # an exception in one fit must not abort the remaining windows
+        (RuntimeError("fit failed"), [None, None, None]),
     ],
 )
 @mock.patch("imap_processing.ialirt.l0.process_swapi._fit_chunk")
@@ -163,7 +166,8 @@ def test_process_swapi_ialirt(
 ):
     """Test process_swapi_ialirt() on flight I-ALiRT packets: one record per
     window of 5 consecutive sweeps, carrying the fit results."""
-    mock_fit_chunk.return_value = moments
+    # note: an iterable side_effect raises exception items
+    mock_fit_chunk.side_effect = itertools.repeat(moments)
 
     with furnish_kernels(["naif0012.tls", "imap_sclk_0036.tsc"]):
         swapi_result = process_swapi_ialirt(

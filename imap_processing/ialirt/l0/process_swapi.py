@@ -138,9 +138,19 @@ def process_swapi_ialirt(
             ).reshape(*epochs.shape, 3, 3),
         )
 
-        speed, density, temperature = _fit_chunk(
-            fit_input, calibration=response_calibration
-        )
+        try:
+            speed, density, temperature = _fit_chunk(
+                fit_input, calibration=response_calibration
+            )
+        except Exception:
+            logger.warning(
+                "Chunk centered at MET %.3f (%s): exception during fit;"
+                " reporting fill values.",
+                swapi_met,
+                met_to_utc(swapi_met),
+                exc_info=True,
+            )
+            speed, density, temperature = np.nan, np.nan, np.nan
 
         # TODO document the lag between this and the SWAPI epoch
         sc_met = np.array(
