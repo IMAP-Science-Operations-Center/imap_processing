@@ -74,7 +74,7 @@ jobs:
             # Coverage can't trace numba-compiled code, so measure coverage
             # with the JIT disabled, then rerun the numba tests compiled
             NUMBA_DISABLE_JIT=1 poetry run pytest -vvv -n auto --color=yes --cov --cov-report=xml --log-disable=root
-            poetry run pytest -vvv -n auto --color=yes --log-disable=root imap_processing/tests/swapi/forward_model
+            poetry run pytest -vvv -n auto --color=yes --log-disable=root imap_processing/tests/swapi
           else
             poetry run pytest -vvv -n auto --color=yes --cov --cov-report=xml  --log-disable=root -m "not external_kernel and not external_test_data"
           fi
