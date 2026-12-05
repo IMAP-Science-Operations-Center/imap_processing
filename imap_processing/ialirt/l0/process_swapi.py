@@ -11,8 +11,7 @@ import pandas as pd
 import xarray as xr
 from scipy.spatial.transform import Rotation
 
-from imap_processing.codice.constants import SPIN_PERIOD_CONVERSION
-from imap_processing.constants import NOMINAL_SPIN_PERIOD_SEC
+from imap_processing.constants import NOMINAL_SPIN_PERIOD_SEC, SPIN_PERIOD_CONVERSION
 from imap_processing.ialirt.utils.grouping import (
     _populate_instrument_header_items,
     find_groups,

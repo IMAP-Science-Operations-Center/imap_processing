@@ -60,7 +60,6 @@ class CODICEAPID(IntEnum):
 
 # -------L1A Constants-------
 # Numerical constants
-SPIN_PERIOD_CONVERSION = 0.00032
 K_FACTOR = 5.76  # This is used to convert voltages to energies in L2
 NUM_ESA_STEPS = 128
 LO_DESPIN_SPIN_SECTORS = 24

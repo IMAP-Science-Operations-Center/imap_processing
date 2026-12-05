@@ -6,7 +6,6 @@ from pathlib import Path
 import numpy as np
 import xarray as xr
 
-from imap_processing.codice import constants
 from imap_processing.codice.decompress import decompress
 from imap_processing.codice.utils import (
     CoDICECompression,
@@ -17,6 +16,7 @@ from imap_processing.codice.utils import (
     get_view_tab_info,
     read_sci_lut,
 )
+from imap_processing.constants import SPIN_PERIOD_CONVERSION
 from imap_processing.spice.time import met_to_ttj2000ns
 
 logger = logging.getLogger(__name__)
@@ -168,7 +168,7 @@ def l1a_ialirt_hi(unpacked_dataset: xr.Dataset, lut_file: Path) -> xr.Dataset:
 
     l1a_dataset["spin_period"] = xr.DataArray(
         np.repeat(unpacked_dataset["spin_period"].values, n_spins)
-        * constants.SPIN_PERIOD_CONVERSION,
+        * SPIN_PERIOD_CONVERSION,
         dims=("epoch",),
     )
 

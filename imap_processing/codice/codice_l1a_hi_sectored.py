@@ -7,7 +7,6 @@ import numpy as np
 import xarray as xr
 
 from imap_processing.cdf.imap_cdf_manager import ImapCdfAttributes
-from imap_processing.codice import constants
 from imap_processing.codice.decompress import decompress
 from imap_processing.codice.utils import (
     CoDICECompression,
@@ -17,6 +16,7 @@ from imap_processing.codice.utils import (
     get_energy_info,
     get_view_tab_obj,
 )
+from imap_processing.constants import SPIN_PERIOD_CONVERSION
 from imap_processing.spice.time import met_to_ttj2000ns
 
 logger = logging.getLogger(__name__)
@@ -271,7 +271,7 @@ def l1a_hi_sectored(
 
     # ========= Add Additional Variables ===========
     l1a_dataset["spin_period"] = xr.DataArray(
-        group_ds["spin_period"].values * constants.SPIN_PERIOD_CONVERSION,
+        group_ds["spin_period"].values * SPIN_PERIOD_CONVERSION,
         dims=("epoch",),
         attrs=cdf_attrs.get_variable_attributes("spin_period"),
     )
