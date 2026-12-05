@@ -98,7 +98,7 @@ def fit_dual_maxwellian_no_spin(
     Returns
     -------
     result : DualNoSpinMaxwellianFit or None
-        Fit result. None if the the fit fails.
+        Fit result. None if the fit fails.
     """
     # window data
     sweep_mean_rates = chunk.count_rates.mean(axis=0)
