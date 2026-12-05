@@ -12,6 +12,7 @@ from numpy import ndarray
 from numpy.typing import NDArray
 from scipy.interpolate import LinearNDInterpolator, RegularGridInterpolator
 
+from imap_processing.constants import NOMINAL_SPIN_PERIOD_SEC
 from imap_processing.quality_flags import ImapDEOutliersUltraFlags
 from imap_processing.spice.time import met_to_ttj2000ns, ttj2000ns_to_et
 from imap_processing.ultra.constants import UltraConstants
@@ -940,9 +941,7 @@ def get_spin_start_indices(
     # The time window spans from the first spin start to the end of the last spin.
     first_spin_start = spin_start_sec[0]
     # Define the end of the last spin as start time + nominal spin duration
-    last_spin_end = (
-        spin_start_sec[-1] + UltraConstants.NOMINAL_SPIN_PERIOD_SEC
-    )  # TODO ask ultra team
+    last_spin_end = spin_start_sec[-1] + NOMINAL_SPIN_PERIOD_SEC  # TODO ask ultra team
     missing_aux_data_mask = (de_event_met < first_spin_start) | (
         de_event_met > last_spin_end
     )
@@ -1067,7 +1066,7 @@ def get_spin_info(aux_dataset: xr.Dataset, de_event_met: NDArray) -> xr.Dataset:
             "No events fall within the aux_dataset time range "
             f"({aux_dataset['timespinstart'].values[0]} - "
             f"{aux_dataset['timespinstart'].values[-1]}"
-            f" + {UltraConstants.NOMINAL_SPIN_PERIOD_SEC}). "
+            f" + {NOMINAL_SPIN_PERIOD_SEC}). "
             "Please check the aux dataset and direct event MET values."
         )
     # Initialize spin info dataset

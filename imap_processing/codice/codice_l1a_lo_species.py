@@ -22,6 +22,7 @@ from imap_processing.codice.utils import (
     get_collapse_pattern_shape,
     get_view_tab_obj,
 )
+from imap_processing.constants import SPIN_PERIOD_CONVERSION
 from imap_processing.spice.time import met_to_ttj2000ns
 
 logger = logging.getLogger(__name__)
@@ -250,7 +251,7 @@ def l1a_lo_species(
     )
     # Add first few unique variables
     l1a_dataset["spin_period"] = xr.DataArray(
-        group_ds["spin_period"].values * constants.SPIN_PERIOD_CONVERSION,
+        group_ds["spin_period"].values * SPIN_PERIOD_CONVERSION,
         dims=("epoch",),
         attrs=cdf_attrs.get_variable_attributes("spin_period"),
     )
