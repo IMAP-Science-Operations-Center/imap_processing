@@ -22,6 +22,7 @@ from imap_processing.swapi.constants import (
     NUM_ENERGY_STEPS,
     SWAPI_LIVETIME,
     SWEEP_CADENCE_SECONDS,
+    Species,
 )
 from imap_processing.swapi.fitting.common import OneMinuteChunk
 from imap_processing.swapi.fitting.dual_maxwellian import fit_dual_maxwellian_no_spin
@@ -32,6 +33,9 @@ from imap_processing.swapi.fitting.single_maxwellian import (
 from imap_processing.swapi.forward_model.response.calibration import (
     SwapiResponseCalibration,
 )
+from imap_processing.swapi.forward_model.response.measurement_species_response import (
+    passband_center_speed,
+)
 from imap_processing.swapi.forward_model.response.measurement_times import (
     sweep_measurement_times,
 )
@@ -41,7 +45,7 @@ logger = logging.getLogger(__name__)
 
 # no-spin fit temperature [K] above which the dual fit is attempted
 DUAL_FIT_TEMPERATURE_THRESHOLD_K = 3e5
-# Claude: minimum fit R^2 for a fit's moments to be reported
+# minimum fit R^2 for a fit's moments to be reported
 MIN_R_SQUARED = 0.9
 
 
@@ -153,6 +157,10 @@ def process_swapi_ialirt(
                 exc_info=True,
             )
             speed, density, temperature = np.nan, np.nan, np.nan
+
+        # always report the speed, using the peak if it would otherwise be a fill value
+        if not np.isfinite(speed):
+            speed = _peak_speed(fit_input)
 
         # TODO document the lag between this and the SWAPI epoch
         sc_met = np.array(
@@ -427,7 +435,7 @@ def _fit_chunk(
     Returns
     -------
     pseudo_moments : tuple[float, float, float]
-        Pseudo proton speed [km/s], density [cm^-3] and temperature [K]. If there the
+        Pseudo proton speed [km/s], density [cm^-3] and temperature [K]. If the
         fit fails, all are NaN.
     """
     no_spin_fit = fit_single_maxwellian_no_spin(chunk, calibration=calibration)
@@ -461,3 +469,27 @@ def _fit_chunk(
             return speed, spin_fit.density, spin_fit.temperature
 
     return np.nan, np.nan, np.nan
+
+
+def _peak_speed(chunk: OneMinuteChunk) -> float:
+    """
+    Compute the peak speed for a given chunk.
+
+    The peak speed is defined as the proton passband-center speed of the coarse ESA step
+    with the sweep-mean highest coincidence rate.
+
+    Parameters
+    ----------
+    chunk : OneMinuteChunk
+        The measurements.
+
+    Returns
+    -------
+    peak_speed : float
+        The peak speed [km/s].
+    """
+    sweep_mean_rates = np.nan_to_num(chunk.count_rates.mean(axis=0), nan=0.0)
+    peak_step = int(np.argmax(sweep_mean_rates))
+    return float(
+        passband_center_speed(chunk.esa_voltages[0, peak_step], Species.PROTON)
+    )
