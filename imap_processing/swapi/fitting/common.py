@@ -21,7 +21,6 @@ from imap_processing.swapi.forward_model.response.calibration import (
 
 MIN_INITIAL_DENSITY = 0.01
 MAX_FIT_EVALUATIONS = 1000
-MIN_R_SQUARED = 0.9
 
 
 @dataclass(frozen=True)
@@ -53,11 +52,12 @@ class OneMinuteChunk:
 
     def __post_init__(self) -> None:
         """Check that every array has the shape documented above."""
+        grid_shape = (self.N_SWEEPS, self.N_STEPS)
         expected_shapes = {
-            "count_rates": (self.N_SWEEPS, self.N_STEPS),
-            "esa_voltages": (self.N_SWEEPS, self.N_STEPS),
-            "epochs": (self.N_SWEEPS, self.N_STEPS),
-            "inertial_to_swapi": (self.N_SWEEPS, self.N_STEPS, 3, 3),
+            "count_rates": grid_shape,
+            "esa_voltages": grid_shape,
+            "epochs": grid_shape,
+            "inertial_to_swapi": (*grid_shape, 3, 3),
         }
         for name, expected_shape in expected_shapes.items():
             shape = np.shape(getattr(self, name))
