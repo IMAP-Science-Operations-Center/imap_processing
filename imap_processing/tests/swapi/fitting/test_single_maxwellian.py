@@ -7,6 +7,7 @@ from imap_processing.swapi.constants import (
     SWEEP_CADENCE_SECONDS,
     Species,
 )
+from imap_processing.swapi.fitting import single_maxwellian
 from imap_processing.swapi.fitting.common import OneMinuteChunk
 from imap_processing.swapi.fitting.single_maxwellian import (
     fit_single_maxwellian_no_spin,
@@ -52,6 +53,37 @@ def test_fit_single_maxwellian_with_spin(swapi_calibration):
     assert fit.density == pytest.approx(5.0, rel=0.05)
     assert fit.temperature == pytest.approx(100_000.0, rel=0.05)
     assert fit.r_squared == pytest.approx(1.0, abs=1e-6)
+
+
+def test_fit_single_maxwellian_no_spin_not_converged(swapi_calibration, monkeypatch):
+    chunk = _synthetic_chunk(
+        swapi_calibration,
+        velocity=[0.0, -400.0, 0.0],
+        density=5.0,
+        temperature=80_000.0,
+    )
+    # one evaluation is not enough to converge, so least_squares hits max_nfev
+    monkeypatch.setattr(single_maxwellian, "MAX_FIT_EVALUATIONS", 1)
+
+    assert fit_single_maxwellian_no_spin(chunk, calibration=swapi_calibration) is None
+
+
+def test_fit_single_maxwellian_with_spin_not_converged(swapi_calibration, monkeypatch):
+    chunk = _synthetic_chunk(
+        swapi_calibration,
+        velocity=[15.0, -450.0, -15.0],
+        density=5.0,
+        temperature=100_000.0,
+    )
+    seed = fit_single_maxwellian_no_spin(chunk, calibration=swapi_calibration)
+    # one evaluation is not enough to converge, so least_squares hits max_nfev
+    monkeypatch.setattr(single_maxwellian, "MAX_FIT_EVALUATIONS", 1)
+
+    fit = fit_single_maxwellian_with_spin(
+        chunk, calibration=swapi_calibration, seed=seed
+    )
+
+    assert fit is None
 
 
 def _synthetic_chunk(swapi_calibration, *, velocity, density, temperature):

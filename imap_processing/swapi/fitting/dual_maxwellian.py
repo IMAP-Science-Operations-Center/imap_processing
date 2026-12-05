@@ -130,6 +130,8 @@ def fit_dual_maxwellian_no_spin(
         x_scale=1.0,
         max_nfev=MAX_FIT_EVALUATIONS,
     )
+    if not fit.success:
+        return None
 
     with np.errstate(over="ignore", under="ignore"):
         fitted_values = {key: float(np.exp(fit.x[i])) for i, key in enumerate(keys)}

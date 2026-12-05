@@ -82,7 +82,7 @@ def fit_single_maxwellian_no_spin(
     chunk: OneMinuteChunk,
     *,
     calibration: SwapiResponseCalibration,
-) -> SingleNoSpinMaxwellianFit:
+) -> SingleNoSpinMaxwellianFit | None:
     """
     Fit the peak of the mean sweep with one proton Maxwellian along the spin axis.
 
@@ -99,8 +99,8 @@ def fit_single_maxwellian_no_spin(
 
     Returns
     -------
-    result : SingleNoSpinMaxwellianFit
-        Fit result.
+    result : SingleNoSpinMaxwellianFit or None
+        Fit result. None if the fit fails.
     """
     # select the points within the fitting window
     window = peak_window(chunk.count_rates)
@@ -135,6 +135,8 @@ def fit_single_maxwellian_no_spin(
         x_scale=1.0,
         max_nfev=MAX_FIT_EVALUATIONS,
     )
+    if not fit.success:
+        return None
     log_density, log_temperature, log_speed = fit.x
     model_window_rates = fit.fun + window_rates
 
@@ -152,7 +154,7 @@ def fit_single_maxwellian_with_spin(
     *,
     calibration: SwapiResponseCalibration,
     seed: SingleNoSpinMaxwellianFit,
-) -> SingleSpinMaxwellianFit:
+) -> SingleSpinMaxwellianFit | None:
     """
     Fit a single proton Maxwellian with an arbitrary velocity vector to the peak.
 
@@ -176,8 +178,8 @@ def fit_single_maxwellian_with_spin(
 
     Returns
     -------
-    SingleSpinMaxwellianFit
-        Fit result, with the full bulk velocity vector.
+    SingleSpinMaxwellianFit or None
+        Fit result, with the full bulk velocity vector. None if the fit fails.
     """
     # select the points within the fitting window
     window = peak_window(chunk.count_rates)
@@ -192,7 +194,10 @@ def fit_single_maxwellian_with_spin(
         temperature=seed.temperature,
         velocity=np.array([0.0, -seed.speed, 0.0]),
     )
-    current_best = fitter.fit_from_starting_point(start)
+    initial = fitter.fit_from_starting_point(start)
+    if initial is None:
+        return None
+    current_best = initial
     current_best_mse = fitter.mse(current_best)
 
     # repeat the fit as needed to avoid local minima in velocity
@@ -205,6 +210,8 @@ def fit_single_maxwellian_with_spin(
 
         # perform the fit again from the mirrored point
         candidate = fitter.fit_from_starting_point(mirrored)
+        if candidate is None:
+            break
         candidate_mse = fitter.mse(candidate)
 
         # don't replace if it's not an improvement
@@ -286,7 +293,7 @@ class _SpinFitter:
     window_model: MaxwellianModel
     window_rates: npt.NDArray[np.float64]
 
-    def fit_from_starting_point(self, start: _SpinFitState) -> _SpinFitState:
+    def fit_from_starting_point(self, start: _SpinFitState) -> _SpinFitState | None:
         """
         Run the least-squares fit from a starting point.
 
@@ -297,8 +304,8 @@ class _SpinFitter:
 
         Returns
         -------
-        _SpinFitState
-            Fitted state.
+        _SpinFitState or None
+            Fitted state. None if the fit fails.
         """
         fit = least_squares_with_jacobian(
             self.residuals_and_jacobian,
@@ -310,6 +317,8 @@ class _SpinFitter:
             x_scale=1.0,
             max_nfev=MAX_FIT_EVALUATIONS,
         )
+        if not fit.success:
+            return None
         return _SpinFitState(
             density=float(np.exp(fit.x[0])),
             temperature=float(np.exp(fit.x[1])),
@@ -366,6 +375,7 @@ class _SpinFitter:
             unit_rates,
             self.window_rates.flatten(),
             p0=[1.0],
+            bounds=([MIN_INITIAL_DENSITY], [np.inf]),
         )[0]
         return _SpinFitState(
             density=float(mirrored_density),

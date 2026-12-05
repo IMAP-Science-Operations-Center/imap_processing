@@ -2,6 +2,7 @@ import numpy as np
 import pytest
 
 from imap_processing.swapi.constants import Species
+from imap_processing.swapi.fitting import dual_maxwellian
 from imap_processing.swapi.fitting.common import OneMinuteChunk
 from imap_processing.swapi.fitting.dual_maxwellian import (
     DUAL_MAX_DENSITY_RATIO,
@@ -94,6 +95,19 @@ def test_fit_dual_maxwellian_no_spin_returns_none(swapi_calibration, populations
     chunk = _synthetic_chunk(
         swapi_calibration, velocity=[0.0, -400.0, 0.0], populations=populations
     )
+
+    assert fit_dual_maxwellian_no_spin(chunk, calibration=swapi_calibration) is None
+
+
+@pytest.mark.external_test_data
+def test_fit_dual_maxwellian_no_spin_not_converged(swapi_calibration, monkeypatch):
+    chunk = _synthetic_chunk(
+        swapi_calibration,
+        velocity=[0.0, -400.0, 0.0],
+        populations=[(5.0, 80_000.0), (0.25, 800_000.0)],
+    )
+    # sone evaluation is not enough to converge, so least_squares hits max_nfev
+    monkeypatch.setattr(dual_maxwellian, "MAX_FIT_EVALUATIONS", 1)
 
     assert fit_dual_maxwellian_no_spin(chunk, calibration=swapi_calibration) is None
 
