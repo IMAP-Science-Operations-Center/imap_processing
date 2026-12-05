@@ -13,15 +13,20 @@ from imap_processing.ialirt.l0 import process_swapi
 from imap_processing.ialirt.l0.process_swapi import (
     _complete_coarse_sweeps,
     _fit_chunk,
+    _peak_speed,
     _to_decimal,
     _voltages_for_table,
     process_swapi_ialirt,
 )
-from imap_processing.swapi.constants import SWAPI_LIVETIME
+from imap_processing.swapi.constants import SWAPI_LIVETIME, Species
+from imap_processing.swapi.fitting.common import OneMinuteChunk
 from imap_processing.swapi.fitting.dual_maxwellian import DualNoSpinMaxwellianFit
 from imap_processing.swapi.fitting.single_maxwellian import (
     SingleNoSpinMaxwellianFit,
     SingleSpinMaxwellianFit,
+)
+from imap_processing.swapi.forward_model.response.measurement_species_response import (
+    passband_center_speed,
 )
 from imap_processing.swapi.swapi_utils import read_swapi_lut_table
 from imap_processing.utils import packet_file_to_datasets
@@ -150,13 +155,19 @@ def test_decom_packets(xarray_data, swapi_test_data):
     [
         ((400.0, 5.0, 1e5), [Decimal("400.000"), Decimal("5.000"), Decimal("1e5")]),
         # a failed fit must be None, not a NaN Decimal (DynamoDB rejects it)
-        ((np.nan, np.nan, np.nan), [None, None, None]),
+        # except the speed, which falls back to the peak speed
+        ((np.nan, np.nan, np.nan), [Decimal("350.000"), None, None]),
+        # a non-finite fit speed alone is replaced by the peak speed
+        ((np.inf, 5.0, 1e5), [Decimal("350.000"), Decimal("5.000"), Decimal("1e5")]),
         # an exception in one fit must not abort the remaining windows
-        (RuntimeError("fit failed"), [None, None, None]),
+        # the peak speed is still reported when the fit raises
+        (RuntimeError("fit failed"), [Decimal("350.000"), None, None]),
     ],
 )
 @mock.patch("imap_processing.ialirt.l0.process_swapi._fit_chunk")
+@mock.patch("imap_processing.ialirt.l0.process_swapi._peak_speed", return_value=350.0)
 def test_process_swapi_ialirt(
+    mock_peak_speed,
     mock_fit_chunk,
     sample_unpacked_data,
     esa_unit_conversion_table,
@@ -566,6 +577,39 @@ def test_fit_chunk_single_fit_failed(no_spin_failed):
     np.testing.assert_allclose(result, (np.nan, np.nan, np.nan))
     mock_dual.assert_not_called()
     assert mock_spin.called is not no_spin_failed
+
+
+@pytest.mark.parametrize(
+    ("step", "fraction", "amplitude"),
+    [
+        (30, 0.0, 1e4),
+        (30, 0.3, 1e4),
+        (30, 0.5, 1e4),
+        (0, 0.3, 1e4),
+        (30, 0.0, 0.0),
+        (30, 0.0, np.nan),
+    ],
+)
+def test_peak_speed(step, fraction, amplitude):
+    """Test that _peak_speed() recovers the center of a peak that is Gaussian in
+    ln speed, or returns NaN when there is no peak."""
+    n_sweeps, n_steps = OneMinuteChunk.N_SWEEPS, OneMinuteChunk.N_STEPS
+    esa_voltages = np.tile(np.geomspace(10000.0, 50.0, n_steps), (n_sweeps, 1))
+    ln_speeds = np.log(passband_center_speed(esa_voltages[0], Species.PROTON))
+    ln_center = (1 - fraction) * ln_speeds[step] + fraction * ln_speeds[step + 1]
+    count_rates = amplitude * np.tile(
+        np.exp(-(((ln_speeds - ln_center) / 0.1) ** 2)), (n_sweeps, 1)
+    )
+    count_rates[:, -1] = np.nan  # NaN rates count as zero
+    chunk = OneMinuteChunk(
+        count_rates=count_rates,
+        esa_voltages=esa_voltages,
+        epochs=np.zeros((n_sweeps, n_steps), dtype=np.int64),
+        inertial_to_swapi=np.broadcast_to(np.eye(3), (n_sweeps, n_steps, 3, 3)),
+    )
+
+    expected = np.exp(ln_center) if amplitude > 0 else np.nan
+    assert _peak_speed(chunk) == pytest.approx(expected, rel=1e-9, nan_ok=True)
 
 
 @pytest.mark.external_test_data
