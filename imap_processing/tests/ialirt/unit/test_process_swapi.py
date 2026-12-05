@@ -542,6 +542,32 @@ def test_fit_chunk(no_spin, spin, dual, expected):
         )
 
 
+@pytest.mark.parametrize("no_spin_failed", [True, False])
+def test_fit_chunk_single_fit_failed(no_spin_failed):
+    """Test that _fit_chunk() reports NaN when the no-spin or spin fit fails."""
+    no_spin_fit = (
+        None
+        if no_spin_failed
+        else SingleNoSpinMaxwellianFit(
+            density=5.0, temperature=1e5, speed=400.0, r_squared=0.99
+        )
+    )
+    with (
+        mock.patch.object(
+            process_swapi, "fit_single_maxwellian_no_spin", return_value=no_spin_fit
+        ),
+        mock.patch.object(
+            process_swapi, "fit_single_maxwellian_with_spin", return_value=None
+        ) as mock_spin,
+        mock.patch.object(process_swapi, "fit_dual_maxwellian_no_spin") as mock_dual,
+    ):
+        result = _fit_chunk(mock.sentinel.chunk, calibration=mock.sentinel.calibration)
+
+    np.testing.assert_allclose(result, (np.nan, np.nan, np.nan))
+    mock_dual.assert_not_called()
+    assert mock_spin.called is not no_spin_failed
+
+
 @pytest.mark.external_test_data
 def test_process_spacecraft_packet(
     esa_unit_conversion_table, swapi_postlaunch_sc_packet_path

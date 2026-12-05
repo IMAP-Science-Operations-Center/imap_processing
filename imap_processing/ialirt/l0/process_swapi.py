@@ -23,7 +23,7 @@ from imap_processing.swapi.constants import (
     SWAPI_LIVETIME,
     SWEEP_CADENCE_SECONDS,
 )
-from imap_processing.swapi.fitting.common import MIN_R_SQUARED, OneMinuteChunk
+from imap_processing.swapi.fitting.common import OneMinuteChunk
 from imap_processing.swapi.fitting.dual_maxwellian import fit_dual_maxwellian_no_spin
 from imap_processing.swapi.fitting.single_maxwellian import (
     fit_single_maxwellian_no_spin,
@@ -41,6 +41,8 @@ logger = logging.getLogger(__name__)
 
 # no-spin fit temperature [K] above which the dual fit is attempted
 DUAL_FIT_TEMPERATURE_THRESHOLD_K = 3e5
+# Claude: minimum fit R^2 for a fit's moments to be reported
+MIN_R_SQUARED = 0.9
 
 
 def process_swapi_ialirt(
@@ -429,6 +431,8 @@ def _fit_chunk(
         fit fails, all are NaN.
     """
     no_spin_fit = fit_single_maxwellian_no_spin(chunk, calibration=calibration)
+    if no_spin_fit is None:
+        return np.nan, np.nan, np.nan
 
     if (
         np.isfinite(no_spin_fit.temperature)
@@ -447,7 +451,11 @@ def _fit_chunk(
         spin_fit = fit_single_maxwellian_with_spin(
             chunk, calibration=calibration, seed=no_spin_fit
         )
-        if np.isfinite(spin_fit.r_squared) and spin_fit.r_squared >= MIN_R_SQUARED:
+        if (
+            spin_fit is not None
+            and np.isfinite(spin_fit.r_squared)
+            and spin_fit.r_squared >= MIN_R_SQUARED
+        ):
             # I-ALiRT reports only the bulk speed, not the velocity vector
             speed = float(np.linalg.norm(spin_fit.velocity))
             return speed, spin_fit.density, spin_fit.temperature
