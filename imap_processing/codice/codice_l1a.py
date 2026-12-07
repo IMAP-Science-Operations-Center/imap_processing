@@ -207,13 +207,12 @@ def calculate_quality_flags(rts_dataset: xr.Dataset | None) -> np.ndarray | None
     macro_status = rts_dataset[rts_vars]
     # Ensure they are np.uint32
     macro_status = macro_status.astype(np.uint32)
-    flags = np.full(rts_dataset.epoch.shape, ImapCodiceL1aFlags.NONE, dtype=np.uint8)
+    flags = np.full(macro_status.shape, ImapCodiceL1aFlags.NONE, dtype=np.uint8)
 
-    # Any of values 7 through 13 set means there is a gain test in progress.
-    gain_test_active = (
-        ((macro_status >= 7) & (macro_status <= 13)).to_array("rts_var").any("rts_var")
-    )
-    flags[gain_test_active.values] |= np.uint8(ImapCodiceL1aFlags.GAIN_TEST)
+    # Any of bits 7 through 13 set means there is a gain test in progress.
+    gain_test_mask = 0b0011111110000000
+    gain_test_active = (macro_status & gain_test_mask) != 0
+    flags[gain_test_active] |= np.uint8(ImapCodiceL1aFlags.GAIN_TEST)
 
     # Either 28 or 29 means there is a MCP current.
     mcp_current_active = (
