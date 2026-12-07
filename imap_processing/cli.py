@@ -763,9 +763,7 @@ class Codice(ProcessInstrument):
         if self.data_level == "l1a":
             # process data
             datasets = codice_l1a.process_l1a(dependencies)
-            print(datasets)
             for i, ds in enumerate(datasets):
-                print(ds.attrs["Logical_source"])
                 datasets[i] = filter_day_boundary_data(ds, self.start_date)
 
         elif self.data_level == "l1b":
