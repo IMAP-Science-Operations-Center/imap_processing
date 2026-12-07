@@ -787,8 +787,8 @@ def test_calculate_quality_flags(mock_get_file_paths, codice_lut_path):
     # test case #1 - no flags
     rts_dataset = xr.Dataset(
         {
-            "rts_id_01": ("epoch", np.full(100, 10, dtype=np.uint32)),
-            "rts_id_02": ("epoch", np.full(100, 10, dtype=np.uint32)),
+            "rts_id_01": ("epoch", np.full(100, 0, dtype=np.uint32)),
+            "rts_id_02": ("epoch", np.full(100, 14, dtype=np.uint32)),
         }
     )
     quality_flags = calculate_quality_flags(rts_dataset)
@@ -797,11 +797,11 @@ def test_calculate_quality_flags(mock_get_file_paths, codice_lut_path):
     # Test case #2 - Gain test is flagged for both vars for the first 10 values
     rts_dataset["rts_id_01"] = (
         "epoch",
-        np.concat([np.full(10, 128, np.uint32), np.full(90, 10, np.uint32)]),
+        np.concat([np.full(10, 7, np.uint32), np.full(90, 0, np.uint32)]),
     )
     rts_dataset["rts_id_02"] = (
         "epoch",
-        np.concat([np.full(10, 128, np.uint32), np.full(90, 10, np.uint32)]),
+        np.concat([np.full(10, 13, np.uint32), np.full(90, 0, np.uint32)]),
     )
     quality_flags = calculate_quality_flags(rts_dataset)
     expected_status = np.concat(
@@ -815,18 +815,18 @@ def test_calculate_quality_flags(mock_get_file_paths, codice_lut_path):
     # Test case #3 - Gain test is flagged for one var for the first 10 values
     rts_dataset["rts_id_01"] = (
         "epoch",
-        np.concat([np.full(10, 128, np.uint32), np.full(90, 10, np.uint32)]),
+        np.concat([np.full(10, 8, np.uint32), np.full(90, 20, np.uint32)]),
     )
     rts_dataset["rts_id_02"] = (
         "epoch",
-        np.concat([np.full(10, 0, np.uint32), np.full(90, 10, np.uint32)]),
+        np.concat([np.full(10, 0, np.uint32), np.full(90, 0, np.uint32)]),
     )
     quality_flags = calculate_quality_flags(rts_dataset)
     np.testing.assert_array_equal(quality_flags, expected_status)
 
     # Test case #4 - Gain test is flagged for the first 10 vars and
     # mcp current is flagged for the whole array.
-    rts_dataset["rts_id_03"] = ("epoch", np.full(100, 1 << 28, np.uint32))
+    rts_dataset["rts_id_03"] = ("epoch", np.full(100, 28, np.uint32))
     quality_flags = calculate_quality_flags(rts_dataset)
     expected_status = np.concat(
         [
