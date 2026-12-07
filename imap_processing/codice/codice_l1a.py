@@ -179,9 +179,7 @@ def process_l1a(  # noqa: PLR0912
         logger.warning(
             "No L1A RTS data. Unable to calculate quality flags for science datasets."
         )
-    print(datasets)
     add_quality_flags_to_science_datasets(flags, rts_epochs, datasets)
-    print(datasets)
     return datasets
 
 
