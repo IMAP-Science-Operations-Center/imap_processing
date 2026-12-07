@@ -178,6 +178,13 @@ class ImapHiL1bDeFlags(FlagNameMixin):
     )  # bit 3, detector HV deviated from the pointing's reference voltages
 
 
+class ImapHiL1bDeEventFlags(FlagNameMixin):
+    """IMAP Hi L1B Direct Event per-event quality flags."""
+
+    NONE = CommonFlags.NONE
+    FLYBACK = 2**0  # bit 0, event occurred during the ESA voltage flyback
+
+
 class ImapCodiceL1aFlags(FlagNameMixin):
     """IMAP CoDICE quality flags for gain test and MCP operation."""
 

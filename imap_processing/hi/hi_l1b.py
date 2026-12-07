@@ -22,7 +22,7 @@ from imap_processing.hi.utils import (
     create_dataset_variables,
     parse_sensor_number,
 )
-from imap_processing.quality_flags import ImapHiL1bDeFlags
+from imap_processing.quality_flags import ImapHiL1bDeEventFlags, ImapHiL1bDeFlags
 from imap_processing.spice.geometry import (
     SpiceFrame,
     instrument_pointing,
@@ -147,13 +147,7 @@ def annotate_direct_events(
     l1b_de_dataset.update(compute_coincidence_type_and_tofs(l1b_de_dataset))
     l1b_de_dataset.update(de_nominal_bin_and_spin_phase(l1b_de_dataset))
     l1b_de_dataset.update(compute_hae_coordinates(l1b_de_dataset))
-    l1b_de_dataset.update(
-        create_dataset_variables(
-            ["quality_flag"],
-            l1b_de_dataset["event_met"].size,
-            att_manager_lookup_str="hi_de_{0}",
-        )
-    )
+    l1b_de_dataset.update(de_quality_flag(l1b_de_dataset))
     l1b_de_dataset = l1b_de_dataset.drop_vars(
         [
             "src_seq_ctr",
@@ -796,6 +790,37 @@ def de_esa_step_met(dataset: xr.Dataset) -> dict[str, xr.DataArray]:
         + dataset["esa_step_milliseconds"].values * MILLISECOND_TO_S
     )
 
+    return new_vars
+
+
+def de_quality_flag(dataset: xr.Dataset) -> dict[str, xr.DataArray]:
+    """
+    Compute the per-event quality flag for each direct event.
+
+    Sets the FLYBACK bit on events whose time tag (de_tag) falls in the first
+    `HiConstants.N_FLYBACK_TICKS` clock ticks of the ESA step, while the ESA
+    voltages are still settling. See IMAP-Hi Algorithm Document Section 2.3.4.
+
+    Parameters
+    ----------
+    dataset : xarray.Dataset
+        The L1A/B dataset containing "de_tag" for each event.
+
+    Returns
+    -------
+    new_vars : dict[str, xarray.DataArray]
+        Dictionary with the new "quality_flag" DataArray.
+    """
+    new_vars = create_dataset_variables(
+        ["quality_flag"],
+        dataset["event_met"].size,
+        att_manager_lookup_str="hi_de_{0}",
+        fill_value=ImapHiL1bDeEventFlags.NONE,
+    )
+    flyback_mask = dataset["de_tag"].values < HiConstants.N_FLYBACK_TICKS
+    new_vars["quality_flag"].values[flyback_mask] |= np.uint16(
+        ImapHiL1bDeEventFlags.FLYBACK
+    )
     return new_vars
 
 
