@@ -21,6 +21,12 @@ imap_codice_l1a_hskp:
     Logical_source: imap_codice_l1a_hskp
     Logical_source_description: IMAP Mission CoDICE Instrument Level-1A Housekeeping Data
 
+imap_codice_l1a_rts:
+    <<: *instrument_base
+    Data_type: L1A_rts>Level-1A RTS Data
+    Logical_source: imap_codice_l1a_rts
+    Logical_source_description: IMAP Mission CoDICE Instrument Level-1A RTS Data
+
 imap_codice_l1a_hi-counters-aggregated:
     <<: *instrument_base
     Data_type: L1A_hi-counters-aggregated>Level-1A Hi Aggregated Instrument Counts Data

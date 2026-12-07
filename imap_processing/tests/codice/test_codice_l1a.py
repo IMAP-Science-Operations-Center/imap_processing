@@ -784,19 +784,59 @@ def test_hi_direct_events(mock_get_file_paths, codice_lut_path):
 @patch("imap_data_access.processing_input.ProcessingInputCollection.get_file_paths")
 def test_calculate_quality_flags(mock_get_file_paths, codice_lut_path):
     """Tests the calculate_quality_flags function."""
-
     # test case #1 - no flags
-    macro_status = np.full(100, 10, dtype=np.uint32)
-    quality_flags = calculate_quality_flags(macro_status)
+    rts_dataset = xr.Dataset(
+        {
+            "rts_id_01": ("epoch", np.full(100, 10, dtype=np.uint32)),
+            "rts_id_02": ("epoch", np.full(100, 10, dtype=np.uint32)),
+        }
+    )
+    quality_flags = calculate_quality_flags(rts_dataset)
     assert np.all(quality_flags == ImapCodiceL1aFlags.NONE)
 
-    # Test case #2 - Gain test is flagged for the first 10 values
-    macro_status = np.concat([np.full(10, 128, np.uint32), np.full(10, 126, np.uint32)])
-    quality_flags = calculate_quality_flags(macro_status)
+    # Test case #2 - Gain test is flagged for both vars for the first 10 values
+    rts_dataset["rts_id_01"] = (
+        "epoch",
+        np.concat([np.full(10, 128, np.uint32), np.full(90, 10, np.uint32)]),
+    )
+    rts_dataset["rts_id_02"] = (
+        "epoch",
+        np.concat([np.full(10, 128, np.uint32), np.full(90, 10, np.uint32)]),
+    )
+    quality_flags = calculate_quality_flags(rts_dataset)
     expected_status = np.concat(
         [
             np.full(10, ImapCodiceL1aFlags.GAIN_TEST.value, np.uint16),
-            np.full(10, ImapCodiceL1aFlags.NONE.value, np.uint16),
+            np.full(90, ImapCodiceL1aFlags.NONE.value, np.uint16),
+        ]
+    )
+    np.testing.assert_array_equal(quality_flags, expected_status)
+
+    # Test case #3 - Gain test is flagged for one var for the first 10 values
+    rts_dataset["rts_id_01"] = (
+        "epoch",
+        np.concat([np.full(10, 128, np.uint32), np.full(90, 10, np.uint32)]),
+    )
+    rts_dataset["rts_id_02"] = (
+        "epoch",
+        np.concat([np.full(10, 0, np.uint32), np.full(90, 10, np.uint32)]),
+    )
+    quality_flags = calculate_quality_flags(rts_dataset)
+    np.testing.assert_array_equal(quality_flags, expected_status)
+
+    # Test case #4 - Gain test is flagged for the first 10 vars and
+    # mcp current is flagged for the whole array.
+    rts_dataset["rts_id_03"] = ("epoch", np.full(100, 1 << 28, np.uint32))
+    quality_flags = calculate_quality_flags(rts_dataset)
+    expected_status = np.concat(
+        [
+            np.full(
+                10,
+                ImapCodiceL1aFlags.GAIN_TEST.value
+                | ImapCodiceL1aFlags.MCP_CURRENT.value,
+                np.uint16,
+            ),
+            np.full(90, ImapCodiceL1aFlags.MCP_CURRENT.value, np.uint16),
         ]
     )
     np.testing.assert_array_equal(quality_flags, expected_status)
