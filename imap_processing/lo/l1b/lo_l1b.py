@@ -914,7 +914,7 @@ def filter_events_to_pointing(
         return l1a_de
 
     de_count = l1a_de["de_count"].values
-    asc_index = np.repeat(np.arange(len(de_count)), de_count)
+    asc_index: np.ndarray = np.repeat(np.arange(len(de_count)), de_count)
     kept_count = np.bincount(asc_index[in_pointing], minlength=len(de_count))
     logger.warning(
         f"Dropping {(~in_pointing).sum()} of {len(in_pointing)} direct events "
