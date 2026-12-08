@@ -1,5 +1,6 @@
 int_fillval: &int_fillval -9223372036854775808
 double_fillval: &double_fillval -1.0E+31
+double_maxval: &double_maxval 1.7976931348623157E+308
 
 event_flag_base: &event_flag_base
   CATDESC: Boolean event classification flag.
@@ -48,7 +49,7 @@ rise_time_10_90_base: &rise_time_10_90_base
   FILLVAL: *double_fillval
   FORMAT: F20.6
   UNITS: microseconds
-  VALIDMAX: *int_maxval
+  VALIDMAX: *double_maxval
   VALIDMIN: 0.0
   VAR_NOTES: Interval between the 10 and 90 percent crossings on the continuous fitted leading edge, measured relative to the fitted baseline and analytic pulse extremum. Uses the pulse magnitude for either polarity. Fill when the fit is unavailable, invalid, or the waveform is saturated.
   VAR_TYPE: data
