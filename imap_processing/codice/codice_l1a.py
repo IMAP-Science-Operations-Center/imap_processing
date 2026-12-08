@@ -216,7 +216,7 @@ def calculate_quality_flags(rts_dataset: xr.Dataset) -> np.ndarray:
     )
     flags[gain_test_active.values] |= np.uint8(ImapCodiceL1aFlags.GAIN_TEST)
 
-    # Either bit 28 or 29 set means there is a MCP current.
+    # Either 28 or 29 means there is a MCP current.
     mcp_current_active = (
         ((macro_status == 28) | (macro_status == 29)).to_array("rts_var").any("rts_var")
     )
