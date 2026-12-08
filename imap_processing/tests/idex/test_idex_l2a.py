@@ -441,6 +441,22 @@ def test_l2a_impact_charge_time_fields_and_cdf(l1b_dataset, earliest_time):
                 assert attrs["FILLVAL"] == -1.0e31
 
 
+@pytest.mark.parametrize("error", [ValueError, RuntimeError])
+def test_rise_time_10_90_root_solve_failure_returns_nan(error, caplog):
+    """A root-solve failure returns NaN instead of aborting L2A processing."""
+    with (
+        mock.patch(
+            "imap_processing.idex.idex_l2a.root_scalar",
+            side_effect=error("solver failed"),
+        ),
+        caplog.at_level("WARNING"),
+    ):
+        result = calculate_rise_time_10_90(np.array([0.0, 0.0, 1.0, 0.371, 37.1]))
+
+    assert np.isnan(result)
+    assert "solver failed" in caplog.text
+
+
 def test_non_science_derived_estimates_are_nan() -> None:
     """Only Science Events retain derived velocity and mass estimates."""
     estimates = {

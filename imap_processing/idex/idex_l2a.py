@@ -474,21 +474,30 @@ def calculate_rise_time_10_90(fit_parameters: NDArray) -> float:
 
     # Solve in units of peak_delay to keep tolerances independent of units
     # and avoid subtracting nearly equal absolute crossing times.
-    thresh10, thresh90 = (
-        root_scalar(
-            lambda fraction, level: (
-                -np.expm1(-fraction * peak_delay / rise)
-                / peak_rise
-                * np.exp((1 - fraction) * peak_delay / decay)
-                - level
-            ),
-            args=(level,),
-            bracket=[0.0, 1.0],
-            method="brentq",
-        ).root
-        for level in (0.1, 0.9)
-    )
-    return float((thresh90 - thresh10) * peak_delay)
+    try:
+        thresh10, thresh90 = (
+            root_scalar(
+                lambda fraction, level: (
+                    -np.expm1(-fraction * peak_delay / rise)
+                    / peak_rise
+                    * np.exp((1 - fraction) * peak_delay / decay)
+                    - level
+                ),
+                args=(level,),
+                bracket=[0.0, 1.0],
+                method="brentq",
+            ).root
+            for level in (0.1, 0.9)
+        )
+    except (ValueError, RuntimeError) as e:
+        logger.warning(
+            f"Unable to calculate 10-90 rise time for rise time {rise} and "
+            f"discharge time {decay}: {e}. Returning nan."
+        )
+        return np.nan
+
+    rise_time_10_90 = float((thresh90 - thresh10) * peak_delay)
+    return rise_time_10_90 if np.isfinite(rise_time_10_90) else np.nan
 
 
 def calculate_velocity_and_mass(
