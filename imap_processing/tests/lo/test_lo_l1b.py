@@ -23,6 +23,7 @@ from imap_processing.lo.l1b.lo_l1b import (
     convert_tofs_to_eu,
     create_badtimes_dataset,
     create_datasets,
+    filter_events_to_pointing,
     filter_valid_star_records,
     get_avg_spin_durations_per_cycle,
     get_lo_spin_start_phase_offset,
@@ -595,6 +596,47 @@ def test_set_event_met(mock_interpolate_spin_data):
         expected_event_met,
         atol=1e-4,
     )
+
+
+@patch("imap_processing.lo.l1b.lo_l1b.interpolate_spin_data")
+def test_filter_events_to_pointing(mock_interpolate_spin_data):
+    mock_interpolate_spin_data.return_value = pd.DataFrame(
+        {"spin_start_met": [10, 30, 50]}
+    )
+    # event_met: ASC 0 -> 10, 14.096; ASC 1 -> 38.192, 42.288;
+    # ASC 2 (during the next repoint maneuver) -> 50.0
+    l1a_de = xr.Dataset(
+        {
+            "met": ("epoch", [15, 35, 55]),
+            "de_count": ("epoch", np.array([2, 2, 1], dtype=np.uint16)),
+            "de_time": ("direct_events", [0, 1000, 2000, 3000, 0]),
+        },
+        coords={"epoch": [0, 1, 2], "direct_events": [0, 1, 2, 3, 4]},
+    )
+
+    # Act: the pointing ends at 40, between the two events of ASC 1
+    filtered = filter_events_to_pointing(l1a_de, 5, 40)
+
+    # Assert: every ASC is kept, with only its in-pointing events counted
+    np.testing.assert_array_equal(filtered["met"].values, [15, 35, 55])
+    np.testing.assert_array_equal(filtered["de_count"].values, [2, 1, 0])
+    assert filtered["de_count"].dtype == np.uint16
+    np.testing.assert_array_equal(filtered["de_time"].values, [0, 1000, 2000])
+
+
+@patch(
+    "imap_processing.lo.l1b.lo_l1b.interpolate_spin_data",
+    return_value=pd.DataFrame({"spin_start_met": [10, 30]}),
+)
+def test_filter_events_to_pointing_all_inside(mock_interpolate_spin_data):
+    l1a_de = xr.Dataset(
+        {
+            "met": ("epoch", [15, 35]),
+            "de_count": ("epoch", [1, 1]),
+            "de_time": ("direct_events", [0, 0]),
+        },
+    )
+    assert filter_events_to_pointing(l1a_de, 5, 100) is l1a_de
 
 
 def test_set_each_event_epoch():

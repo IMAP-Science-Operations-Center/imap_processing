@@ -288,13 +288,18 @@ def l1b_de(
     spin_data = sci_dependencies["imap_lo_l1a_spin"]
     l1b_nhk = sci_dependencies["imap_lo_l1b_nhk"]
 
+    pointing_start_met, pointing_end_met = get_pointing_times(
+        l1a_de["met"].values[0].item()
+    )
+    # Drop events outside the pointing (e.g. during the next repoint maneuver),
+    # where the Lo pivot CK, and so the instrument pointing, is undefined.
+    l1a_de = filter_events_to_pointing(l1a_de, pointing_start_met, pointing_end_met)
+
     # Initialize the L1B DE dataset
     l1b_de = initialize_l1b_de(l1a_de, attr_mgr_l1b, logical_source)
     # Get the pivot angle from the housekeeping dataset
     pivot_angle = get_pivot_angle_from_nhk(l1b_nhk)
     l1b_de["pivot_angle"] = xr.DataArray([pivot_angle], dims=["pivot_angle"])
-
-    pointing_start_met, _ = get_pointing_times(l1a_de["met"].values[0].item())
 
     # Get the average spin durations for each epoch
     avg_spin_durations_per_cycle = get_avg_spin_durations_per_cycle(spin_data)
@@ -869,6 +874,57 @@ def set_event_met(
         # attrs=attr_mgr.get_variable_attributes("epoch")
     )
     return l1b_de
+
+
+def filter_events_to_pointing(
+    l1a_de: xr.Dataset, pointing_start_met: float, pointing_end_met: float
+) -> xr.Dataset:
+    """
+    Remove direct events that occurred outside the pointing.
+
+    L0 data for a pointing spans from the end of its repoint maneuver to the end
+    of the next one, so the last Aggregated Science Cycles (ASCs) can hold events
+    taken during, or even after, the next repoint maneuver. The Lo pivot CK for
+    the pointing only covers [pointing_start_met, pointing_end_met), so these
+    events have no defined instrument pointing.
+
+    Every ASC is kept, with its ``de_count`` reduced to the events that remain,
+    because downstream processing relies on the ASC index (spin cycle numbering
+    and alignment with the spin data).
+
+    Parameters
+    ----------
+    l1a_de : xr.Dataset
+        The L1A DE dataset.
+    pointing_start_met : float
+        The pointing start time (end of the repoint maneuver) in MET seconds.
+    pointing_end_met : float
+        The pointing end time (start of the next repoint maneuver) in MET seconds.
+
+    Returns
+    -------
+    l1a_de : xr.Dataset
+        The L1A DE dataset with only the events inside the pointing.
+    """
+    event_met = (
+        get_spin_start_times(l1a_de) + l1a_de["de_time"].values * DE_CLOCK_TICK_S
+    )
+    in_pointing = (event_met >= pointing_start_met) & (event_met < pointing_end_met)
+    if in_pointing.all():
+        return l1a_de
+
+    de_count = l1a_de["de_count"].values
+    asc_index = np.repeat(np.arange(len(de_count)), de_count)
+    kept_count = np.bincount(asc_index[in_pointing], minlength=len(de_count))
+    logger.warning(
+        f"Dropping {(~in_pointing).sum()} of {len(in_pointing)} direct events "
+        f"outside the pointing [{met_to_utc(pointing_start_met)}, "
+        f"{met_to_utc(pointing_end_met)})"
+    )
+
+    l1a_de = l1a_de.isel(direct_events=in_pointing)
+    l1a_de["de_count"] = l1a_de["de_count"].copy(data=kept_count.astype(de_count.dtype))
+    return l1a_de
 
 
 def set_each_event_epoch(l1b_de: xr.Dataset) -> xr.Dataset:
