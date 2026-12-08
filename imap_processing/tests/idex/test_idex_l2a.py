@@ -373,11 +373,6 @@ def test_l2a_impact_charge_time_fields_and_cdf(l1b_dataset, earliest_time):
                 assert attrs["DEPEND_0"] == "epoch"
                 assert attrs["UNITS"] == units
                 assert attrs["FILLVAL"] == -1.0e31
-                if suffix == "impact_charge_time":
-                    assert result[name].attrs["VALIDMIN"] == earliest_time
-                    assert result[name].attrs["VALIDMAX"] == 10000.0
-                    assert attrs["VALIDMIN"] == earliest_time
-                    assert attrs["VALIDMAX"] == 10000.0
 
 
 def test_non_science_derived_estimates_are_nan() -> None:

@@ -105,7 +105,6 @@ def idex_l2a(l1b_dataset: xr.Dataset, ancillary_files: dict) -> xr.Dataset:
     tof_high = l1b_dataset["TOF_High"]
     hs_time = l1b_dataset["time_high_sample_rate"]
     ls_time = l1b_dataset["time_low_sample_rate"]
-    earliest_waveform_time = float(ls_time.min())
 
     # Load an array of known masses of ions
     atomic_masses_path = f"{imap_module_directory}/idex/atomic_masses.csv"
@@ -268,9 +267,6 @@ def idex_l2a(l1b_dataset: xr.Dataset, ancillary_files: dict) -> xr.Dataset:
         for name, data in output_vars.items():
             l2a_dataset[name] = data
             l2a_dataset[name].attrs = idex_attrs.get_variable_attributes(name)
-        l2a_dataset[f"{waveform_name}_impact_charge_time"].attrs["VALIDMIN"] = (
-            earliest_waveform_time
-        )
 
     l2a_dataset["mass"] = mass_scales_da
     l2a_dataset["mass"].attrs = idex_attrs.get_variable_attributes("mass")
