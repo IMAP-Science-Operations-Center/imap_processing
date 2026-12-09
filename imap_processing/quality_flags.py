@@ -186,3 +186,6 @@ class ImapCodiceL1aFlags(FlagNameMixin):
     MCP_CURRENT = 2**1  # bit 1, MCP current mitigation was active. Not implemented yet.
     # Skip bit 2 because it's already used for PRELIMINARY_MAG in L3.
     MISSING_HK = 2**3  # Bit 3, HK data is missing for this event.
+    NO_RTS_DATA = 2**4  # Bit 4, No RTS data for this event.
+    # RTS packets are only created when there is an RTS running so we do
+    # Not expect to have RTS data for every event.

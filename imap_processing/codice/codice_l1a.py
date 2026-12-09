@@ -170,20 +170,12 @@ def process_l1a(  # noqa: PLR0912
             datasets.append(l1b_ds)
 
     # Add quality flags to each science dataset.
-    if rts_ds is not None:
-        flags = calculate_quality_flags(rts_ds)
-        rts_epochs = rts_ds.epoch.values
-    else:
-        flags = None
-        rts_epochs = None
-        logger.warning(
-            "No L1A RTS data. Unable to calculate quality flags for science datasets."
-        )
-    add_quality_flags_to_science_datasets(flags, rts_epochs, datasets)
+    flags = calculate_quality_flags(rts_ds)
+    add_quality_flags_to_science_datasets(flags, rts_ds, datasets)
     return datasets
 
 
-def calculate_quality_flags(rts_dataset: xr.Dataset) -> np.ndarray:
+def calculate_quality_flags(rts_dataset: xr.Dataset | None) -> np.ndarray | None:
     """
     Calculate quality flags from the L1A RTS dataset.
 
@@ -194,14 +186,21 @@ def calculate_quality_flags(rts_dataset: xr.Dataset) -> np.ndarray:
 
     Parameters
     ----------
-    rts_dataset : xarray.Dataset
+    rts_dataset : xarray.Dataset, or None
         The L1A RTS dataset containing macro status information.
 
     Returns
     -------
-    flags : numpy.ndarray
+    flags : numpy.ndarray, or None
         Quality flags (uint8), one per housekeeping record.
     """
+    # RTS packets are only generated when an RTS is running
+    # So we do not expect it every day.
+    if rts_dataset is None:
+        logger.warning(
+            "No L1A RTS data. Unable to calculate quality flags for science datasets."
+        )
+        return None
     # Collect all variables that start with "rts_id_".
     # These variables indicate the macro status.
     rts_vars = [var for var in list(rts_dataset.data_vars) if "rts_id_" in var]
@@ -233,7 +232,7 @@ def calculate_quality_flags(rts_dataset: xr.Dataset) -> np.ndarray:
 
 def add_quality_flags_to_science_datasets(
     quality_flags: np.ndarray | None,
-    rts_epochs: np.ndarray | None,
+    rts_ds: xr.Dataset | None,
     datasets: list[xr.Dataset],
 ) -> None:
     """
@@ -242,37 +241,47 @@ def add_quality_flags_to_science_datasets(
     Each science epoch's flag is the bitwise OR of the flags of all
     records that fall within that epoch's collection period.
 
+    Flag science events that are missing HK data or do not have
+    corresponding RTS data.
+
     Parameters
     ----------
     quality_flags : numpy.ndarray or None
-        Quality flags (uint8), for each COD_RTS record. If None,
-        every science epoch is assigned the MISSING_HK flag.
-    rts_epochs : numpy.ndarray
-        COD_RTS epochs (TT-J2000 ns), one per COD_RTS record.
+        Quality flags (uint8), one per COD_RTS record. If None,
+        every science epoch is assigned the NO_RTS_DATA flag.
+    rts_ds : xarray.Dataset or None
+        The L1A RTS dataset, or None if there is no RTS data. Its epochs
+        (TT-J2000 ns) are used to map each RTS record to a science epoch.
     datasets : list[xarray.Dataset]
         Science datasets to update in place with a ``quality_flags`` variable.
     """
     cdf_attrs = ImapCdfAttributes()
     cdf_attrs.add_instrument_variable_attrs("codice", "l1a")
+    hk_ds = next(
+        (ds for ds in datasets if "l1a_hskp" in ds.attrs["Logical_source"]), None
+    )
     for dataset in datasets:
-        if quality_flags is None or rts_epochs is None:
+        # Housekeeping and rts products don't get quality flags.
+        if (
+            "hskp" in dataset.attrs["Logical_source"]
+            or "rts" in dataset.attrs["Logical_source"]
+        ):
+            continue
+        # Science epochs are the center of the
+        # collection period, so subtract epoch_delta_minus to get the start of the
+        # collection period.
+        epoch_starts = dataset.epoch.values - dataset.epoch_delta_minus.values
+        epoch_ends = dataset.epoch.values + dataset.epoch_delta_plus.values
+        if quality_flags is None or rts_ds is None:
             sci_quality_flags: np.ndarray = np.full(
-                len(dataset.epoch), ImapCodiceL1aFlags.MISSING_HK, dtype=np.uint8
+                len(dataset.epoch), ImapCodiceL1aFlags.NO_RTS_DATA, dtype=np.uint8
             )
+
         else:
-            # Housekeeping and rts products don't get quality flags.
-            if (
-                "hskp" in dataset.attrs["Logical_source"]
-                or "rts" in dataset.attrs["Logical_source"]
-            ):
-                continue
+            rts_epochs = rts_ds.epoch.values
             # rts data is sent at 1 Hz and science epochs are ~4 minutes (240 s) apart.
             # A science epoch is flagged if *any* hk record in its collection
-            # period is flagged. Science epochs are the center of the
-            # collection period, so subtract epoch_delta_minus to get the start of the
-            # collection period.
-            epoch_starts = dataset.epoch.values - dataset.epoch_delta_minus.values
-            epoch_ends = dataset.epoch.values + dataset.epoch_delta_plus.values
+            # period is flagged.
             # Close the last collection period at epoch + epoch_delta_plus.
             # rts records past this boundary don't map to any science epoch.
             epoch_edges = np.append(
@@ -300,9 +309,23 @@ def add_quality_flags_to_science_datasets(
             )
 
             # Flag any epochs that have no rts records in their collection
+            # period as NO_RTS_DATA. RTS packets only exist while an RTS is
+            # running, so there can be gaps in the middle of the day too, not
+            # just at the edges.
+            has_rts: np.ndarray = np.zeros(len(dataset.epoch), dtype=bool)
+            has_rts[rts_to_sci_inds[valid]] = True
+            sci_quality_flags[~has_rts] |= ImapCodiceL1aFlags.NO_RTS_DATA.value
+
+        if hk_ds is not None:
+            # Flag any epochs that have no HK records in their collection
             # period as MISSING_HK.
-            no_hk = (epoch_ends < rts_epochs[0]) | (epoch_starts > rts_epochs[-1])
+            no_hk = (epoch_ends < hk_ds.epoch.values[0]) | (
+                epoch_starts > hk_ds.epoch.values[-1]
+            )
             sci_quality_flags[no_hk] |= ImapCodiceL1aFlags.MISSING_HK.value
+        else:
+            # Flag all events if no hk dataset.
+            sci_quality_flags |= ImapCodiceL1aFlags.MISSING_HK.value
 
         dataset["quality_flags"] = xr.DataArray(
             data=sci_quality_flags,
