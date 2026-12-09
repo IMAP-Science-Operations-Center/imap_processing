@@ -781,6 +781,38 @@ def test_hi_direct_events(mock_get_file_paths, codice_lut_path):
     assert "quality_flags" in processed_data
 
 
+@patch("imap_processing.codice.codice_l1a.add_quality_flags_to_science_datasets")
+@patch("imap_processing.codice.codice_l1a.packet_file_to_datasets")
+@patch("imap_data_access.processing_input.ProcessingInputCollection.get_file_paths")
+def test_rts(mock_get_file_paths, mock_packet_file_to_datasets, mock_add_flags):
+    """Tests the RTS processing."""
+    # process_l1a parses the start date out of the L0 filename
+    mock_get_file_paths.return_value = [
+        "imap_codice_l0_raw_20260201_v001.pkts",
+    ]
+    n_epochs = 5
+    epochs = np.arange(n_epochs, dtype=np.int64) * 1_000_000_000
+    rts_array = ("epoch", np.full(n_epochs, 0, dtype=np.uint32))
+    rts_ds = xr.Dataset(
+        {
+            "rts_id_01": rts_array,
+            "rts_id_02": rts_array,
+            "rts_id_03": rts_array,
+        },
+        coords={"epoch": epochs},
+    )
+    mock_packet_file_to_datasets.return_value = {CODICEAPID.COD_RTS: rts_ds}
+
+    datasets = process_l1a(dependency=ProcessingInputCollection())
+
+    # Only the RTS dataset is produced, with RTS global attrs applied
+    assert len(datasets) == 1
+    processed = datasets[0]
+    assert processed.attrs["Logical_source"] == "imap_codice_l1a_rts"
+    for var in ["rts_id_01", "rts_id_02", "rts_id_03"]:
+        np.testing.assert_array_equal(processed[var].values, rts_ds[var].values)
+
+
 @patch("imap_data_access.processing_input.ProcessingInputCollection.get_file_paths")
 def test_calculate_quality_flags(mock_get_file_paths, codice_lut_path):
     """Tests the calculate_quality_flags function."""
