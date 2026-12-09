@@ -781,22 +781,94 @@ def test_hi_direct_events(mock_get_file_paths, codice_lut_path):
     assert "quality_flags" in processed_data
 
 
+@patch("imap_processing.codice.codice_l1a.add_quality_flags_to_science_datasets")
+@patch("imap_processing.codice.codice_l1a.packet_file_to_datasets")
+@patch("imap_data_access.processing_input.ProcessingInputCollection.get_file_paths")
+def test_rts(mock_get_file_paths, mock_packet_file_to_datasets, mock_add_flags):
+    """Tests the RTS processing."""
+    # process_l1a parses the start date out of the L0 filename
+    mock_get_file_paths.return_value = [
+        "imap_codice_l0_raw_20260201_v001.pkts",
+    ]
+    n_epochs = 5
+    epochs = np.arange(n_epochs, dtype=np.int64) * 1_000_000_000
+    rts_array = ("epoch", np.full(n_epochs, 0, dtype=np.uint32))
+    rts_ds = xr.Dataset(
+        {
+            "rts_id_01": rts_array,
+            "rts_id_02": rts_array,
+            "rts_id_03": rts_array,
+        },
+        coords={"epoch": epochs},
+    )
+    mock_packet_file_to_datasets.return_value = {CODICEAPID.COD_RTS: rts_ds}
+
+    datasets = process_l1a(dependency=ProcessingInputCollection())
+
+    # Only the RTS dataset is produced, with RTS global attrs applied
+    assert len(datasets) == 1
+    processed = datasets[0]
+    assert processed.attrs["Logical_source"] == "imap_codice_l1a_rts"
+    for var in ["rts_id_01", "rts_id_02", "rts_id_03"]:
+        np.testing.assert_array_equal(processed[var].values, rts_ds[var].values)
+
+
 @patch("imap_data_access.processing_input.ProcessingInputCollection.get_file_paths")
 def test_calculate_quality_flags(mock_get_file_paths, codice_lut_path):
     """Tests the calculate_quality_flags function."""
-
     # test case #1 - no flags
-    macro_status = np.full(100, 10, dtype=np.uint32)
-    quality_flags = calculate_quality_flags(macro_status)
+    rts_dataset = xr.Dataset(
+        {
+            "rts_id_01": ("epoch", np.full(100, 0, dtype=np.uint32)),
+            "rts_id_02": ("epoch", np.full(100, 14, dtype=np.uint32)),
+        }
+    )
+    quality_flags = calculate_quality_flags(rts_dataset)
     assert np.all(quality_flags == ImapCodiceL1aFlags.NONE)
 
-    # Test case #2 - Gain test is flagged for the first 10 values
-    macro_status = np.concat([np.full(10, 128, np.uint32), np.full(10, 126, np.uint32)])
-    quality_flags = calculate_quality_flags(macro_status)
+    # Test case #2 - Gain test is flagged for both vars for the first 10 values
+    rts_dataset["rts_id_01"] = (
+        "epoch",
+        np.concat([np.full(10, 7, np.uint32), np.full(90, 0, np.uint32)]),
+    )
+    rts_dataset["rts_id_02"] = (
+        "epoch",
+        np.concat([np.full(10, 13, np.uint32), np.full(90, 0, np.uint32)]),
+    )
+    quality_flags = calculate_quality_flags(rts_dataset)
     expected_status = np.concat(
         [
             np.full(10, ImapCodiceL1aFlags.GAIN_TEST.value, np.uint16),
-            np.full(10, ImapCodiceL1aFlags.NONE.value, np.uint16),
+            np.full(90, ImapCodiceL1aFlags.NONE.value, np.uint16),
+        ]
+    )
+    np.testing.assert_array_equal(quality_flags, expected_status)
+
+    # Test case #3 - Gain test is flagged for one var for the first 10 values
+    rts_dataset["rts_id_01"] = (
+        "epoch",
+        np.concat([np.full(10, 8, np.uint32), np.full(90, 20, np.uint32)]),
+    )
+    rts_dataset["rts_id_02"] = (
+        "epoch",
+        np.concat([np.full(10, 0, np.uint32), np.full(90, 0, np.uint32)]),
+    )
+    quality_flags = calculate_quality_flags(rts_dataset)
+    np.testing.assert_array_equal(quality_flags, expected_status)
+
+    # Test case #4 - Gain test is flagged for the first 10 vars and
+    # mcp current is flagged for the whole array.
+    rts_dataset["rts_id_03"] = ("epoch", np.full(100, 28, np.uint32))
+    quality_flags = calculate_quality_flags(rts_dataset)
+    expected_status = np.concat(
+        [
+            np.full(
+                10,
+                ImapCodiceL1aFlags.GAIN_TEST.value
+                | ImapCodiceL1aFlags.MCP_CURRENT.value,
+                np.uint16,
+            ),
+            np.full(90, ImapCodiceL1aFlags.MCP_CURRENT.value, np.uint16),
         ]
     )
     np.testing.assert_array_equal(quality_flags, expected_status)
@@ -806,18 +878,24 @@ def test_add_quality_flags_to_science_datasets():
     """Test adding quality flags to science datasets."""
     # Create mock epochs where the sci time is coarser than the hk time.
     epoch = np.arange(10, 30, step=5)
+    hk_epoch = np.arange(1, 100, step=5)
+    hk_deltas = np.full(hk_epoch.shape, 2.5)
     # add_quality_flags_to_science_datasets needs the epoch deltas to calculate the
     # true epoch start.
     deltas = np.full(epoch.shape, 2.5)
-    hk_epoch = np.arange(8, 40)  # The hk is expected to have a wider time range.
+    rts_ds = xr.Dataset(coords={"epoch": np.arange(8, 40)})
     # Create mock list of datasets
     out_of_range_epoch = np.append(epoch, 50)
     out_of_range_epoch = np.insert(out_of_range_epoch, 0, 1)
     deltas_out_of_range = np.full(out_of_range_epoch.shape, 2.5)
     datasets = [
         xr.Dataset(
-            {"epoch": epoch, "epoch_delta_minus": deltas, "epoch_delta_plus": deltas},
-            attrs={"Logical_source": "hskp"},
+            {
+                "epoch": hk_epoch,
+                "epoch_delta_minus": hk_deltas,
+                "epoch_delta_plus": hk_deltas,
+            },
+            attrs={"Logical_source": "l1a_hskp"},
         ),
         xr.Dataset(
             {"epoch": epoch, "epoch_delta_minus": deltas, "epoch_delta_plus": deltas},
@@ -832,11 +910,11 @@ def test_add_quality_flags_to_science_datasets():
             attrs={"Logical_source": "sci"},
         ),
     ]
-    hk_quality_flags = np.full(
-        hk_epoch.shape, ImapCodiceL1aFlags.GAIN_TEST.value, np.uint8
+    quality_flags = np.full(
+        rts_ds.epoch.shape, ImapCodiceL1aFlags.GAIN_TEST.value, np.uint8
     )
     # Test adding quality flags to the science datasets
-    add_quality_flags_to_science_datasets(hk_quality_flags, hk_epoch, datasets)
+    add_quality_flags_to_science_datasets(quality_flags, rts_ds, datasets)
 
     # check that hk datasets do NOT have quality flags
     assert "quality_flags" not in datasets[0]
@@ -847,10 +925,10 @@ def test_add_quality_flags_to_science_datasets():
     np.testing.assert_array_equal(expected_sci_qf, datasets[1].quality_flags.values)
 
     # Since the first and last epoch values for the final array are out of range of
-    # the hk data, the quality flag should be 8 for the first and last values.
-    expected_sci_qf2 = np.append(expected_sci_qf, ImapCodiceL1aFlags.MISSING_HK.value)
+    # the RTS data, the quality flag should be 16 for the first and last values.
+    expected_sci_qf2 = np.append(expected_sci_qf, ImapCodiceL1aFlags.NO_RTS_DATA.value)
     expected_sci_qf2 = np.insert(
-        expected_sci_qf2, 0, ImapCodiceL1aFlags.MISSING_HK.value
+        expected_sci_qf2, 0, ImapCodiceL1aFlags.NO_RTS_DATA.value
     )
     np.testing.assert_array_equal(expected_sci_qf2, datasets[2].quality_flags.values)
 
@@ -863,7 +941,9 @@ def test_add_quality_flags_to_science_datasets_flag_logic():
     # true epoch start.
     epoch = (np.array([240, 480, 720]) * 1e9) + 120 * 1e9
     deltas = np.full(epoch.shape, 120 * 1e9)
-    hk_epoch = np.array([230, 240, 241, 480, 721, 1000]) * 1e9
+    rts_ds = xr.Dataset(
+        coords={"epoch": np.array([230, 240, 241, 480, 721, 1000]) * 1e9}
+    )
     quality_flags = np.array([1, 0, 1, 0, 0, 1])
     expected_flags = np.array([1, 0, 0])
     # Create mock list of datasets
@@ -871,24 +951,34 @@ def test_add_quality_flags_to_science_datasets_flag_logic():
         xr.Dataset(
             {"epoch": epoch, "epoch_delta_minus": deltas, "epoch_delta_plus": deltas},
             attrs={"Logical_source": "sci"},
-        )
+        ),
+        xr.Dataset(
+            {"epoch": epoch, "epoch_delta_minus": deltas, "epoch_delta_plus": deltas},
+            attrs={"Logical_source": "l1a_hskp"},
+        ),
     ]
     # Test case #1: Quality flags provided, some epochs map and some do not
-    add_quality_flags_to_science_datasets(quality_flags, hk_epoch, datasets)
+    add_quality_flags_to_science_datasets(quality_flags, rts_ds, datasets)
     np.testing.assert_array_equal(expected_flags, datasets[0].quality_flags.values)
 
-    # Test case #2: No quality flags provided (hk_quality_flags is all bit 3)
-    add_quality_flags_to_science_datasets(None, hk_epoch, datasets)
-    expected_flags_missing_hk = np.full(
-        epoch.shape, ImapCodiceL1aFlags.MISSING_HK.value, np.uint16
+    # Test case #2: No quality flags provided (quality_flags are all bit 3)
+    add_quality_flags_to_science_datasets(None, rts_ds, datasets)
+    expected_flags_missing = np.full(
+        epoch.shape, ImapCodiceL1aFlags.NO_RTS_DATA.value, np.uint16
     )
     np.testing.assert_array_equal(
-        expected_flags_missing_hk, datasets[0].quality_flags.values
+        expected_flags_missing, datasets[0].quality_flags.values
     )
+    # Test case #3: No HK data
+    add_quality_flags_to_science_datasets(quality_flags, rts_ds, datasets[0:1])
+    missing_hk_flags = expected_flags | ImapCodiceL1aFlags.MISSING_HK.value
+    np.testing.assert_array_equal(missing_hk_flags, datasets[0].quality_flags.values)
 
-    # Test case #3: No epoch times fall within the hk range.
-    hk_epoch += 1000 * 1e9  # Shift hk epoch values out of range
-    add_quality_flags_to_science_datasets(quality_flags, hk_epoch, datasets)
+    # Test case #4: No epoch times fall within the rts range.
+    rts_ds["epoch"] = (
+        rts_ds.epoch.values + 1000 * 1e9
+    )  # Shift hk epoch values out of range
+    add_quality_flags_to_science_datasets(quality_flags, rts_ds, datasets)
     np.testing.assert_array_equal(
-        expected_flags_missing_hk, datasets[0].quality_flags.values
+        expected_flags_missing, datasets[0].quality_flags.values
     )

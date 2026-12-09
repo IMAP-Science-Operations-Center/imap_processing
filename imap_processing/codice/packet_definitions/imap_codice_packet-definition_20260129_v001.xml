@@ -3076,6 +3076,1515 @@
 			<xtce:IntegerParameterType name="COD_HI_INST_COUNTS_PRIORITIES.CHKSUM" signed="false">
 				<xtce:IntegerDataEncoding sizeInBits="16" encoding="unsigned" />
 			</xtce:IntegerParameterType>
+			<xtce:IntegerParameterType name="COD_RTS.SHCOARSE" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="32" encoding="unsigned">
+					<xtce:DefaultCalibrator>
+						<xtce:PolynomialCalibrator>
+							<xtce:Term coefficient="1.0" exponent="1" />
+						</xtce:PolynomialCalibrator>
+					</xtce:DefaultCalibrator>
+				</xtce:IntegerDataEncoding>
+			</xtce:IntegerParameterType>
+			<xtce:IntegerParameterType name="COD_RTS.PACKET_VERSION" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="16" encoding="unsigned" />
+			</xtce:IntegerParameterType>
+			<xtce:IntegerParameterType name="COD_RTS.NUM_ACTIVE" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="8" encoding="unsigned" />
+			</xtce:IntegerParameterType>
+			<xtce:IntegerParameterType name="COD_RTS.SPARE" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="8" encoding="unsigned" />
+			</xtce:IntegerParameterType>
+			<xtce:IntegerParameterType name="COD_RTS.RTS_ID_01" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="8" encoding="unsigned" />
+			</xtce:IntegerParameterType>
+			<xtce:EnumeratedParameterType name="COD_RTS.STATE_01" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="3" encoding="unsigned" />
+				<xtce:EnumerationList>
+					<xtce:Enumeration value="0" label="UNUSED" />
+					<xtce:Enumeration value="1" label="PRIMED" />
+					<xtce:Enumeration value="2" label="STARTED" />
+					<xtce:Enumeration value="3" label="RUN" />
+					<xtce:Enumeration value="4" label="SUSPEND" />
+					<xtce:Enumeration value="5" label="STOP" />
+					<xtce:Enumeration value="6" label="EVAL" />
+					<xtce:Enumeration value="7" label="DISABLE" />
+				</xtce:EnumerationList>
+			</xtce:EnumeratedParameterType>
+			<xtce:IntegerParameterType name="COD_RTS.NUM_COMMANDS_01" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="8" encoding="unsigned" />
+			</xtce:IntegerParameterType>
+			<xtce:IntegerParameterType name="COD_RTS.COMMANDS_EXECUTED_01" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="8" encoding="unsigned" />
+			</xtce:IntegerParameterType>
+			<xtce:IntegerParameterType name="COD_RTS.COMMAND_OFFSET_01" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="10" encoding="unsigned" />
+			</xtce:IntegerParameterType>
+			<xtce:EnumeratedParameterType name="COD_RTS.NEXT_OPCODE_01" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="16" encoding="unsigned" />
+				<xtce:EnumerationList>
+					<xtce:Enumeration value="0" label="NONE" />
+					<xtce:Enumeration value="4096" label="COD_NOOP" />
+					<xtce:Enumeration value="4097" label="COD_RESET" />
+					<xtce:Enumeration value="4098" label="COD_SHUTDOWN" />
+					<xtce:Enumeration value="4353" label="COD_MEM_POKE" />
+					<xtce:Enumeration value="4354" label="COD_MEM_PEEK" />
+					<xtce:Enumeration value="4355" label="COD_MEM_UPLOAD" />
+					<xtce:Enumeration value="4356" label="COD_MEM_COPY" />
+					<xtce:Enumeration value="4357" label="COD_MEM_CKSUM" />
+					<xtce:Enumeration value="4358" label="COD_MEM_DUMP" />
+					<xtce:Enumeration value="4359" label="COD_TABLE_DUMP" />
+					<xtce:Enumeration value="4360" label="COD_MEM_UPLOAD_RESET" />
+					<xtce:Enumeration value="4361" label="COD_TABLE_PATCH" />
+					<xtce:Enumeration value="4608" label="COD_FDIR_CONFIG" />
+					<xtce:Enumeration value="4609" label="COD_SAFE" />
+					<xtce:Enumeration value="4864" label="COD_PARAMETER_SET" />
+					<xtce:Enumeration value="4865" label="COD_FLOAT_PARAMETER_SET" />
+					<xtce:Enumeration value="4866" label="COD_MODE_SET" />
+					<xtce:Enumeration value="4867" label="COD_CLR_LATCHED_MULTI" />
+					<xtce:Enumeration value="4868" label="COD_CLR_LATCHED_SINGLE" />
+					<xtce:Enumeration value="4869" label="COD_EVENT_CTRL" />
+					<xtce:Enumeration value="5120" label="COD_RTS_START" />
+					<xtce:Enumeration value="5121" label="COD_RTS_STOP" />
+					<xtce:Enumeration value="5376" label="COD_SCIENCE_CONFIGURE" />
+					<xtce:Enumeration value="5377" label="COD_OBSIID_SET" />
+					<xtce:Enumeration value="5632" label="COD_DIAGNOSTIC" />
+					<xtce:Enumeration value="5633" label="COD_MARKER_SET" />
+					<xtce:Enumeration value="5634" label="COD_EDAC_TEST" />
+					<xtce:Enumeration value="5888" label="COD_TLM_RATE" />
+					<xtce:Enumeration value="6144" label="COD_MRAM_WRITE_PROTECT" />
+					<xtce:Enumeration value="6145" label="COD_HEATER_CONTROL_ENABLE" />
+					<xtce:Enumeration value="6146" label="COD_HEATER_CONTROL_DISABLE" />
+					<xtce:Enumeration value="6400" label="COD_HVPS_MASTER" />
+					<xtce:Enumeration value="6401" label="COD_HVPS_RAW" />
+					<xtce:Enumeration value="6402" label="COD_HVPS_ENABLE" />
+					<xtce:Enumeration value="6403" label="COD_HVPS_DISABLE" />
+					<xtce:Enumeration value="6656" label="COD_HV_DAC_RAMP_RAW" />
+					<xtce:Enumeration value="6657" label="COD_SSDO_RAMP" />
+					<xtce:Enumeration value="6658" label="COD_SSDB_RAMP" />
+					<xtce:Enumeration value="6659" label="COD_APDB_RAMP" />
+					<xtce:Enumeration value="6660" label="COD_APDB2_RAMP" />
+					<xtce:Enumeration value="6661" label="COD_STRMCP_RAMP" />
+					<xtce:Enumeration value="6662" label="COD_STPMCP_RAMP" />
+					<xtce:Enumeration value="6663" label="COD_STPOG_RAMP" />
+					<xtce:Enumeration value="6664" label="COD_ESAA_RAMP" />
+					<xtce:Enumeration value="6665" label="COD_ESAB_RAMP" />
+					<xtce:Enumeration value="6666" label="COD_IOBULK_RAMP" />
+					<xtce:Enumeration value="6912" label="COD_SSDO_RAMP_REL" />
+					<xtce:Enumeration value="6913" label="COD_SSDB_RAMP_REL" />
+					<xtce:Enumeration value="6914" label="COD_APDB_RAMP_REL" />
+					<xtce:Enumeration value="6915" label="COD_APDB2_RAMP_REL" />
+					<xtce:Enumeration value="6916" label="COD_STRMCP_RAMP_REL" />
+					<xtce:Enumeration value="6917" label="COD_STPMCP_RAMP_REL" />
+					<xtce:Enumeration value="6918" label="COD_STPOG_RAMP_REL" />
+					<xtce:Enumeration value="6919" label="COD_ESAA_RAMP_REL" />
+					<xtce:Enumeration value="6920" label="COD_ESAB_RAMP_REL" />
+					<xtce:Enumeration value="6921" label="COD_IOBULK_RAMP_REL" />
+					<xtce:Enumeration value="7168" label="COD_RTS_CONDITIONAL_WAIT" />
+					<xtce:Enumeration value="7424" label="COD_FEE_RAW" />
+					<xtce:Enumeration value="65278" label="COD_TIME_AND_STATUS" />
+				</xtce:EnumerationList>
+			</xtce:EnumeratedParameterType>
+			<xtce:IntegerParameterType name="COD_RTS.TIME_REMAINING_01" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="11" encoding="unsigned" />
+			</xtce:IntegerParameterType>
+			<xtce:IntegerParameterType name="COD_RTS.RTS_ID_02" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="8" encoding="unsigned" />
+			</xtce:IntegerParameterType>
+			<xtce:EnumeratedParameterType name="COD_RTS.STATE_02" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="3" encoding="unsigned" />
+				<xtce:EnumerationList>
+					<xtce:Enumeration value="0" label="UNUSED" />
+					<xtce:Enumeration value="1" label="PRIMED" />
+					<xtce:Enumeration value="2" label="STARTED" />
+					<xtce:Enumeration value="3" label="RUN" />
+					<xtce:Enumeration value="4" label="SUSPEND" />
+					<xtce:Enumeration value="5" label="STOP" />
+					<xtce:Enumeration value="6" label="EVAL" />
+					<xtce:Enumeration value="7" label="DISABLE" />
+				</xtce:EnumerationList>
+			</xtce:EnumeratedParameterType>
+			<xtce:IntegerParameterType name="COD_RTS.NUM_COMMANDS_02" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="8" encoding="unsigned" />
+			</xtce:IntegerParameterType>
+			<xtce:IntegerParameterType name="COD_RTS.COMMANDS_EXECUTED_02" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="8" encoding="unsigned" />
+			</xtce:IntegerParameterType>
+			<xtce:IntegerParameterType name="COD_RTS.COMMAND_OFFSET_02" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="10" encoding="unsigned" />
+			</xtce:IntegerParameterType>
+			<xtce:EnumeratedParameterType name="COD_RTS.NEXT_OPCODE_02" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="16" encoding="unsigned" />
+				<xtce:EnumerationList>
+					<xtce:Enumeration value="0" label="NONE" />
+					<xtce:Enumeration value="4096" label="COD_NOOP" />
+					<xtce:Enumeration value="4097" label="COD_RESET" />
+					<xtce:Enumeration value="4098" label="COD_SHUTDOWN" />
+					<xtce:Enumeration value="4353" label="COD_MEM_POKE" />
+					<xtce:Enumeration value="4354" label="COD_MEM_PEEK" />
+					<xtce:Enumeration value="4355" label="COD_MEM_UPLOAD" />
+					<xtce:Enumeration value="4356" label="COD_MEM_COPY" />
+					<xtce:Enumeration value="4357" label="COD_MEM_CKSUM" />
+					<xtce:Enumeration value="4358" label="COD_MEM_DUMP" />
+					<xtce:Enumeration value="4359" label="COD_TABLE_DUMP" />
+					<xtce:Enumeration value="4360" label="COD_MEM_UPLOAD_RESET" />
+					<xtce:Enumeration value="4361" label="COD_TABLE_PATCH" />
+					<xtce:Enumeration value="4608" label="COD_FDIR_CONFIG" />
+					<xtce:Enumeration value="4609" label="COD_SAFE" />
+					<xtce:Enumeration value="4864" label="COD_PARAMETER_SET" />
+					<xtce:Enumeration value="4865" label="COD_FLOAT_PARAMETER_SET" />
+					<xtce:Enumeration value="4866" label="COD_MODE_SET" />
+					<xtce:Enumeration value="4867" label="COD_CLR_LATCHED_MULTI" />
+					<xtce:Enumeration value="4868" label="COD_CLR_LATCHED_SINGLE" />
+					<xtce:Enumeration value="4869" label="COD_EVENT_CTRL" />
+					<xtce:Enumeration value="5120" label="COD_RTS_START" />
+					<xtce:Enumeration value="5121" label="COD_RTS_STOP" />
+					<xtce:Enumeration value="5376" label="COD_SCIENCE_CONFIGURE" />
+					<xtce:Enumeration value="5377" label="COD_OBSIID_SET" />
+					<xtce:Enumeration value="5632" label="COD_DIAGNOSTIC" />
+					<xtce:Enumeration value="5633" label="COD_MARKER_SET" />
+					<xtce:Enumeration value="5634" label="COD_EDAC_TEST" />
+					<xtce:Enumeration value="5888" label="COD_TLM_RATE" />
+					<xtce:Enumeration value="6144" label="COD_MRAM_WRITE_PROTECT" />
+					<xtce:Enumeration value="6145" label="COD_HEATER_CONTROL_ENABLE" />
+					<xtce:Enumeration value="6146" label="COD_HEATER_CONTROL_DISABLE" />
+					<xtce:Enumeration value="6400" label="COD_HVPS_MASTER" />
+					<xtce:Enumeration value="6401" label="COD_HVPS_RAW" />
+					<xtce:Enumeration value="6402" label="COD_HVPS_ENABLE" />
+					<xtce:Enumeration value="6403" label="COD_HVPS_DISABLE" />
+					<xtce:Enumeration value="6656" label="COD_HV_DAC_RAMP_RAW" />
+					<xtce:Enumeration value="6657" label="COD_SSDO_RAMP" />
+					<xtce:Enumeration value="6658" label="COD_SSDB_RAMP" />
+					<xtce:Enumeration value="6659" label="COD_APDB_RAMP" />
+					<xtce:Enumeration value="6660" label="COD_APDB2_RAMP" />
+					<xtce:Enumeration value="6661" label="COD_STRMCP_RAMP" />
+					<xtce:Enumeration value="6662" label="COD_STPMCP_RAMP" />
+					<xtce:Enumeration value="6663" label="COD_STPOG_RAMP" />
+					<xtce:Enumeration value="6664" label="COD_ESAA_RAMP" />
+					<xtce:Enumeration value="6665" label="COD_ESAB_RAMP" />
+					<xtce:Enumeration value="6666" label="COD_IOBULK_RAMP" />
+					<xtce:Enumeration value="6912" label="COD_SSDO_RAMP_REL" />
+					<xtce:Enumeration value="6913" label="COD_SSDB_RAMP_REL" />
+					<xtce:Enumeration value="6914" label="COD_APDB_RAMP_REL" />
+					<xtce:Enumeration value="6915" label="COD_APDB2_RAMP_REL" />
+					<xtce:Enumeration value="6916" label="COD_STRMCP_RAMP_REL" />
+					<xtce:Enumeration value="6917" label="COD_STPMCP_RAMP_REL" />
+					<xtce:Enumeration value="6918" label="COD_STPOG_RAMP_REL" />
+					<xtce:Enumeration value="6919" label="COD_ESAA_RAMP_REL" />
+					<xtce:Enumeration value="6920" label="COD_ESAB_RAMP_REL" />
+					<xtce:Enumeration value="6921" label="COD_IOBULK_RAMP_REL" />
+					<xtce:Enumeration value="7168" label="COD_RTS_CONDITIONAL_WAIT" />
+					<xtce:Enumeration value="7424" label="COD_FEE_RAW" />
+					<xtce:Enumeration value="65278" label="COD_TIME_AND_STATUS" />
+				</xtce:EnumerationList>
+			</xtce:EnumeratedParameterType>
+			<xtce:IntegerParameterType name="COD_RTS.TIME_REMAINING_02" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="11" encoding="unsigned" />
+			</xtce:IntegerParameterType>
+			<xtce:IntegerParameterType name="COD_RTS.RTS_ID_03" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="8" encoding="unsigned" />
+			</xtce:IntegerParameterType>
+			<xtce:EnumeratedParameterType name="COD_RTS.STATE_03" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="3" encoding="unsigned" />
+				<xtce:EnumerationList>
+					<xtce:Enumeration value="0" label="UNUSED" />
+					<xtce:Enumeration value="1" label="PRIMED" />
+					<xtce:Enumeration value="2" label="STARTED" />
+					<xtce:Enumeration value="3" label="RUN" />
+					<xtce:Enumeration value="4" label="SUSPEND" />
+					<xtce:Enumeration value="5" label="STOP" />
+					<xtce:Enumeration value="6" label="EVAL" />
+					<xtce:Enumeration value="7" label="DISABLE" />
+				</xtce:EnumerationList>
+			</xtce:EnumeratedParameterType>
+			<xtce:IntegerParameterType name="COD_RTS.NUM_COMMANDS_03" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="8" encoding="unsigned" />
+			</xtce:IntegerParameterType>
+			<xtce:IntegerParameterType name="COD_RTS.COMMANDS_EXECUTED_03" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="8" encoding="unsigned" />
+			</xtce:IntegerParameterType>
+			<xtce:IntegerParameterType name="COD_RTS.COMMAND_OFFSET_03" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="10" encoding="unsigned" />
+			</xtce:IntegerParameterType>
+			<xtce:EnumeratedParameterType name="COD_RTS.NEXT_OPCODE_03" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="16" encoding="unsigned" />
+				<xtce:EnumerationList>
+					<xtce:Enumeration value="0" label="NONE" />
+					<xtce:Enumeration value="4096" label="COD_NOOP" />
+					<xtce:Enumeration value="4097" label="COD_RESET" />
+					<xtce:Enumeration value="4098" label="COD_SHUTDOWN" />
+					<xtce:Enumeration value="4353" label="COD_MEM_POKE" />
+					<xtce:Enumeration value="4354" label="COD_MEM_PEEK" />
+					<xtce:Enumeration value="4355" label="COD_MEM_UPLOAD" />
+					<xtce:Enumeration value="4356" label="COD_MEM_COPY" />
+					<xtce:Enumeration value="4357" label="COD_MEM_CKSUM" />
+					<xtce:Enumeration value="4358" label="COD_MEM_DUMP" />
+					<xtce:Enumeration value="4359" label="COD_TABLE_DUMP" />
+					<xtce:Enumeration value="4360" label="COD_MEM_UPLOAD_RESET" />
+					<xtce:Enumeration value="4361" label="COD_TABLE_PATCH" />
+					<xtce:Enumeration value="4608" label="COD_FDIR_CONFIG" />
+					<xtce:Enumeration value="4609" label="COD_SAFE" />
+					<xtce:Enumeration value="4864" label="COD_PARAMETER_SET" />
+					<xtce:Enumeration value="4865" label="COD_FLOAT_PARAMETER_SET" />
+					<xtce:Enumeration value="4866" label="COD_MODE_SET" />
+					<xtce:Enumeration value="4867" label="COD_CLR_LATCHED_MULTI" />
+					<xtce:Enumeration value="4868" label="COD_CLR_LATCHED_SINGLE" />
+					<xtce:Enumeration value="4869" label="COD_EVENT_CTRL" />
+					<xtce:Enumeration value="5120" label="COD_RTS_START" />
+					<xtce:Enumeration value="5121" label="COD_RTS_STOP" />
+					<xtce:Enumeration value="5376" label="COD_SCIENCE_CONFIGURE" />
+					<xtce:Enumeration value="5377" label="COD_OBSIID_SET" />
+					<xtce:Enumeration value="5632" label="COD_DIAGNOSTIC" />
+					<xtce:Enumeration value="5633" label="COD_MARKER_SET" />
+					<xtce:Enumeration value="5634" label="COD_EDAC_TEST" />
+					<xtce:Enumeration value="5888" label="COD_TLM_RATE" />
+					<xtce:Enumeration value="6144" label="COD_MRAM_WRITE_PROTECT" />
+					<xtce:Enumeration value="6145" label="COD_HEATER_CONTROL_ENABLE" />
+					<xtce:Enumeration value="6146" label="COD_HEATER_CONTROL_DISABLE" />
+					<xtce:Enumeration value="6400" label="COD_HVPS_MASTER" />
+					<xtce:Enumeration value="6401" label="COD_HVPS_RAW" />
+					<xtce:Enumeration value="6402" label="COD_HVPS_ENABLE" />
+					<xtce:Enumeration value="6403" label="COD_HVPS_DISABLE" />
+					<xtce:Enumeration value="6656" label="COD_HV_DAC_RAMP_RAW" />
+					<xtce:Enumeration value="6657" label="COD_SSDO_RAMP" />
+					<xtce:Enumeration value="6658" label="COD_SSDB_RAMP" />
+					<xtce:Enumeration value="6659" label="COD_APDB_RAMP" />
+					<xtce:Enumeration value="6660" label="COD_APDB2_RAMP" />
+					<xtce:Enumeration value="6661" label="COD_STRMCP_RAMP" />
+					<xtce:Enumeration value="6662" label="COD_STPMCP_RAMP" />
+					<xtce:Enumeration value="6663" label="COD_STPOG_RAMP" />
+					<xtce:Enumeration value="6664" label="COD_ESAA_RAMP" />
+					<xtce:Enumeration value="6665" label="COD_ESAB_RAMP" />
+					<xtce:Enumeration value="6666" label="COD_IOBULK_RAMP" />
+					<xtce:Enumeration value="6912" label="COD_SSDO_RAMP_REL" />
+					<xtce:Enumeration value="6913" label="COD_SSDB_RAMP_REL" />
+					<xtce:Enumeration value="6914" label="COD_APDB_RAMP_REL" />
+					<xtce:Enumeration value="6915" label="COD_APDB2_RAMP_REL" />
+					<xtce:Enumeration value="6916" label="COD_STRMCP_RAMP_REL" />
+					<xtce:Enumeration value="6917" label="COD_STPMCP_RAMP_REL" />
+					<xtce:Enumeration value="6918" label="COD_STPOG_RAMP_REL" />
+					<xtce:Enumeration value="6919" label="COD_ESAA_RAMP_REL" />
+					<xtce:Enumeration value="6920" label="COD_ESAB_RAMP_REL" />
+					<xtce:Enumeration value="6921" label="COD_IOBULK_RAMP_REL" />
+					<xtce:Enumeration value="7168" label="COD_RTS_CONDITIONAL_WAIT" />
+					<xtce:Enumeration value="7424" label="COD_FEE_RAW" />
+					<xtce:Enumeration value="65278" label="COD_TIME_AND_STATUS" />
+				</xtce:EnumerationList>
+			</xtce:EnumeratedParameterType>
+			<xtce:IntegerParameterType name="COD_RTS.TIME_REMAINING_03" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="11" encoding="unsigned" />
+			</xtce:IntegerParameterType>
+			<xtce:IntegerParameterType name="COD_RTS.RTS_ID_04" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="8" encoding="unsigned" />
+			</xtce:IntegerParameterType>
+			<xtce:EnumeratedParameterType name="COD_RTS.STATE_04" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="3" encoding="unsigned" />
+				<xtce:EnumerationList>
+					<xtce:Enumeration value="0" label="UNUSED" />
+					<xtce:Enumeration value="1" label="PRIMED" />
+					<xtce:Enumeration value="2" label="STARTED" />
+					<xtce:Enumeration value="3" label="RUN" />
+					<xtce:Enumeration value="4" label="SUSPEND" />
+					<xtce:Enumeration value="5" label="STOP" />
+					<xtce:Enumeration value="6" label="EVAL" />
+					<xtce:Enumeration value="7" label="DISABLE" />
+				</xtce:EnumerationList>
+			</xtce:EnumeratedParameterType>
+			<xtce:IntegerParameterType name="COD_RTS.NUM_COMMANDS_04" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="8" encoding="unsigned" />
+			</xtce:IntegerParameterType>
+			<xtce:IntegerParameterType name="COD_RTS.COMMANDS_EXECUTED_04" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="8" encoding="unsigned" />
+			</xtce:IntegerParameterType>
+			<xtce:IntegerParameterType name="COD_RTS.COMMAND_OFFSET_04" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="10" encoding="unsigned" />
+			</xtce:IntegerParameterType>
+			<xtce:EnumeratedParameterType name="COD_RTS.NEXT_OPCODE_04" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="16" encoding="unsigned" />
+				<xtce:EnumerationList>
+					<xtce:Enumeration value="0" label="NONE" />
+					<xtce:Enumeration value="4096" label="COD_NOOP" />
+					<xtce:Enumeration value="4097" label="COD_RESET" />
+					<xtce:Enumeration value="4098" label="COD_SHUTDOWN" />
+					<xtce:Enumeration value="4353" label="COD_MEM_POKE" />
+					<xtce:Enumeration value="4354" label="COD_MEM_PEEK" />
+					<xtce:Enumeration value="4355" label="COD_MEM_UPLOAD" />
+					<xtce:Enumeration value="4356" label="COD_MEM_COPY" />
+					<xtce:Enumeration value="4357" label="COD_MEM_CKSUM" />
+					<xtce:Enumeration value="4358" label="COD_MEM_DUMP" />
+					<xtce:Enumeration value="4359" label="COD_TABLE_DUMP" />
+					<xtce:Enumeration value="4360" label="COD_MEM_UPLOAD_RESET" />
+					<xtce:Enumeration value="4361" label="COD_TABLE_PATCH" />
+					<xtce:Enumeration value="4608" label="COD_FDIR_CONFIG" />
+					<xtce:Enumeration value="4609" label="COD_SAFE" />
+					<xtce:Enumeration value="4864" label="COD_PARAMETER_SET" />
+					<xtce:Enumeration value="4865" label="COD_FLOAT_PARAMETER_SET" />
+					<xtce:Enumeration value="4866" label="COD_MODE_SET" />
+					<xtce:Enumeration value="4867" label="COD_CLR_LATCHED_MULTI" />
+					<xtce:Enumeration value="4868" label="COD_CLR_LATCHED_SINGLE" />
+					<xtce:Enumeration value="4869" label="COD_EVENT_CTRL" />
+					<xtce:Enumeration value="5120" label="COD_RTS_START" />
+					<xtce:Enumeration value="5121" label="COD_RTS_STOP" />
+					<xtce:Enumeration value="5376" label="COD_SCIENCE_CONFIGURE" />
+					<xtce:Enumeration value="5377" label="COD_OBSIID_SET" />
+					<xtce:Enumeration value="5632" label="COD_DIAGNOSTIC" />
+					<xtce:Enumeration value="5633" label="COD_MARKER_SET" />
+					<xtce:Enumeration value="5634" label="COD_EDAC_TEST" />
+					<xtce:Enumeration value="5888" label="COD_TLM_RATE" />
+					<xtce:Enumeration value="6144" label="COD_MRAM_WRITE_PROTECT" />
+					<xtce:Enumeration value="6145" label="COD_HEATER_CONTROL_ENABLE" />
+					<xtce:Enumeration value="6146" label="COD_HEATER_CONTROL_DISABLE" />
+					<xtce:Enumeration value="6400" label="COD_HVPS_MASTER" />
+					<xtce:Enumeration value="6401" label="COD_HVPS_RAW" />
+					<xtce:Enumeration value="6402" label="COD_HVPS_ENABLE" />
+					<xtce:Enumeration value="6403" label="COD_HVPS_DISABLE" />
+					<xtce:Enumeration value="6656" label="COD_HV_DAC_RAMP_RAW" />
+					<xtce:Enumeration value="6657" label="COD_SSDO_RAMP" />
+					<xtce:Enumeration value="6658" label="COD_SSDB_RAMP" />
+					<xtce:Enumeration value="6659" label="COD_APDB_RAMP" />
+					<xtce:Enumeration value="6660" label="COD_APDB2_RAMP" />
+					<xtce:Enumeration value="6661" label="COD_STRMCP_RAMP" />
+					<xtce:Enumeration value="6662" label="COD_STPMCP_RAMP" />
+					<xtce:Enumeration value="6663" label="COD_STPOG_RAMP" />
+					<xtce:Enumeration value="6664" label="COD_ESAA_RAMP" />
+					<xtce:Enumeration value="6665" label="COD_ESAB_RAMP" />
+					<xtce:Enumeration value="6666" label="COD_IOBULK_RAMP" />
+					<xtce:Enumeration value="6912" label="COD_SSDO_RAMP_REL" />
+					<xtce:Enumeration value="6913" label="COD_SSDB_RAMP_REL" />
+					<xtce:Enumeration value="6914" label="COD_APDB_RAMP_REL" />
+					<xtce:Enumeration value="6915" label="COD_APDB2_RAMP_REL" />
+					<xtce:Enumeration value="6916" label="COD_STRMCP_RAMP_REL" />
+					<xtce:Enumeration value="6917" label="COD_STPMCP_RAMP_REL" />
+					<xtce:Enumeration value="6918" label="COD_STPOG_RAMP_REL" />
+					<xtce:Enumeration value="6919" label="COD_ESAA_RAMP_REL" />
+					<xtce:Enumeration value="6920" label="COD_ESAB_RAMP_REL" />
+					<xtce:Enumeration value="6921" label="COD_IOBULK_RAMP_REL" />
+					<xtce:Enumeration value="7168" label="COD_RTS_CONDITIONAL_WAIT" />
+					<xtce:Enumeration value="7424" label="COD_FEE_RAW" />
+					<xtce:Enumeration value="65278" label="COD_TIME_AND_STATUS" />
+				</xtce:EnumerationList>
+			</xtce:EnumeratedParameterType>
+			<xtce:IntegerParameterType name="COD_RTS.TIME_REMAINING_04" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="11" encoding="unsigned" />
+			</xtce:IntegerParameterType>
+			<xtce:IntegerParameterType name="COD_RTS.RTS_ID_05" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="8" encoding="unsigned" />
+			</xtce:IntegerParameterType>
+			<xtce:EnumeratedParameterType name="COD_RTS.STATE_05" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="3" encoding="unsigned" />
+				<xtce:EnumerationList>
+					<xtce:Enumeration value="0" label="UNUSED" />
+					<xtce:Enumeration value="1" label="PRIMED" />
+					<xtce:Enumeration value="2" label="STARTED" />
+					<xtce:Enumeration value="3" label="RUN" />
+					<xtce:Enumeration value="4" label="SUSPEND" />
+					<xtce:Enumeration value="5" label="STOP" />
+					<xtce:Enumeration value="6" label="EVAL" />
+					<xtce:Enumeration value="7" label="DISABLE" />
+				</xtce:EnumerationList>
+			</xtce:EnumeratedParameterType>
+			<xtce:IntegerParameterType name="COD_RTS.NUM_COMMANDS_05" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="8" encoding="unsigned" />
+			</xtce:IntegerParameterType>
+			<xtce:IntegerParameterType name="COD_RTS.COMMANDS_EXECUTED_05" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="8" encoding="unsigned" />
+			</xtce:IntegerParameterType>
+			<xtce:IntegerParameterType name="COD_RTS.COMMAND_OFFSET_05" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="10" encoding="unsigned" />
+			</xtce:IntegerParameterType>
+			<xtce:EnumeratedParameterType name="COD_RTS.NEXT_OPCODE_05" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="16" encoding="unsigned" />
+				<xtce:EnumerationList>
+					<xtce:Enumeration value="0" label="NONE" />
+					<xtce:Enumeration value="4096" label="COD_NOOP" />
+					<xtce:Enumeration value="4097" label="COD_RESET" />
+					<xtce:Enumeration value="4098" label="COD_SHUTDOWN" />
+					<xtce:Enumeration value="4353" label="COD_MEM_POKE" />
+					<xtce:Enumeration value="4354" label="COD_MEM_PEEK" />
+					<xtce:Enumeration value="4355" label="COD_MEM_UPLOAD" />
+					<xtce:Enumeration value="4356" label="COD_MEM_COPY" />
+					<xtce:Enumeration value="4357" label="COD_MEM_CKSUM" />
+					<xtce:Enumeration value="4358" label="COD_MEM_DUMP" />
+					<xtce:Enumeration value="4359" label="COD_TABLE_DUMP" />
+					<xtce:Enumeration value="4360" label="COD_MEM_UPLOAD_RESET" />
+					<xtce:Enumeration value="4361" label="COD_TABLE_PATCH" />
+					<xtce:Enumeration value="4608" label="COD_FDIR_CONFIG" />
+					<xtce:Enumeration value="4609" label="COD_SAFE" />
+					<xtce:Enumeration value="4864" label="COD_PARAMETER_SET" />
+					<xtce:Enumeration value="4865" label="COD_FLOAT_PARAMETER_SET" />
+					<xtce:Enumeration value="4866" label="COD_MODE_SET" />
+					<xtce:Enumeration value="4867" label="COD_CLR_LATCHED_MULTI" />
+					<xtce:Enumeration value="4868" label="COD_CLR_LATCHED_SINGLE" />
+					<xtce:Enumeration value="4869" label="COD_EVENT_CTRL" />
+					<xtce:Enumeration value="5120" label="COD_RTS_START" />
+					<xtce:Enumeration value="5121" label="COD_RTS_STOP" />
+					<xtce:Enumeration value="5376" label="COD_SCIENCE_CONFIGURE" />
+					<xtce:Enumeration value="5377" label="COD_OBSIID_SET" />
+					<xtce:Enumeration value="5632" label="COD_DIAGNOSTIC" />
+					<xtce:Enumeration value="5633" label="COD_MARKER_SET" />
+					<xtce:Enumeration value="5634" label="COD_EDAC_TEST" />
+					<xtce:Enumeration value="5888" label="COD_TLM_RATE" />
+					<xtce:Enumeration value="6144" label="COD_MRAM_WRITE_PROTECT" />
+					<xtce:Enumeration value="6145" label="COD_HEATER_CONTROL_ENABLE" />
+					<xtce:Enumeration value="6146" label="COD_HEATER_CONTROL_DISABLE" />
+					<xtce:Enumeration value="6400" label="COD_HVPS_MASTER" />
+					<xtce:Enumeration value="6401" label="COD_HVPS_RAW" />
+					<xtce:Enumeration value="6402" label="COD_HVPS_ENABLE" />
+					<xtce:Enumeration value="6403" label="COD_HVPS_DISABLE" />
+					<xtce:Enumeration value="6656" label="COD_HV_DAC_RAMP_RAW" />
+					<xtce:Enumeration value="6657" label="COD_SSDO_RAMP" />
+					<xtce:Enumeration value="6658" label="COD_SSDB_RAMP" />
+					<xtce:Enumeration value="6659" label="COD_APDB_RAMP" />
+					<xtce:Enumeration value="6660" label="COD_APDB2_RAMP" />
+					<xtce:Enumeration value="6661" label="COD_STRMCP_RAMP" />
+					<xtce:Enumeration value="6662" label="COD_STPMCP_RAMP" />
+					<xtce:Enumeration value="6663" label="COD_STPOG_RAMP" />
+					<xtce:Enumeration value="6664" label="COD_ESAA_RAMP" />
+					<xtce:Enumeration value="6665" label="COD_ESAB_RAMP" />
+					<xtce:Enumeration value="6666" label="COD_IOBULK_RAMP" />
+					<xtce:Enumeration value="6912" label="COD_SSDO_RAMP_REL" />
+					<xtce:Enumeration value="6913" label="COD_SSDB_RAMP_REL" />
+					<xtce:Enumeration value="6914" label="COD_APDB_RAMP_REL" />
+					<xtce:Enumeration value="6915" label="COD_APDB2_RAMP_REL" />
+					<xtce:Enumeration value="6916" label="COD_STRMCP_RAMP_REL" />
+					<xtce:Enumeration value="6917" label="COD_STPMCP_RAMP_REL" />
+					<xtce:Enumeration value="6918" label="COD_STPOG_RAMP_REL" />
+					<xtce:Enumeration value="6919" label="COD_ESAA_RAMP_REL" />
+					<xtce:Enumeration value="6920" label="COD_ESAB_RAMP_REL" />
+					<xtce:Enumeration value="6921" label="COD_IOBULK_RAMP_REL" />
+					<xtce:Enumeration value="7168" label="COD_RTS_CONDITIONAL_WAIT" />
+					<xtce:Enumeration value="7424" label="COD_FEE_RAW" />
+					<xtce:Enumeration value="65278" label="COD_TIME_AND_STATUS" />
+				</xtce:EnumerationList>
+			</xtce:EnumeratedParameterType>
+			<xtce:IntegerParameterType name="COD_RTS.TIME_REMAINING_05" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="11" encoding="unsigned" />
+			</xtce:IntegerParameterType>
+			<xtce:IntegerParameterType name="COD_RTS.RTS_ID_06" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="8" encoding="unsigned" />
+			</xtce:IntegerParameterType>
+			<xtce:EnumeratedParameterType name="COD_RTS.STATE_06" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="3" encoding="unsigned" />
+				<xtce:EnumerationList>
+					<xtce:Enumeration value="0" label="UNUSED" />
+					<xtce:Enumeration value="1" label="PRIMED" />
+					<xtce:Enumeration value="2" label="STARTED" />
+					<xtce:Enumeration value="3" label="RUN" />
+					<xtce:Enumeration value="4" label="SUSPEND" />
+					<xtce:Enumeration value="5" label="STOP" />
+					<xtce:Enumeration value="6" label="EVAL" />
+					<xtce:Enumeration value="7" label="DISABLE" />
+				</xtce:EnumerationList>
+			</xtce:EnumeratedParameterType>
+			<xtce:IntegerParameterType name="COD_RTS.NUM_COMMANDS_06" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="8" encoding="unsigned" />
+			</xtce:IntegerParameterType>
+			<xtce:IntegerParameterType name="COD_RTS.COMMANDS_EXECUTED_06" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="8" encoding="unsigned" />
+			</xtce:IntegerParameterType>
+			<xtce:IntegerParameterType name="COD_RTS.COMMAND_OFFSET_06" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="10" encoding="unsigned" />
+			</xtce:IntegerParameterType>
+			<xtce:EnumeratedParameterType name="COD_RTS.NEXT_OPCODE_06" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="16" encoding="unsigned" />
+				<xtce:EnumerationList>
+					<xtce:Enumeration value="0" label="NONE" />
+					<xtce:Enumeration value="4096" label="COD_NOOP" />
+					<xtce:Enumeration value="4097" label="COD_RESET" />
+					<xtce:Enumeration value="4098" label="COD_SHUTDOWN" />
+					<xtce:Enumeration value="4353" label="COD_MEM_POKE" />
+					<xtce:Enumeration value="4354" label="COD_MEM_PEEK" />
+					<xtce:Enumeration value="4355" label="COD_MEM_UPLOAD" />
+					<xtce:Enumeration value="4356" label="COD_MEM_COPY" />
+					<xtce:Enumeration value="4357" label="COD_MEM_CKSUM" />
+					<xtce:Enumeration value="4358" label="COD_MEM_DUMP" />
+					<xtce:Enumeration value="4359" label="COD_TABLE_DUMP" />
+					<xtce:Enumeration value="4360" label="COD_MEM_UPLOAD_RESET" />
+					<xtce:Enumeration value="4361" label="COD_TABLE_PATCH" />
+					<xtce:Enumeration value="4608" label="COD_FDIR_CONFIG" />
+					<xtce:Enumeration value="4609" label="COD_SAFE" />
+					<xtce:Enumeration value="4864" label="COD_PARAMETER_SET" />
+					<xtce:Enumeration value="4865" label="COD_FLOAT_PARAMETER_SET" />
+					<xtce:Enumeration value="4866" label="COD_MODE_SET" />
+					<xtce:Enumeration value="4867" label="COD_CLR_LATCHED_MULTI" />
+					<xtce:Enumeration value="4868" label="COD_CLR_LATCHED_SINGLE" />
+					<xtce:Enumeration value="4869" label="COD_EVENT_CTRL" />
+					<xtce:Enumeration value="5120" label="COD_RTS_START" />
+					<xtce:Enumeration value="5121" label="COD_RTS_STOP" />
+					<xtce:Enumeration value="5376" label="COD_SCIENCE_CONFIGURE" />
+					<xtce:Enumeration value="5377" label="COD_OBSIID_SET" />
+					<xtce:Enumeration value="5632" label="COD_DIAGNOSTIC" />
+					<xtce:Enumeration value="5633" label="COD_MARKER_SET" />
+					<xtce:Enumeration value="5634" label="COD_EDAC_TEST" />
+					<xtce:Enumeration value="5888" label="COD_TLM_RATE" />
+					<xtce:Enumeration value="6144" label="COD_MRAM_WRITE_PROTECT" />
+					<xtce:Enumeration value="6145" label="COD_HEATER_CONTROL_ENABLE" />
+					<xtce:Enumeration value="6146" label="COD_HEATER_CONTROL_DISABLE" />
+					<xtce:Enumeration value="6400" label="COD_HVPS_MASTER" />
+					<xtce:Enumeration value="6401" label="COD_HVPS_RAW" />
+					<xtce:Enumeration value="6402" label="COD_HVPS_ENABLE" />
+					<xtce:Enumeration value="6403" label="COD_HVPS_DISABLE" />
+					<xtce:Enumeration value="6656" label="COD_HV_DAC_RAMP_RAW" />
+					<xtce:Enumeration value="6657" label="COD_SSDO_RAMP" />
+					<xtce:Enumeration value="6658" label="COD_SSDB_RAMP" />
+					<xtce:Enumeration value="6659" label="COD_APDB_RAMP" />
+					<xtce:Enumeration value="6660" label="COD_APDB2_RAMP" />
+					<xtce:Enumeration value="6661" label="COD_STRMCP_RAMP" />
+					<xtce:Enumeration value="6662" label="COD_STPMCP_RAMP" />
+					<xtce:Enumeration value="6663" label="COD_STPOG_RAMP" />
+					<xtce:Enumeration value="6664" label="COD_ESAA_RAMP" />
+					<xtce:Enumeration value="6665" label="COD_ESAB_RAMP" />
+					<xtce:Enumeration value="6666" label="COD_IOBULK_RAMP" />
+					<xtce:Enumeration value="6912" label="COD_SSDO_RAMP_REL" />
+					<xtce:Enumeration value="6913" label="COD_SSDB_RAMP_REL" />
+					<xtce:Enumeration value="6914" label="COD_APDB_RAMP_REL" />
+					<xtce:Enumeration value="6915" label="COD_APDB2_RAMP_REL" />
+					<xtce:Enumeration value="6916" label="COD_STRMCP_RAMP_REL" />
+					<xtce:Enumeration value="6917" label="COD_STPMCP_RAMP_REL" />
+					<xtce:Enumeration value="6918" label="COD_STPOG_RAMP_REL" />
+					<xtce:Enumeration value="6919" label="COD_ESAA_RAMP_REL" />
+					<xtce:Enumeration value="6920" label="COD_ESAB_RAMP_REL" />
+					<xtce:Enumeration value="6921" label="COD_IOBULK_RAMP_REL" />
+					<xtce:Enumeration value="7168" label="COD_RTS_CONDITIONAL_WAIT" />
+					<xtce:Enumeration value="7424" label="COD_FEE_RAW" />
+					<xtce:Enumeration value="65278" label="COD_TIME_AND_STATUS" />
+				</xtce:EnumerationList>
+			</xtce:EnumeratedParameterType>
+			<xtce:IntegerParameterType name="COD_RTS.TIME_REMAINING_06" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="11" encoding="unsigned" />
+			</xtce:IntegerParameterType>
+			<xtce:IntegerParameterType name="COD_RTS.RTS_ID_07" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="8" encoding="unsigned" />
+			</xtce:IntegerParameterType>
+			<xtce:EnumeratedParameterType name="COD_RTS.STATE_07" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="3" encoding="unsigned" />
+				<xtce:EnumerationList>
+					<xtce:Enumeration value="0" label="UNUSED" />
+					<xtce:Enumeration value="1" label="PRIMED" />
+					<xtce:Enumeration value="2" label="STARTED" />
+					<xtce:Enumeration value="3" label="RUN" />
+					<xtce:Enumeration value="4" label="SUSPEND" />
+					<xtce:Enumeration value="5" label="STOP" />
+					<xtce:Enumeration value="6" label="EVAL" />
+					<xtce:Enumeration value="7" label="DISABLE" />
+				</xtce:EnumerationList>
+			</xtce:EnumeratedParameterType>
+			<xtce:IntegerParameterType name="COD_RTS.NUM_COMMANDS_07" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="8" encoding="unsigned" />
+			</xtce:IntegerParameterType>
+			<xtce:IntegerParameterType name="COD_RTS.COMMANDS_EXECUTED_07" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="8" encoding="unsigned" />
+			</xtce:IntegerParameterType>
+			<xtce:IntegerParameterType name="COD_RTS.COMMAND_OFFSET_07" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="10" encoding="unsigned" />
+			</xtce:IntegerParameterType>
+			<xtce:EnumeratedParameterType name="COD_RTS.NEXT_OPCODE_07" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="16" encoding="unsigned" />
+				<xtce:EnumerationList>
+					<xtce:Enumeration value="0" label="NONE" />
+					<xtce:Enumeration value="4096" label="COD_NOOP" />
+					<xtce:Enumeration value="4097" label="COD_RESET" />
+					<xtce:Enumeration value="4098" label="COD_SHUTDOWN" />
+					<xtce:Enumeration value="4353" label="COD_MEM_POKE" />
+					<xtce:Enumeration value="4354" label="COD_MEM_PEEK" />
+					<xtce:Enumeration value="4355" label="COD_MEM_UPLOAD" />
+					<xtce:Enumeration value="4356" label="COD_MEM_COPY" />
+					<xtce:Enumeration value="4357" label="COD_MEM_CKSUM" />
+					<xtce:Enumeration value="4358" label="COD_MEM_DUMP" />
+					<xtce:Enumeration value="4359" label="COD_TABLE_DUMP" />
+					<xtce:Enumeration value="4360" label="COD_MEM_UPLOAD_RESET" />
+					<xtce:Enumeration value="4361" label="COD_TABLE_PATCH" />
+					<xtce:Enumeration value="4608" label="COD_FDIR_CONFIG" />
+					<xtce:Enumeration value="4609" label="COD_SAFE" />
+					<xtce:Enumeration value="4864" label="COD_PARAMETER_SET" />
+					<xtce:Enumeration value="4865" label="COD_FLOAT_PARAMETER_SET" />
+					<xtce:Enumeration value="4866" label="COD_MODE_SET" />
+					<xtce:Enumeration value="4867" label="COD_CLR_LATCHED_MULTI" />
+					<xtce:Enumeration value="4868" label="COD_CLR_LATCHED_SINGLE" />
+					<xtce:Enumeration value="4869" label="COD_EVENT_CTRL" />
+					<xtce:Enumeration value="5120" label="COD_RTS_START" />
+					<xtce:Enumeration value="5121" label="COD_RTS_STOP" />
+					<xtce:Enumeration value="5376" label="COD_SCIENCE_CONFIGURE" />
+					<xtce:Enumeration value="5377" label="COD_OBSIID_SET" />
+					<xtce:Enumeration value="5632" label="COD_DIAGNOSTIC" />
+					<xtce:Enumeration value="5633" label="COD_MARKER_SET" />
+					<xtce:Enumeration value="5634" label="COD_EDAC_TEST" />
+					<xtce:Enumeration value="5888" label="COD_TLM_RATE" />
+					<xtce:Enumeration value="6144" label="COD_MRAM_WRITE_PROTECT" />
+					<xtce:Enumeration value="6145" label="COD_HEATER_CONTROL_ENABLE" />
+					<xtce:Enumeration value="6146" label="COD_HEATER_CONTROL_DISABLE" />
+					<xtce:Enumeration value="6400" label="COD_HVPS_MASTER" />
+					<xtce:Enumeration value="6401" label="COD_HVPS_RAW" />
+					<xtce:Enumeration value="6402" label="COD_HVPS_ENABLE" />
+					<xtce:Enumeration value="6403" label="COD_HVPS_DISABLE" />
+					<xtce:Enumeration value="6656" label="COD_HV_DAC_RAMP_RAW" />
+					<xtce:Enumeration value="6657" label="COD_SSDO_RAMP" />
+					<xtce:Enumeration value="6658" label="COD_SSDB_RAMP" />
+					<xtce:Enumeration value="6659" label="COD_APDB_RAMP" />
+					<xtce:Enumeration value="6660" label="COD_APDB2_RAMP" />
+					<xtce:Enumeration value="6661" label="COD_STRMCP_RAMP" />
+					<xtce:Enumeration value="6662" label="COD_STPMCP_RAMP" />
+					<xtce:Enumeration value="6663" label="COD_STPOG_RAMP" />
+					<xtce:Enumeration value="6664" label="COD_ESAA_RAMP" />
+					<xtce:Enumeration value="6665" label="COD_ESAB_RAMP" />
+					<xtce:Enumeration value="6666" label="COD_IOBULK_RAMP" />
+					<xtce:Enumeration value="6912" label="COD_SSDO_RAMP_REL" />
+					<xtce:Enumeration value="6913" label="COD_SSDB_RAMP_REL" />
+					<xtce:Enumeration value="6914" label="COD_APDB_RAMP_REL" />
+					<xtce:Enumeration value="6915" label="COD_APDB2_RAMP_REL" />
+					<xtce:Enumeration value="6916" label="COD_STRMCP_RAMP_REL" />
+					<xtce:Enumeration value="6917" label="COD_STPMCP_RAMP_REL" />
+					<xtce:Enumeration value="6918" label="COD_STPOG_RAMP_REL" />
+					<xtce:Enumeration value="6919" label="COD_ESAA_RAMP_REL" />
+					<xtce:Enumeration value="6920" label="COD_ESAB_RAMP_REL" />
+					<xtce:Enumeration value="6921" label="COD_IOBULK_RAMP_REL" />
+					<xtce:Enumeration value="7168" label="COD_RTS_CONDITIONAL_WAIT" />
+					<xtce:Enumeration value="7424" label="COD_FEE_RAW" />
+					<xtce:Enumeration value="65278" label="COD_TIME_AND_STATUS" />
+				</xtce:EnumerationList>
+			</xtce:EnumeratedParameterType>
+			<xtce:IntegerParameterType name="COD_RTS.TIME_REMAINING_07" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="11" encoding="unsigned" />
+			</xtce:IntegerParameterType>
+			<xtce:IntegerParameterType name="COD_RTS.RTS_ID_08" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="8" encoding="unsigned" />
+			</xtce:IntegerParameterType>
+			<xtce:EnumeratedParameterType name="COD_RTS.STATE_08" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="3" encoding="unsigned" />
+				<xtce:EnumerationList>
+					<xtce:Enumeration value="0" label="UNUSED" />
+					<xtce:Enumeration value="1" label="PRIMED" />
+					<xtce:Enumeration value="2" label="STARTED" />
+					<xtce:Enumeration value="3" label="RUN" />
+					<xtce:Enumeration value="4" label="SUSPEND" />
+					<xtce:Enumeration value="5" label="STOP" />
+					<xtce:Enumeration value="6" label="EVAL" />
+					<xtce:Enumeration value="7" label="DISABLE" />
+				</xtce:EnumerationList>
+			</xtce:EnumeratedParameterType>
+			<xtce:IntegerParameterType name="COD_RTS.NUM_COMMANDS_08" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="8" encoding="unsigned" />
+			</xtce:IntegerParameterType>
+			<xtce:IntegerParameterType name="COD_RTS.COMMANDS_EXECUTED_08" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="8" encoding="unsigned" />
+			</xtce:IntegerParameterType>
+			<xtce:IntegerParameterType name="COD_RTS.COMMAND_OFFSET_08" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="10" encoding="unsigned" />
+			</xtce:IntegerParameterType>
+			<xtce:EnumeratedParameterType name="COD_RTS.NEXT_OPCODE_08" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="16" encoding="unsigned" />
+				<xtce:EnumerationList>
+					<xtce:Enumeration value="0" label="NONE" />
+					<xtce:Enumeration value="4096" label="COD_NOOP" />
+					<xtce:Enumeration value="4097" label="COD_RESET" />
+					<xtce:Enumeration value="4098" label="COD_SHUTDOWN" />
+					<xtce:Enumeration value="4353" label="COD_MEM_POKE" />
+					<xtce:Enumeration value="4354" label="COD_MEM_PEEK" />
+					<xtce:Enumeration value="4355" label="COD_MEM_UPLOAD" />
+					<xtce:Enumeration value="4356" label="COD_MEM_COPY" />
+					<xtce:Enumeration value="4357" label="COD_MEM_CKSUM" />
+					<xtce:Enumeration value="4358" label="COD_MEM_DUMP" />
+					<xtce:Enumeration value="4359" label="COD_TABLE_DUMP" />
+					<xtce:Enumeration value="4360" label="COD_MEM_UPLOAD_RESET" />
+					<xtce:Enumeration value="4361" label="COD_TABLE_PATCH" />
+					<xtce:Enumeration value="4608" label="COD_FDIR_CONFIG" />
+					<xtce:Enumeration value="4609" label="COD_SAFE" />
+					<xtce:Enumeration value="4864" label="COD_PARAMETER_SET" />
+					<xtce:Enumeration value="4865" label="COD_FLOAT_PARAMETER_SET" />
+					<xtce:Enumeration value="4866" label="COD_MODE_SET" />
+					<xtce:Enumeration value="4867" label="COD_CLR_LATCHED_MULTI" />
+					<xtce:Enumeration value="4868" label="COD_CLR_LATCHED_SINGLE" />
+					<xtce:Enumeration value="4869" label="COD_EVENT_CTRL" />
+					<xtce:Enumeration value="5120" label="COD_RTS_START" />
+					<xtce:Enumeration value="5121" label="COD_RTS_STOP" />
+					<xtce:Enumeration value="5376" label="COD_SCIENCE_CONFIGURE" />
+					<xtce:Enumeration value="5377" label="COD_OBSIID_SET" />
+					<xtce:Enumeration value="5632" label="COD_DIAGNOSTIC" />
+					<xtce:Enumeration value="5633" label="COD_MARKER_SET" />
+					<xtce:Enumeration value="5634" label="COD_EDAC_TEST" />
+					<xtce:Enumeration value="5888" label="COD_TLM_RATE" />
+					<xtce:Enumeration value="6144" label="COD_MRAM_WRITE_PROTECT" />
+					<xtce:Enumeration value="6145" label="COD_HEATER_CONTROL_ENABLE" />
+					<xtce:Enumeration value="6146" label="COD_HEATER_CONTROL_DISABLE" />
+					<xtce:Enumeration value="6400" label="COD_HVPS_MASTER" />
+					<xtce:Enumeration value="6401" label="COD_HVPS_RAW" />
+					<xtce:Enumeration value="6402" label="COD_HVPS_ENABLE" />
+					<xtce:Enumeration value="6403" label="COD_HVPS_DISABLE" />
+					<xtce:Enumeration value="6656" label="COD_HV_DAC_RAMP_RAW" />
+					<xtce:Enumeration value="6657" label="COD_SSDO_RAMP" />
+					<xtce:Enumeration value="6658" label="COD_SSDB_RAMP" />
+					<xtce:Enumeration value="6659" label="COD_APDB_RAMP" />
+					<xtce:Enumeration value="6660" label="COD_APDB2_RAMP" />
+					<xtce:Enumeration value="6661" label="COD_STRMCP_RAMP" />
+					<xtce:Enumeration value="6662" label="COD_STPMCP_RAMP" />
+					<xtce:Enumeration value="6663" label="COD_STPOG_RAMP" />
+					<xtce:Enumeration value="6664" label="COD_ESAA_RAMP" />
+					<xtce:Enumeration value="6665" label="COD_ESAB_RAMP" />
+					<xtce:Enumeration value="6666" label="COD_IOBULK_RAMP" />
+					<xtce:Enumeration value="6912" label="COD_SSDO_RAMP_REL" />
+					<xtce:Enumeration value="6913" label="COD_SSDB_RAMP_REL" />
+					<xtce:Enumeration value="6914" label="COD_APDB_RAMP_REL" />
+					<xtce:Enumeration value="6915" label="COD_APDB2_RAMP_REL" />
+					<xtce:Enumeration value="6916" label="COD_STRMCP_RAMP_REL" />
+					<xtce:Enumeration value="6917" label="COD_STPMCP_RAMP_REL" />
+					<xtce:Enumeration value="6918" label="COD_STPOG_RAMP_REL" />
+					<xtce:Enumeration value="6919" label="COD_ESAA_RAMP_REL" />
+					<xtce:Enumeration value="6920" label="COD_ESAB_RAMP_REL" />
+					<xtce:Enumeration value="6921" label="COD_IOBULK_RAMP_REL" />
+					<xtce:Enumeration value="7168" label="COD_RTS_CONDITIONAL_WAIT" />
+					<xtce:Enumeration value="7424" label="COD_FEE_RAW" />
+					<xtce:Enumeration value="65278" label="COD_TIME_AND_STATUS" />
+				</xtce:EnumerationList>
+			</xtce:EnumeratedParameterType>
+			<xtce:IntegerParameterType name="COD_RTS.TIME_REMAINING_08" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="11" encoding="unsigned" />
+			</xtce:IntegerParameterType>
+			<xtce:IntegerParameterType name="COD_RTS.RTS_ID_09" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="8" encoding="unsigned" />
+			</xtce:IntegerParameterType>
+			<xtce:EnumeratedParameterType name="COD_RTS.STATE_09" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="3" encoding="unsigned" />
+				<xtce:EnumerationList>
+					<xtce:Enumeration value="0" label="UNUSED" />
+					<xtce:Enumeration value="1" label="PRIMED" />
+					<xtce:Enumeration value="2" label="STARTED" />
+					<xtce:Enumeration value="3" label="RUN" />
+					<xtce:Enumeration value="4" label="SUSPEND" />
+					<xtce:Enumeration value="5" label="STOP" />
+					<xtce:Enumeration value="6" label="EVAL" />
+					<xtce:Enumeration value="7" label="DISABLE" />
+				</xtce:EnumerationList>
+			</xtce:EnumeratedParameterType>
+			<xtce:IntegerParameterType name="COD_RTS.NUM_COMMANDS_09" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="8" encoding="unsigned" />
+			</xtce:IntegerParameterType>
+			<xtce:IntegerParameterType name="COD_RTS.COMMANDS_EXECUTED_09" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="8" encoding="unsigned" />
+			</xtce:IntegerParameterType>
+			<xtce:IntegerParameterType name="COD_RTS.COMMAND_OFFSET_09" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="10" encoding="unsigned" />
+			</xtce:IntegerParameterType>
+			<xtce:EnumeratedParameterType name="COD_RTS.NEXT_OPCODE_09" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="16" encoding="unsigned" />
+				<xtce:EnumerationList>
+					<xtce:Enumeration value="0" label="NONE" />
+					<xtce:Enumeration value="4096" label="COD_NOOP" />
+					<xtce:Enumeration value="4097" label="COD_RESET" />
+					<xtce:Enumeration value="4098" label="COD_SHUTDOWN" />
+					<xtce:Enumeration value="4353" label="COD_MEM_POKE" />
+					<xtce:Enumeration value="4354" label="COD_MEM_PEEK" />
+					<xtce:Enumeration value="4355" label="COD_MEM_UPLOAD" />
+					<xtce:Enumeration value="4356" label="COD_MEM_COPY" />
+					<xtce:Enumeration value="4357" label="COD_MEM_CKSUM" />
+					<xtce:Enumeration value="4358" label="COD_MEM_DUMP" />
+					<xtce:Enumeration value="4359" label="COD_TABLE_DUMP" />
+					<xtce:Enumeration value="4360" label="COD_MEM_UPLOAD_RESET" />
+					<xtce:Enumeration value="4361" label="COD_TABLE_PATCH" />
+					<xtce:Enumeration value="4608" label="COD_FDIR_CONFIG" />
+					<xtce:Enumeration value="4609" label="COD_SAFE" />
+					<xtce:Enumeration value="4864" label="COD_PARAMETER_SET" />
+					<xtce:Enumeration value="4865" label="COD_FLOAT_PARAMETER_SET" />
+					<xtce:Enumeration value="4866" label="COD_MODE_SET" />
+					<xtce:Enumeration value="4867" label="COD_CLR_LATCHED_MULTI" />
+					<xtce:Enumeration value="4868" label="COD_CLR_LATCHED_SINGLE" />
+					<xtce:Enumeration value="4869" label="COD_EVENT_CTRL" />
+					<xtce:Enumeration value="5120" label="COD_RTS_START" />
+					<xtce:Enumeration value="5121" label="COD_RTS_STOP" />
+					<xtce:Enumeration value="5376" label="COD_SCIENCE_CONFIGURE" />
+					<xtce:Enumeration value="5377" label="COD_OBSIID_SET" />
+					<xtce:Enumeration value="5632" label="COD_DIAGNOSTIC" />
+					<xtce:Enumeration value="5633" label="COD_MARKER_SET" />
+					<xtce:Enumeration value="5634" label="COD_EDAC_TEST" />
+					<xtce:Enumeration value="5888" label="COD_TLM_RATE" />
+					<xtce:Enumeration value="6144" label="COD_MRAM_WRITE_PROTECT" />
+					<xtce:Enumeration value="6145" label="COD_HEATER_CONTROL_ENABLE" />
+					<xtce:Enumeration value="6146" label="COD_HEATER_CONTROL_DISABLE" />
+					<xtce:Enumeration value="6400" label="COD_HVPS_MASTER" />
+					<xtce:Enumeration value="6401" label="COD_HVPS_RAW" />
+					<xtce:Enumeration value="6402" label="COD_HVPS_ENABLE" />
+					<xtce:Enumeration value="6403" label="COD_HVPS_DISABLE" />
+					<xtce:Enumeration value="6656" label="COD_HV_DAC_RAMP_RAW" />
+					<xtce:Enumeration value="6657" label="COD_SSDO_RAMP" />
+					<xtce:Enumeration value="6658" label="COD_SSDB_RAMP" />
+					<xtce:Enumeration value="6659" label="COD_APDB_RAMP" />
+					<xtce:Enumeration value="6660" label="COD_APDB2_RAMP" />
+					<xtce:Enumeration value="6661" label="COD_STRMCP_RAMP" />
+					<xtce:Enumeration value="6662" label="COD_STPMCP_RAMP" />
+					<xtce:Enumeration value="6663" label="COD_STPOG_RAMP" />
+					<xtce:Enumeration value="6664" label="COD_ESAA_RAMP" />
+					<xtce:Enumeration value="6665" label="COD_ESAB_RAMP" />
+					<xtce:Enumeration value="6666" label="COD_IOBULK_RAMP" />
+					<xtce:Enumeration value="6912" label="COD_SSDO_RAMP_REL" />
+					<xtce:Enumeration value="6913" label="COD_SSDB_RAMP_REL" />
+					<xtce:Enumeration value="6914" label="COD_APDB_RAMP_REL" />
+					<xtce:Enumeration value="6915" label="COD_APDB2_RAMP_REL" />
+					<xtce:Enumeration value="6916" label="COD_STRMCP_RAMP_REL" />
+					<xtce:Enumeration value="6917" label="COD_STPMCP_RAMP_REL" />
+					<xtce:Enumeration value="6918" label="COD_STPOG_RAMP_REL" />
+					<xtce:Enumeration value="6919" label="COD_ESAA_RAMP_REL" />
+					<xtce:Enumeration value="6920" label="COD_ESAB_RAMP_REL" />
+					<xtce:Enumeration value="6921" label="COD_IOBULK_RAMP_REL" />
+					<xtce:Enumeration value="7168" label="COD_RTS_CONDITIONAL_WAIT" />
+					<xtce:Enumeration value="7424" label="COD_FEE_RAW" />
+					<xtce:Enumeration value="65278" label="COD_TIME_AND_STATUS" />
+				</xtce:EnumerationList>
+			</xtce:EnumeratedParameterType>
+			<xtce:IntegerParameterType name="COD_RTS.TIME_REMAINING_09" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="11" encoding="unsigned" />
+			</xtce:IntegerParameterType>
+			<xtce:IntegerParameterType name="COD_RTS.RTS_ID_10" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="8" encoding="unsigned" />
+			</xtce:IntegerParameterType>
+			<xtce:EnumeratedParameterType name="COD_RTS.STATE_10" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="3" encoding="unsigned" />
+				<xtce:EnumerationList>
+					<xtce:Enumeration value="0" label="UNUSED" />
+					<xtce:Enumeration value="1" label="PRIMED" />
+					<xtce:Enumeration value="2" label="STARTED" />
+					<xtce:Enumeration value="3" label="RUN" />
+					<xtce:Enumeration value="4" label="SUSPEND" />
+					<xtce:Enumeration value="5" label="STOP" />
+					<xtce:Enumeration value="6" label="EVAL" />
+					<xtce:Enumeration value="7" label="DISABLE" />
+				</xtce:EnumerationList>
+			</xtce:EnumeratedParameterType>
+			<xtce:IntegerParameterType name="COD_RTS.NUM_COMMANDS_10" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="8" encoding="unsigned" />
+			</xtce:IntegerParameterType>
+			<xtce:IntegerParameterType name="COD_RTS.COMMANDS_EXECUTED_10" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="8" encoding="unsigned" />
+			</xtce:IntegerParameterType>
+			<xtce:IntegerParameterType name="COD_RTS.COMMAND_OFFSET_10" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="10" encoding="unsigned" />
+			</xtce:IntegerParameterType>
+			<xtce:EnumeratedParameterType name="COD_RTS.NEXT_OPCODE_10" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="16" encoding="unsigned" />
+				<xtce:EnumerationList>
+					<xtce:Enumeration value="0" label="NONE" />
+					<xtce:Enumeration value="4096" label="COD_NOOP" />
+					<xtce:Enumeration value="4097" label="COD_RESET" />
+					<xtce:Enumeration value="4098" label="COD_SHUTDOWN" />
+					<xtce:Enumeration value="4353" label="COD_MEM_POKE" />
+					<xtce:Enumeration value="4354" label="COD_MEM_PEEK" />
+					<xtce:Enumeration value="4355" label="COD_MEM_UPLOAD" />
+					<xtce:Enumeration value="4356" label="COD_MEM_COPY" />
+					<xtce:Enumeration value="4357" label="COD_MEM_CKSUM" />
+					<xtce:Enumeration value="4358" label="COD_MEM_DUMP" />
+					<xtce:Enumeration value="4359" label="COD_TABLE_DUMP" />
+					<xtce:Enumeration value="4360" label="COD_MEM_UPLOAD_RESET" />
+					<xtce:Enumeration value="4361" label="COD_TABLE_PATCH" />
+					<xtce:Enumeration value="4608" label="COD_FDIR_CONFIG" />
+					<xtce:Enumeration value="4609" label="COD_SAFE" />
+					<xtce:Enumeration value="4864" label="COD_PARAMETER_SET" />
+					<xtce:Enumeration value="4865" label="COD_FLOAT_PARAMETER_SET" />
+					<xtce:Enumeration value="4866" label="COD_MODE_SET" />
+					<xtce:Enumeration value="4867" label="COD_CLR_LATCHED_MULTI" />
+					<xtce:Enumeration value="4868" label="COD_CLR_LATCHED_SINGLE" />
+					<xtce:Enumeration value="4869" label="COD_EVENT_CTRL" />
+					<xtce:Enumeration value="5120" label="COD_RTS_START" />
+					<xtce:Enumeration value="5121" label="COD_RTS_STOP" />
+					<xtce:Enumeration value="5376" label="COD_SCIENCE_CONFIGURE" />
+					<xtce:Enumeration value="5377" label="COD_OBSIID_SET" />
+					<xtce:Enumeration value="5632" label="COD_DIAGNOSTIC" />
+					<xtce:Enumeration value="5633" label="COD_MARKER_SET" />
+					<xtce:Enumeration value="5634" label="COD_EDAC_TEST" />
+					<xtce:Enumeration value="5888" label="COD_TLM_RATE" />
+					<xtce:Enumeration value="6144" label="COD_MRAM_WRITE_PROTECT" />
+					<xtce:Enumeration value="6145" label="COD_HEATER_CONTROL_ENABLE" />
+					<xtce:Enumeration value="6146" label="COD_HEATER_CONTROL_DISABLE" />
+					<xtce:Enumeration value="6400" label="COD_HVPS_MASTER" />
+					<xtce:Enumeration value="6401" label="COD_HVPS_RAW" />
+					<xtce:Enumeration value="6402" label="COD_HVPS_ENABLE" />
+					<xtce:Enumeration value="6403" label="COD_HVPS_DISABLE" />
+					<xtce:Enumeration value="6656" label="COD_HV_DAC_RAMP_RAW" />
+					<xtce:Enumeration value="6657" label="COD_SSDO_RAMP" />
+					<xtce:Enumeration value="6658" label="COD_SSDB_RAMP" />
+					<xtce:Enumeration value="6659" label="COD_APDB_RAMP" />
+					<xtce:Enumeration value="6660" label="COD_APDB2_RAMP" />
+					<xtce:Enumeration value="6661" label="COD_STRMCP_RAMP" />
+					<xtce:Enumeration value="6662" label="COD_STPMCP_RAMP" />
+					<xtce:Enumeration value="6663" label="COD_STPOG_RAMP" />
+					<xtce:Enumeration value="6664" label="COD_ESAA_RAMP" />
+					<xtce:Enumeration value="6665" label="COD_ESAB_RAMP" />
+					<xtce:Enumeration value="6666" label="COD_IOBULK_RAMP" />
+					<xtce:Enumeration value="6912" label="COD_SSDO_RAMP_REL" />
+					<xtce:Enumeration value="6913" label="COD_SSDB_RAMP_REL" />
+					<xtce:Enumeration value="6914" label="COD_APDB_RAMP_REL" />
+					<xtce:Enumeration value="6915" label="COD_APDB2_RAMP_REL" />
+					<xtce:Enumeration value="6916" label="COD_STRMCP_RAMP_REL" />
+					<xtce:Enumeration value="6917" label="COD_STPMCP_RAMP_REL" />
+					<xtce:Enumeration value="6918" label="COD_STPOG_RAMP_REL" />
+					<xtce:Enumeration value="6919" label="COD_ESAA_RAMP_REL" />
+					<xtce:Enumeration value="6920" label="COD_ESAB_RAMP_REL" />
+					<xtce:Enumeration value="6921" label="COD_IOBULK_RAMP_REL" />
+					<xtce:Enumeration value="7168" label="COD_RTS_CONDITIONAL_WAIT" />
+					<xtce:Enumeration value="7424" label="COD_FEE_RAW" />
+					<xtce:Enumeration value="65278" label="COD_TIME_AND_STATUS" />
+				</xtce:EnumerationList>
+			</xtce:EnumeratedParameterType>
+			<xtce:IntegerParameterType name="COD_RTS.TIME_REMAINING_10" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="11" encoding="unsigned" />
+			</xtce:IntegerParameterType>
+			<xtce:IntegerParameterType name="COD_RTS.RTS_ID_11" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="8" encoding="unsigned" />
+			</xtce:IntegerParameterType>
+			<xtce:EnumeratedParameterType name="COD_RTS.STATE_11" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="3" encoding="unsigned" />
+				<xtce:EnumerationList>
+					<xtce:Enumeration value="0" label="UNUSED" />
+					<xtce:Enumeration value="1" label="PRIMED" />
+					<xtce:Enumeration value="2" label="STARTED" />
+					<xtce:Enumeration value="3" label="RUN" />
+					<xtce:Enumeration value="4" label="SUSPEND" />
+					<xtce:Enumeration value="5" label="STOP" />
+					<xtce:Enumeration value="6" label="EVAL" />
+					<xtce:Enumeration value="7" label="DISABLE" />
+				</xtce:EnumerationList>
+			</xtce:EnumeratedParameterType>
+			<xtce:IntegerParameterType name="COD_RTS.NUM_COMMANDS_11" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="8" encoding="unsigned" />
+			</xtce:IntegerParameterType>
+			<xtce:IntegerParameterType name="COD_RTS.COMMANDS_EXECUTED_11" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="8" encoding="unsigned" />
+			</xtce:IntegerParameterType>
+			<xtce:IntegerParameterType name="COD_RTS.COMMAND_OFFSET_11" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="10" encoding="unsigned" />
+			</xtce:IntegerParameterType>
+			<xtce:EnumeratedParameterType name="COD_RTS.NEXT_OPCODE_11" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="16" encoding="unsigned" />
+				<xtce:EnumerationList>
+					<xtce:Enumeration value="0" label="NONE" />
+					<xtce:Enumeration value="4096" label="COD_NOOP" />
+					<xtce:Enumeration value="4097" label="COD_RESET" />
+					<xtce:Enumeration value="4098" label="COD_SHUTDOWN" />
+					<xtce:Enumeration value="4353" label="COD_MEM_POKE" />
+					<xtce:Enumeration value="4354" label="COD_MEM_PEEK" />
+					<xtce:Enumeration value="4355" label="COD_MEM_UPLOAD" />
+					<xtce:Enumeration value="4356" label="COD_MEM_COPY" />
+					<xtce:Enumeration value="4357" label="COD_MEM_CKSUM" />
+					<xtce:Enumeration value="4358" label="COD_MEM_DUMP" />
+					<xtce:Enumeration value="4359" label="COD_TABLE_DUMP" />
+					<xtce:Enumeration value="4360" label="COD_MEM_UPLOAD_RESET" />
+					<xtce:Enumeration value="4361" label="COD_TABLE_PATCH" />
+					<xtce:Enumeration value="4608" label="COD_FDIR_CONFIG" />
+					<xtce:Enumeration value="4609" label="COD_SAFE" />
+					<xtce:Enumeration value="4864" label="COD_PARAMETER_SET" />
+					<xtce:Enumeration value="4865" label="COD_FLOAT_PARAMETER_SET" />
+					<xtce:Enumeration value="4866" label="COD_MODE_SET" />
+					<xtce:Enumeration value="4867" label="COD_CLR_LATCHED_MULTI" />
+					<xtce:Enumeration value="4868" label="COD_CLR_LATCHED_SINGLE" />
+					<xtce:Enumeration value="4869" label="COD_EVENT_CTRL" />
+					<xtce:Enumeration value="5120" label="COD_RTS_START" />
+					<xtce:Enumeration value="5121" label="COD_RTS_STOP" />
+					<xtce:Enumeration value="5376" label="COD_SCIENCE_CONFIGURE" />
+					<xtce:Enumeration value="5377" label="COD_OBSIID_SET" />
+					<xtce:Enumeration value="5632" label="COD_DIAGNOSTIC" />
+					<xtce:Enumeration value="5633" label="COD_MARKER_SET" />
+					<xtce:Enumeration value="5634" label="COD_EDAC_TEST" />
+					<xtce:Enumeration value="5888" label="COD_TLM_RATE" />
+					<xtce:Enumeration value="6144" label="COD_MRAM_WRITE_PROTECT" />
+					<xtce:Enumeration value="6145" label="COD_HEATER_CONTROL_ENABLE" />
+					<xtce:Enumeration value="6146" label="COD_HEATER_CONTROL_DISABLE" />
+					<xtce:Enumeration value="6400" label="COD_HVPS_MASTER" />
+					<xtce:Enumeration value="6401" label="COD_HVPS_RAW" />
+					<xtce:Enumeration value="6402" label="COD_HVPS_ENABLE" />
+					<xtce:Enumeration value="6403" label="COD_HVPS_DISABLE" />
+					<xtce:Enumeration value="6656" label="COD_HV_DAC_RAMP_RAW" />
+					<xtce:Enumeration value="6657" label="COD_SSDO_RAMP" />
+					<xtce:Enumeration value="6658" label="COD_SSDB_RAMP" />
+					<xtce:Enumeration value="6659" label="COD_APDB_RAMP" />
+					<xtce:Enumeration value="6660" label="COD_APDB2_RAMP" />
+					<xtce:Enumeration value="6661" label="COD_STRMCP_RAMP" />
+					<xtce:Enumeration value="6662" label="COD_STPMCP_RAMP" />
+					<xtce:Enumeration value="6663" label="COD_STPOG_RAMP" />
+					<xtce:Enumeration value="6664" label="COD_ESAA_RAMP" />
+					<xtce:Enumeration value="6665" label="COD_ESAB_RAMP" />
+					<xtce:Enumeration value="6666" label="COD_IOBULK_RAMP" />
+					<xtce:Enumeration value="6912" label="COD_SSDO_RAMP_REL" />
+					<xtce:Enumeration value="6913" label="COD_SSDB_RAMP_REL" />
+					<xtce:Enumeration value="6914" label="COD_APDB_RAMP_REL" />
+					<xtce:Enumeration value="6915" label="COD_APDB2_RAMP_REL" />
+					<xtce:Enumeration value="6916" label="COD_STRMCP_RAMP_REL" />
+					<xtce:Enumeration value="6917" label="COD_STPMCP_RAMP_REL" />
+					<xtce:Enumeration value="6918" label="COD_STPOG_RAMP_REL" />
+					<xtce:Enumeration value="6919" label="COD_ESAA_RAMP_REL" />
+					<xtce:Enumeration value="6920" label="COD_ESAB_RAMP_REL" />
+					<xtce:Enumeration value="6921" label="COD_IOBULK_RAMP_REL" />
+					<xtce:Enumeration value="7168" label="COD_RTS_CONDITIONAL_WAIT" />
+					<xtce:Enumeration value="7424" label="COD_FEE_RAW" />
+					<xtce:Enumeration value="65278" label="COD_TIME_AND_STATUS" />
+				</xtce:EnumerationList>
+			</xtce:EnumeratedParameterType>
+			<xtce:IntegerParameterType name="COD_RTS.TIME_REMAINING_11" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="11" encoding="unsigned" />
+			</xtce:IntegerParameterType>
+			<xtce:IntegerParameterType name="COD_RTS.RTS_ID_12" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="8" encoding="unsigned" />
+			</xtce:IntegerParameterType>
+			<xtce:EnumeratedParameterType name="COD_RTS.STATE_12" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="3" encoding="unsigned" />
+				<xtce:EnumerationList>
+					<xtce:Enumeration value="0" label="UNUSED" />
+					<xtce:Enumeration value="1" label="PRIMED" />
+					<xtce:Enumeration value="2" label="STARTED" />
+					<xtce:Enumeration value="3" label="RUN" />
+					<xtce:Enumeration value="4" label="SUSPEND" />
+					<xtce:Enumeration value="5" label="STOP" />
+					<xtce:Enumeration value="6" label="EVAL" />
+					<xtce:Enumeration value="7" label="DISABLE" />
+				</xtce:EnumerationList>
+			</xtce:EnumeratedParameterType>
+			<xtce:IntegerParameterType name="COD_RTS.NUM_COMMANDS_12" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="8" encoding="unsigned" />
+			</xtce:IntegerParameterType>
+			<xtce:IntegerParameterType name="COD_RTS.COMMANDS_EXECUTED_12" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="8" encoding="unsigned" />
+			</xtce:IntegerParameterType>
+			<xtce:IntegerParameterType name="COD_RTS.COMMAND_OFFSET_12" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="10" encoding="unsigned" />
+			</xtce:IntegerParameterType>
+			<xtce:EnumeratedParameterType name="COD_RTS.NEXT_OPCODE_12" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="16" encoding="unsigned" />
+				<xtce:EnumerationList>
+					<xtce:Enumeration value="0" label="NONE" />
+					<xtce:Enumeration value="4096" label="COD_NOOP" />
+					<xtce:Enumeration value="4097" label="COD_RESET" />
+					<xtce:Enumeration value="4098" label="COD_SHUTDOWN" />
+					<xtce:Enumeration value="4353" label="COD_MEM_POKE" />
+					<xtce:Enumeration value="4354" label="COD_MEM_PEEK" />
+					<xtce:Enumeration value="4355" label="COD_MEM_UPLOAD" />
+					<xtce:Enumeration value="4356" label="COD_MEM_COPY" />
+					<xtce:Enumeration value="4357" label="COD_MEM_CKSUM" />
+					<xtce:Enumeration value="4358" label="COD_MEM_DUMP" />
+					<xtce:Enumeration value="4359" label="COD_TABLE_DUMP" />
+					<xtce:Enumeration value="4360" label="COD_MEM_UPLOAD_RESET" />
+					<xtce:Enumeration value="4361" label="COD_TABLE_PATCH" />
+					<xtce:Enumeration value="4608" label="COD_FDIR_CONFIG" />
+					<xtce:Enumeration value="4609" label="COD_SAFE" />
+					<xtce:Enumeration value="4864" label="COD_PARAMETER_SET" />
+					<xtce:Enumeration value="4865" label="COD_FLOAT_PARAMETER_SET" />
+					<xtce:Enumeration value="4866" label="COD_MODE_SET" />
+					<xtce:Enumeration value="4867" label="COD_CLR_LATCHED_MULTI" />
+					<xtce:Enumeration value="4868" label="COD_CLR_LATCHED_SINGLE" />
+					<xtce:Enumeration value="4869" label="COD_EVENT_CTRL" />
+					<xtce:Enumeration value="5120" label="COD_RTS_START" />
+					<xtce:Enumeration value="5121" label="COD_RTS_STOP" />
+					<xtce:Enumeration value="5376" label="COD_SCIENCE_CONFIGURE" />
+					<xtce:Enumeration value="5377" label="COD_OBSIID_SET" />
+					<xtce:Enumeration value="5632" label="COD_DIAGNOSTIC" />
+					<xtce:Enumeration value="5633" label="COD_MARKER_SET" />
+					<xtce:Enumeration value="5634" label="COD_EDAC_TEST" />
+					<xtce:Enumeration value="5888" label="COD_TLM_RATE" />
+					<xtce:Enumeration value="6144" label="COD_MRAM_WRITE_PROTECT" />
+					<xtce:Enumeration value="6145" label="COD_HEATER_CONTROL_ENABLE" />
+					<xtce:Enumeration value="6146" label="COD_HEATER_CONTROL_DISABLE" />
+					<xtce:Enumeration value="6400" label="COD_HVPS_MASTER" />
+					<xtce:Enumeration value="6401" label="COD_HVPS_RAW" />
+					<xtce:Enumeration value="6402" label="COD_HVPS_ENABLE" />
+					<xtce:Enumeration value="6403" label="COD_HVPS_DISABLE" />
+					<xtce:Enumeration value="6656" label="COD_HV_DAC_RAMP_RAW" />
+					<xtce:Enumeration value="6657" label="COD_SSDO_RAMP" />
+					<xtce:Enumeration value="6658" label="COD_SSDB_RAMP" />
+					<xtce:Enumeration value="6659" label="COD_APDB_RAMP" />
+					<xtce:Enumeration value="6660" label="COD_APDB2_RAMP" />
+					<xtce:Enumeration value="6661" label="COD_STRMCP_RAMP" />
+					<xtce:Enumeration value="6662" label="COD_STPMCP_RAMP" />
+					<xtce:Enumeration value="6663" label="COD_STPOG_RAMP" />
+					<xtce:Enumeration value="6664" label="COD_ESAA_RAMP" />
+					<xtce:Enumeration value="6665" label="COD_ESAB_RAMP" />
+					<xtce:Enumeration value="6666" label="COD_IOBULK_RAMP" />
+					<xtce:Enumeration value="6912" label="COD_SSDO_RAMP_REL" />
+					<xtce:Enumeration value="6913" label="COD_SSDB_RAMP_REL" />
+					<xtce:Enumeration value="6914" label="COD_APDB_RAMP_REL" />
+					<xtce:Enumeration value="6915" label="COD_APDB2_RAMP_REL" />
+					<xtce:Enumeration value="6916" label="COD_STRMCP_RAMP_REL" />
+					<xtce:Enumeration value="6917" label="COD_STPMCP_RAMP_REL" />
+					<xtce:Enumeration value="6918" label="COD_STPOG_RAMP_REL" />
+					<xtce:Enumeration value="6919" label="COD_ESAA_RAMP_REL" />
+					<xtce:Enumeration value="6920" label="COD_ESAB_RAMP_REL" />
+					<xtce:Enumeration value="6921" label="COD_IOBULK_RAMP_REL" />
+					<xtce:Enumeration value="7168" label="COD_RTS_CONDITIONAL_WAIT" />
+					<xtce:Enumeration value="7424" label="COD_FEE_RAW" />
+					<xtce:Enumeration value="65278" label="COD_TIME_AND_STATUS" />
+				</xtce:EnumerationList>
+			</xtce:EnumeratedParameterType>
+			<xtce:IntegerParameterType name="COD_RTS.TIME_REMAINING_12" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="11" encoding="unsigned" />
+			</xtce:IntegerParameterType>
+			<xtce:IntegerParameterType name="COD_RTS.RTS_ID_13" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="8" encoding="unsigned" />
+			</xtce:IntegerParameterType>
+			<xtce:EnumeratedParameterType name="COD_RTS.STATE_13" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="3" encoding="unsigned" />
+				<xtce:EnumerationList>
+					<xtce:Enumeration value="0" label="UNUSED" />
+					<xtce:Enumeration value="1" label="PRIMED" />
+					<xtce:Enumeration value="2" label="STARTED" />
+					<xtce:Enumeration value="3" label="RUN" />
+					<xtce:Enumeration value="4" label="SUSPEND" />
+					<xtce:Enumeration value="5" label="STOP" />
+					<xtce:Enumeration value="6" label="EVAL" />
+					<xtce:Enumeration value="7" label="DISABLE" />
+				</xtce:EnumerationList>
+			</xtce:EnumeratedParameterType>
+			<xtce:IntegerParameterType name="COD_RTS.NUM_COMMANDS_13" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="8" encoding="unsigned" />
+			</xtce:IntegerParameterType>
+			<xtce:IntegerParameterType name="COD_RTS.COMMANDS_EXECUTED_13" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="8" encoding="unsigned" />
+			</xtce:IntegerParameterType>
+			<xtce:IntegerParameterType name="COD_RTS.COMMAND_OFFSET_13" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="10" encoding="unsigned" />
+			</xtce:IntegerParameterType>
+			<xtce:EnumeratedParameterType name="COD_RTS.NEXT_OPCODE_13" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="16" encoding="unsigned" />
+				<xtce:EnumerationList>
+					<xtce:Enumeration value="0" label="NONE" />
+					<xtce:Enumeration value="4096" label="COD_NOOP" />
+					<xtce:Enumeration value="4097" label="COD_RESET" />
+					<xtce:Enumeration value="4098" label="COD_SHUTDOWN" />
+					<xtce:Enumeration value="4353" label="COD_MEM_POKE" />
+					<xtce:Enumeration value="4354" label="COD_MEM_PEEK" />
+					<xtce:Enumeration value="4355" label="COD_MEM_UPLOAD" />
+					<xtce:Enumeration value="4356" label="COD_MEM_COPY" />
+					<xtce:Enumeration value="4357" label="COD_MEM_CKSUM" />
+					<xtce:Enumeration value="4358" label="COD_MEM_DUMP" />
+					<xtce:Enumeration value="4359" label="COD_TABLE_DUMP" />
+					<xtce:Enumeration value="4360" label="COD_MEM_UPLOAD_RESET" />
+					<xtce:Enumeration value="4361" label="COD_TABLE_PATCH" />
+					<xtce:Enumeration value="4608" label="COD_FDIR_CONFIG" />
+					<xtce:Enumeration value="4609" label="COD_SAFE" />
+					<xtce:Enumeration value="4864" label="COD_PARAMETER_SET" />
+					<xtce:Enumeration value="4865" label="COD_FLOAT_PARAMETER_SET" />
+					<xtce:Enumeration value="4866" label="COD_MODE_SET" />
+					<xtce:Enumeration value="4867" label="COD_CLR_LATCHED_MULTI" />
+					<xtce:Enumeration value="4868" label="COD_CLR_LATCHED_SINGLE" />
+					<xtce:Enumeration value="4869" label="COD_EVENT_CTRL" />
+					<xtce:Enumeration value="5120" label="COD_RTS_START" />
+					<xtce:Enumeration value="5121" label="COD_RTS_STOP" />
+					<xtce:Enumeration value="5376" label="COD_SCIENCE_CONFIGURE" />
+					<xtce:Enumeration value="5377" label="COD_OBSIID_SET" />
+					<xtce:Enumeration value="5632" label="COD_DIAGNOSTIC" />
+					<xtce:Enumeration value="5633" label="COD_MARKER_SET" />
+					<xtce:Enumeration value="5634" label="COD_EDAC_TEST" />
+					<xtce:Enumeration value="5888" label="COD_TLM_RATE" />
+					<xtce:Enumeration value="6144" label="COD_MRAM_WRITE_PROTECT" />
+					<xtce:Enumeration value="6145" label="COD_HEATER_CONTROL_ENABLE" />
+					<xtce:Enumeration value="6146" label="COD_HEATER_CONTROL_DISABLE" />
+					<xtce:Enumeration value="6400" label="COD_HVPS_MASTER" />
+					<xtce:Enumeration value="6401" label="COD_HVPS_RAW" />
+					<xtce:Enumeration value="6402" label="COD_HVPS_ENABLE" />
+					<xtce:Enumeration value="6403" label="COD_HVPS_DISABLE" />
+					<xtce:Enumeration value="6656" label="COD_HV_DAC_RAMP_RAW" />
+					<xtce:Enumeration value="6657" label="COD_SSDO_RAMP" />
+					<xtce:Enumeration value="6658" label="COD_SSDB_RAMP" />
+					<xtce:Enumeration value="6659" label="COD_APDB_RAMP" />
+					<xtce:Enumeration value="6660" label="COD_APDB2_RAMP" />
+					<xtce:Enumeration value="6661" label="COD_STRMCP_RAMP" />
+					<xtce:Enumeration value="6662" label="COD_STPMCP_RAMP" />
+					<xtce:Enumeration value="6663" label="COD_STPOG_RAMP" />
+					<xtce:Enumeration value="6664" label="COD_ESAA_RAMP" />
+					<xtce:Enumeration value="6665" label="COD_ESAB_RAMP" />
+					<xtce:Enumeration value="6666" label="COD_IOBULK_RAMP" />
+					<xtce:Enumeration value="6912" label="COD_SSDO_RAMP_REL" />
+					<xtce:Enumeration value="6913" label="COD_SSDB_RAMP_REL" />
+					<xtce:Enumeration value="6914" label="COD_APDB_RAMP_REL" />
+					<xtce:Enumeration value="6915" label="COD_APDB2_RAMP_REL" />
+					<xtce:Enumeration value="6916" label="COD_STRMCP_RAMP_REL" />
+					<xtce:Enumeration value="6917" label="COD_STPMCP_RAMP_REL" />
+					<xtce:Enumeration value="6918" label="COD_STPOG_RAMP_REL" />
+					<xtce:Enumeration value="6919" label="COD_ESAA_RAMP_REL" />
+					<xtce:Enumeration value="6920" label="COD_ESAB_RAMP_REL" />
+					<xtce:Enumeration value="6921" label="COD_IOBULK_RAMP_REL" />
+					<xtce:Enumeration value="7168" label="COD_RTS_CONDITIONAL_WAIT" />
+					<xtce:Enumeration value="7424" label="COD_FEE_RAW" />
+					<xtce:Enumeration value="65278" label="COD_TIME_AND_STATUS" />
+				</xtce:EnumerationList>
+			</xtce:EnumeratedParameterType>
+			<xtce:IntegerParameterType name="COD_RTS.TIME_REMAINING_13" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="11" encoding="unsigned" />
+			</xtce:IntegerParameterType>
+			<xtce:IntegerParameterType name="COD_RTS.RTS_ID_14" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="8" encoding="unsigned" />
+			</xtce:IntegerParameterType>
+			<xtce:EnumeratedParameterType name="COD_RTS.STATE_14" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="3" encoding="unsigned" />
+				<xtce:EnumerationList>
+					<xtce:Enumeration value="0" label="UNUSED" />
+					<xtce:Enumeration value="1" label="PRIMED" />
+					<xtce:Enumeration value="2" label="STARTED" />
+					<xtce:Enumeration value="3" label="RUN" />
+					<xtce:Enumeration value="4" label="SUSPEND" />
+					<xtce:Enumeration value="5" label="STOP" />
+					<xtce:Enumeration value="6" label="EVAL" />
+					<xtce:Enumeration value="7" label="DISABLE" />
+				</xtce:EnumerationList>
+			</xtce:EnumeratedParameterType>
+			<xtce:IntegerParameterType name="COD_RTS.NUM_COMMANDS_14" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="8" encoding="unsigned" />
+			</xtce:IntegerParameterType>
+			<xtce:IntegerParameterType name="COD_RTS.COMMANDS_EXECUTED_14" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="8" encoding="unsigned" />
+			</xtce:IntegerParameterType>
+			<xtce:IntegerParameterType name="COD_RTS.COMMAND_OFFSET_14" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="10" encoding="unsigned" />
+			</xtce:IntegerParameterType>
+			<xtce:EnumeratedParameterType name="COD_RTS.NEXT_OPCODE_14" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="16" encoding="unsigned" />
+				<xtce:EnumerationList>
+					<xtce:Enumeration value="0" label="NONE" />
+					<xtce:Enumeration value="4096" label="COD_NOOP" />
+					<xtce:Enumeration value="4097" label="COD_RESET" />
+					<xtce:Enumeration value="4098" label="COD_SHUTDOWN" />
+					<xtce:Enumeration value="4353" label="COD_MEM_POKE" />
+					<xtce:Enumeration value="4354" label="COD_MEM_PEEK" />
+					<xtce:Enumeration value="4355" label="COD_MEM_UPLOAD" />
+					<xtce:Enumeration value="4356" label="COD_MEM_COPY" />
+					<xtce:Enumeration value="4357" label="COD_MEM_CKSUM" />
+					<xtce:Enumeration value="4358" label="COD_MEM_DUMP" />
+					<xtce:Enumeration value="4359" label="COD_TABLE_DUMP" />
+					<xtce:Enumeration value="4360" label="COD_MEM_UPLOAD_RESET" />
+					<xtce:Enumeration value="4361" label="COD_TABLE_PATCH" />
+					<xtce:Enumeration value="4608" label="COD_FDIR_CONFIG" />
+					<xtce:Enumeration value="4609" label="COD_SAFE" />
+					<xtce:Enumeration value="4864" label="COD_PARAMETER_SET" />
+					<xtce:Enumeration value="4865" label="COD_FLOAT_PARAMETER_SET" />
+					<xtce:Enumeration value="4866" label="COD_MODE_SET" />
+					<xtce:Enumeration value="4867" label="COD_CLR_LATCHED_MULTI" />
+					<xtce:Enumeration value="4868" label="COD_CLR_LATCHED_SINGLE" />
+					<xtce:Enumeration value="4869" label="COD_EVENT_CTRL" />
+					<xtce:Enumeration value="5120" label="COD_RTS_START" />
+					<xtce:Enumeration value="5121" label="COD_RTS_STOP" />
+					<xtce:Enumeration value="5376" label="COD_SCIENCE_CONFIGURE" />
+					<xtce:Enumeration value="5377" label="COD_OBSIID_SET" />
+					<xtce:Enumeration value="5632" label="COD_DIAGNOSTIC" />
+					<xtce:Enumeration value="5633" label="COD_MARKER_SET" />
+					<xtce:Enumeration value="5634" label="COD_EDAC_TEST" />
+					<xtce:Enumeration value="5888" label="COD_TLM_RATE" />
+					<xtce:Enumeration value="6144" label="COD_MRAM_WRITE_PROTECT" />
+					<xtce:Enumeration value="6145" label="COD_HEATER_CONTROL_ENABLE" />
+					<xtce:Enumeration value="6146" label="COD_HEATER_CONTROL_DISABLE" />
+					<xtce:Enumeration value="6400" label="COD_HVPS_MASTER" />
+					<xtce:Enumeration value="6401" label="COD_HVPS_RAW" />
+					<xtce:Enumeration value="6402" label="COD_HVPS_ENABLE" />
+					<xtce:Enumeration value="6403" label="COD_HVPS_DISABLE" />
+					<xtce:Enumeration value="6656" label="COD_HV_DAC_RAMP_RAW" />
+					<xtce:Enumeration value="6657" label="COD_SSDO_RAMP" />
+					<xtce:Enumeration value="6658" label="COD_SSDB_RAMP" />
+					<xtce:Enumeration value="6659" label="COD_APDB_RAMP" />
+					<xtce:Enumeration value="6660" label="COD_APDB2_RAMP" />
+					<xtce:Enumeration value="6661" label="COD_STRMCP_RAMP" />
+					<xtce:Enumeration value="6662" label="COD_STPMCP_RAMP" />
+					<xtce:Enumeration value="6663" label="COD_STPOG_RAMP" />
+					<xtce:Enumeration value="6664" label="COD_ESAA_RAMP" />
+					<xtce:Enumeration value="6665" label="COD_ESAB_RAMP" />
+					<xtce:Enumeration value="6666" label="COD_IOBULK_RAMP" />
+					<xtce:Enumeration value="6912" label="COD_SSDO_RAMP_REL" />
+					<xtce:Enumeration value="6913" label="COD_SSDB_RAMP_REL" />
+					<xtce:Enumeration value="6914" label="COD_APDB_RAMP_REL" />
+					<xtce:Enumeration value="6915" label="COD_APDB2_RAMP_REL" />
+					<xtce:Enumeration value="6916" label="COD_STRMCP_RAMP_REL" />
+					<xtce:Enumeration value="6917" label="COD_STPMCP_RAMP_REL" />
+					<xtce:Enumeration value="6918" label="COD_STPOG_RAMP_REL" />
+					<xtce:Enumeration value="6919" label="COD_ESAA_RAMP_REL" />
+					<xtce:Enumeration value="6920" label="COD_ESAB_RAMP_REL" />
+					<xtce:Enumeration value="6921" label="COD_IOBULK_RAMP_REL" />
+					<xtce:Enumeration value="7168" label="COD_RTS_CONDITIONAL_WAIT" />
+					<xtce:Enumeration value="7424" label="COD_FEE_RAW" />
+					<xtce:Enumeration value="65278" label="COD_TIME_AND_STATUS" />
+				</xtce:EnumerationList>
+			</xtce:EnumeratedParameterType>
+			<xtce:IntegerParameterType name="COD_RTS.TIME_REMAINING_14" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="11" encoding="unsigned" />
+			</xtce:IntegerParameterType>
+			<xtce:IntegerParameterType name="COD_RTS.RTS_ID_15" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="8" encoding="unsigned" />
+			</xtce:IntegerParameterType>
+			<xtce:EnumeratedParameterType name="COD_RTS.STATE_15" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="3" encoding="unsigned" />
+				<xtce:EnumerationList>
+					<xtce:Enumeration value="0" label="UNUSED" />
+					<xtce:Enumeration value="1" label="PRIMED" />
+					<xtce:Enumeration value="2" label="STARTED" />
+					<xtce:Enumeration value="3" label="RUN" />
+					<xtce:Enumeration value="4" label="SUSPEND" />
+					<xtce:Enumeration value="5" label="STOP" />
+					<xtce:Enumeration value="6" label="EVAL" />
+					<xtce:Enumeration value="7" label="DISABLE" />
+				</xtce:EnumerationList>
+			</xtce:EnumeratedParameterType>
+			<xtce:IntegerParameterType name="COD_RTS.NUM_COMMANDS_15" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="8" encoding="unsigned" />
+			</xtce:IntegerParameterType>
+			<xtce:IntegerParameterType name="COD_RTS.COMMANDS_EXECUTED_15" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="8" encoding="unsigned" />
+			</xtce:IntegerParameterType>
+			<xtce:IntegerParameterType name="COD_RTS.COMMAND_OFFSET_15" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="10" encoding="unsigned" />
+			</xtce:IntegerParameterType>
+			<xtce:EnumeratedParameterType name="COD_RTS.NEXT_OPCODE_15" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="16" encoding="unsigned" />
+				<xtce:EnumerationList>
+					<xtce:Enumeration value="0" label="NONE" />
+					<xtce:Enumeration value="4096" label="COD_NOOP" />
+					<xtce:Enumeration value="4097" label="COD_RESET" />
+					<xtce:Enumeration value="4098" label="COD_SHUTDOWN" />
+					<xtce:Enumeration value="4353" label="COD_MEM_POKE" />
+					<xtce:Enumeration value="4354" label="COD_MEM_PEEK" />
+					<xtce:Enumeration value="4355" label="COD_MEM_UPLOAD" />
+					<xtce:Enumeration value="4356" label="COD_MEM_COPY" />
+					<xtce:Enumeration value="4357" label="COD_MEM_CKSUM" />
+					<xtce:Enumeration value="4358" label="COD_MEM_DUMP" />
+					<xtce:Enumeration value="4359" label="COD_TABLE_DUMP" />
+					<xtce:Enumeration value="4360" label="COD_MEM_UPLOAD_RESET" />
+					<xtce:Enumeration value="4361" label="COD_TABLE_PATCH" />
+					<xtce:Enumeration value="4608" label="COD_FDIR_CONFIG" />
+					<xtce:Enumeration value="4609" label="COD_SAFE" />
+					<xtce:Enumeration value="4864" label="COD_PARAMETER_SET" />
+					<xtce:Enumeration value="4865" label="COD_FLOAT_PARAMETER_SET" />
+					<xtce:Enumeration value="4866" label="COD_MODE_SET" />
+					<xtce:Enumeration value="4867" label="COD_CLR_LATCHED_MULTI" />
+					<xtce:Enumeration value="4868" label="COD_CLR_LATCHED_SINGLE" />
+					<xtce:Enumeration value="4869" label="COD_EVENT_CTRL" />
+					<xtce:Enumeration value="5120" label="COD_RTS_START" />
+					<xtce:Enumeration value="5121" label="COD_RTS_STOP" />
+					<xtce:Enumeration value="5376" label="COD_SCIENCE_CONFIGURE" />
+					<xtce:Enumeration value="5377" label="COD_OBSIID_SET" />
+					<xtce:Enumeration value="5632" label="COD_DIAGNOSTIC" />
+					<xtce:Enumeration value="5633" label="COD_MARKER_SET" />
+					<xtce:Enumeration value="5634" label="COD_EDAC_TEST" />
+					<xtce:Enumeration value="5888" label="COD_TLM_RATE" />
+					<xtce:Enumeration value="6144" label="COD_MRAM_WRITE_PROTECT" />
+					<xtce:Enumeration value="6145" label="COD_HEATER_CONTROL_ENABLE" />
+					<xtce:Enumeration value="6146" label="COD_HEATER_CONTROL_DISABLE" />
+					<xtce:Enumeration value="6400" label="COD_HVPS_MASTER" />
+					<xtce:Enumeration value="6401" label="COD_HVPS_RAW" />
+					<xtce:Enumeration value="6402" label="COD_HVPS_ENABLE" />
+					<xtce:Enumeration value="6403" label="COD_HVPS_DISABLE" />
+					<xtce:Enumeration value="6656" label="COD_HV_DAC_RAMP_RAW" />
+					<xtce:Enumeration value="6657" label="COD_SSDO_RAMP" />
+					<xtce:Enumeration value="6658" label="COD_SSDB_RAMP" />
+					<xtce:Enumeration value="6659" label="COD_APDB_RAMP" />
+					<xtce:Enumeration value="6660" label="COD_APDB2_RAMP" />
+					<xtce:Enumeration value="6661" label="COD_STRMCP_RAMP" />
+					<xtce:Enumeration value="6662" label="COD_STPMCP_RAMP" />
+					<xtce:Enumeration value="6663" label="COD_STPOG_RAMP" />
+					<xtce:Enumeration value="6664" label="COD_ESAA_RAMP" />
+					<xtce:Enumeration value="6665" label="COD_ESAB_RAMP" />
+					<xtce:Enumeration value="6666" label="COD_IOBULK_RAMP" />
+					<xtce:Enumeration value="6912" label="COD_SSDO_RAMP_REL" />
+					<xtce:Enumeration value="6913" label="COD_SSDB_RAMP_REL" />
+					<xtce:Enumeration value="6914" label="COD_APDB_RAMP_REL" />
+					<xtce:Enumeration value="6915" label="COD_APDB2_RAMP_REL" />
+					<xtce:Enumeration value="6916" label="COD_STRMCP_RAMP_REL" />
+					<xtce:Enumeration value="6917" label="COD_STPMCP_RAMP_REL" />
+					<xtce:Enumeration value="6918" label="COD_STPOG_RAMP_REL" />
+					<xtce:Enumeration value="6919" label="COD_ESAA_RAMP_REL" />
+					<xtce:Enumeration value="6920" label="COD_ESAB_RAMP_REL" />
+					<xtce:Enumeration value="6921" label="COD_IOBULK_RAMP_REL" />
+					<xtce:Enumeration value="7168" label="COD_RTS_CONDITIONAL_WAIT" />
+					<xtce:Enumeration value="7424" label="COD_FEE_RAW" />
+					<xtce:Enumeration value="65278" label="COD_TIME_AND_STATUS" />
+				</xtce:EnumerationList>
+			</xtce:EnumeratedParameterType>
+			<xtce:IntegerParameterType name="COD_RTS.TIME_REMAINING_15" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="11" encoding="unsigned" />
+			</xtce:IntegerParameterType>
+			<xtce:IntegerParameterType name="COD_RTS.RTS_ID_16" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="8" encoding="unsigned" />
+			</xtce:IntegerParameterType>
+			<xtce:EnumeratedParameterType name="COD_RTS.STATE_16" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="3" encoding="unsigned" />
+				<xtce:EnumerationList>
+					<xtce:Enumeration value="0" label="UNUSED" />
+					<xtce:Enumeration value="1" label="PRIMED" />
+					<xtce:Enumeration value="2" label="STARTED" />
+					<xtce:Enumeration value="3" label="RUN" />
+					<xtce:Enumeration value="4" label="SUSPEND" />
+					<xtce:Enumeration value="5" label="STOP" />
+					<xtce:Enumeration value="6" label="EVAL" />
+					<xtce:Enumeration value="7" label="DISABLE" />
+				</xtce:EnumerationList>
+			</xtce:EnumeratedParameterType>
+			<xtce:IntegerParameterType name="COD_RTS.NUM_COMMANDS_16" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="8" encoding="unsigned" />
+			</xtce:IntegerParameterType>
+			<xtce:IntegerParameterType name="COD_RTS.COMMANDS_EXECUTED_16" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="8" encoding="unsigned" />
+			</xtce:IntegerParameterType>
+			<xtce:IntegerParameterType name="COD_RTS.COMMAND_OFFSET_16" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="10" encoding="unsigned" />
+			</xtce:IntegerParameterType>
+			<xtce:EnumeratedParameterType name="COD_RTS.NEXT_OPCODE_16" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="16" encoding="unsigned" />
+				<xtce:EnumerationList>
+					<xtce:Enumeration value="0" label="NONE" />
+					<xtce:Enumeration value="4096" label="COD_NOOP" />
+					<xtce:Enumeration value="4097" label="COD_RESET" />
+					<xtce:Enumeration value="4098" label="COD_SHUTDOWN" />
+					<xtce:Enumeration value="4353" label="COD_MEM_POKE" />
+					<xtce:Enumeration value="4354" label="COD_MEM_PEEK" />
+					<xtce:Enumeration value="4355" label="COD_MEM_UPLOAD" />
+					<xtce:Enumeration value="4356" label="COD_MEM_COPY" />
+					<xtce:Enumeration value="4357" label="COD_MEM_CKSUM" />
+					<xtce:Enumeration value="4358" label="COD_MEM_DUMP" />
+					<xtce:Enumeration value="4359" label="COD_TABLE_DUMP" />
+					<xtce:Enumeration value="4360" label="COD_MEM_UPLOAD_RESET" />
+					<xtce:Enumeration value="4361" label="COD_TABLE_PATCH" />
+					<xtce:Enumeration value="4608" label="COD_FDIR_CONFIG" />
+					<xtce:Enumeration value="4609" label="COD_SAFE" />
+					<xtce:Enumeration value="4864" label="COD_PARAMETER_SET" />
+					<xtce:Enumeration value="4865" label="COD_FLOAT_PARAMETER_SET" />
+					<xtce:Enumeration value="4866" label="COD_MODE_SET" />
+					<xtce:Enumeration value="4867" label="COD_CLR_LATCHED_MULTI" />
+					<xtce:Enumeration value="4868" label="COD_CLR_LATCHED_SINGLE" />
+					<xtce:Enumeration value="4869" label="COD_EVENT_CTRL" />
+					<xtce:Enumeration value="5120" label="COD_RTS_START" />
+					<xtce:Enumeration value="5121" label="COD_RTS_STOP" />
+					<xtce:Enumeration value="5376" label="COD_SCIENCE_CONFIGURE" />
+					<xtce:Enumeration value="5377" label="COD_OBSIID_SET" />
+					<xtce:Enumeration value="5632" label="COD_DIAGNOSTIC" />
+					<xtce:Enumeration value="5633" label="COD_MARKER_SET" />
+					<xtce:Enumeration value="5634" label="COD_EDAC_TEST" />
+					<xtce:Enumeration value="5888" label="COD_TLM_RATE" />
+					<xtce:Enumeration value="6144" label="COD_MRAM_WRITE_PROTECT" />
+					<xtce:Enumeration value="6145" label="COD_HEATER_CONTROL_ENABLE" />
+					<xtce:Enumeration value="6146" label="COD_HEATER_CONTROL_DISABLE" />
+					<xtce:Enumeration value="6400" label="COD_HVPS_MASTER" />
+					<xtce:Enumeration value="6401" label="COD_HVPS_RAW" />
+					<xtce:Enumeration value="6402" label="COD_HVPS_ENABLE" />
+					<xtce:Enumeration value="6403" label="COD_HVPS_DISABLE" />
+					<xtce:Enumeration value="6656" label="COD_HV_DAC_RAMP_RAW" />
+					<xtce:Enumeration value="6657" label="COD_SSDO_RAMP" />
+					<xtce:Enumeration value="6658" label="COD_SSDB_RAMP" />
+					<xtce:Enumeration value="6659" label="COD_APDB_RAMP" />
+					<xtce:Enumeration value="6660" label="COD_APDB2_RAMP" />
+					<xtce:Enumeration value="6661" label="COD_STRMCP_RAMP" />
+					<xtce:Enumeration value="6662" label="COD_STPMCP_RAMP" />
+					<xtce:Enumeration value="6663" label="COD_STPOG_RAMP" />
+					<xtce:Enumeration value="6664" label="COD_ESAA_RAMP" />
+					<xtce:Enumeration value="6665" label="COD_ESAB_RAMP" />
+					<xtce:Enumeration value="6666" label="COD_IOBULK_RAMP" />
+					<xtce:Enumeration value="6912" label="COD_SSDO_RAMP_REL" />
+					<xtce:Enumeration value="6913" label="COD_SSDB_RAMP_REL" />
+					<xtce:Enumeration value="6914" label="COD_APDB_RAMP_REL" />
+					<xtce:Enumeration value="6915" label="COD_APDB2_RAMP_REL" />
+					<xtce:Enumeration value="6916" label="COD_STRMCP_RAMP_REL" />
+					<xtce:Enumeration value="6917" label="COD_STPMCP_RAMP_REL" />
+					<xtce:Enumeration value="6918" label="COD_STPOG_RAMP_REL" />
+					<xtce:Enumeration value="6919" label="COD_ESAA_RAMP_REL" />
+					<xtce:Enumeration value="6920" label="COD_ESAB_RAMP_REL" />
+					<xtce:Enumeration value="6921" label="COD_IOBULK_RAMP_REL" />
+					<xtce:Enumeration value="7168" label="COD_RTS_CONDITIONAL_WAIT" />
+					<xtce:Enumeration value="7424" label="COD_FEE_RAW" />
+					<xtce:Enumeration value="65278" label="COD_TIME_AND_STATUS" />
+				</xtce:EnumerationList>
+			</xtce:EnumeratedParameterType>
+			<xtce:IntegerParameterType name="COD_RTS.TIME_REMAINING_16" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="11" encoding="unsigned" />
+			</xtce:IntegerParameterType>
+			<xtce:IntegerParameterType name="COD_RTS.CHKSUM" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="16" encoding="unsigned" />
+			</xtce:IntegerParameterType>
 		</xtce:ParameterTypeSet>
 		<xtce:ParameterSet>
 			<xtce:Parameter name="VERSION" parameterTypeRef="VERSION">
@@ -4583,6 +6092,357 @@ WHEN THIS ARRAY IS TOO LARGE FOR A SINGLE CCSDS PACKET, CODICE WILL UTILIZE THE 
 			<xtce:Parameter name="COD_HI_INST_COUNTS_PRIORITIES.CHKSUM" parameterTypeRef="COD_HI_INST_COUNTS_PRIORITIES.CHKSUM">
 				<xtce:LongDescription>PACKET CHECKSUM</xtce:LongDescription>
 			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.SHCOARSE" parameterTypeRef="COD_RTS.SHCOARSE" shortDescription="S/C TIME - SECONDS">
+				<xtce:LongDescription>EUROPA CLIPPER SECONDARY HEADER - WHOLE-SECONDS PART OF SCLK</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.PACKET_VERSION" parameterTypeRef="COD_RTS.PACKET_VERSION" shortDescription="PACKET VERSION">
+				<xtce:LongDescription>PACKET VERSION - THIS WILL BE INCREMENTED EACH TIME THE FORMAT OF THE PACKET CHANGES.</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.NUM_ACTIVE" parameterTypeRef="COD_RTS.NUM_ACTIVE" shortDescription="NUMBER OF ACTIVE RTSS">
+				<xtce:LongDescription>TOTAL NUMBER OF ACTIVE RTSS IN THE SYSTEM.  ONLY THIS NUMBER OF RTSS ARE REPORTED IN THE FOLLOWING FIELDS (I.E. THIS IS A VARIABLE LENGTH PACKET)</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.SPARE" parameterTypeRef="COD_RTS.SPARE" shortDescription="SPARE FOR ALIGNMENT">
+				<xtce:LongDescription>SPARE FOR ALIGNMENT</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.RTS_ID_01" parameterTypeRef="COD_RTS.RTS_ID_01" shortDescription="RTS ID">
+				<xtce:LongDescription>RTS ID OF THIS ACTIVE RTS.  IDS USED 1-BASED INDEXING</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.STATE_01" parameterTypeRef="COD_RTS.STATE_01" shortDescription="EXECUTION STATE">
+				<xtce:LongDescription>EXECUTION STATE OF THIS RTS.  SINCE ONLY ACTIVE RTSS ARE REPORTED IN THIS PACKET, THIS FIELD SHOULD ONLY EVER SHOW STARTED, RUN, EVAL, OR SUSPEND.  WITHIN THAT LIST, STARTED AND EVAL ARE TRANSITIONAL STATES SO WILL LIKELY NEVER BE REPORTED HERE.</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.NUM_COMMANDS_01" parameterTypeRef="COD_RTS.NUM_COMMANDS_01" shortDescription="TOTAL NUMBER OF COMMANDS IN THE RTS">
+				<xtce:LongDescription>TOTAL NUMBER OF COMMANDS STORED IN THE RTS</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.COMMANDS_EXECUTED_01" parameterTypeRef="COD_RTS.COMMANDS_EXECUTED_01" shortDescription="NUMBER OF COMMANDS ALREADY EXECUTED">
+				<xtce:LongDescription>NUMBER OF COMMANDS ALREADY EXECUTED</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.COMMAND_OFFSET_01" parameterTypeRef="COD_RTS.COMMAND_OFFSET_01" shortDescription="CURRENT OFFSET INTO THE RTS BUFFER">
+				<xtce:LongDescription>BYTE OFFSET INTO THE RTS BUFFER FOR THE NEXT COMMAND</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.NEXT_OPCODE_01" parameterTypeRef="COD_RTS.NEXT_OPCODE_01" shortDescription="NEXT OPCODE TO EXECUTE">
+				<xtce:LongDescription>OPCODE OF THE NEXT COMMAND TO EXECUTE ONCE THE CURRENT DELAY EXPIRES</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.TIME_REMAINING_01" parameterTypeRef="COD_RTS.TIME_REMAINING_01" shortDescription="TIME REMAINING BEFORE EXECUTING THE NEXT COMMAND">
+				<xtce:LongDescription>TIME REMAINING UNTIL THE NEXT COMMAND IS EXECUTED.  IN THE CASE WHERE THE CURRENT COMMAND IS A CONDITIONAL WAIT, THIS TIME IS THE MAXIMUM TIME REMAINING, BUT THE RTS WILL CONTINUE AS SOON AS THE CONDITION IS SATISFIED.</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.RTS_ID_02" parameterTypeRef="COD_RTS.RTS_ID_02" shortDescription="RTS ID">
+				<xtce:LongDescription>RTS ID OF THIS ACTIVE RTS.  IDS USED 1-BASED INDEXING</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.STATE_02" parameterTypeRef="COD_RTS.STATE_02" shortDescription="EXECUTION STATE">
+				<xtce:LongDescription>EXECUTION STATE OF THIS RTS.  SINCE ONLY ACTIVE RTSS ARE REPORTED IN THIS PACKET, THIS FIELD SHOULD ONLY EVER SHOW STARTED, RUN, EVAL, OR SUSPEND.  WITHIN THAT LIST, STARTED AND EVAL ARE TRANSITIONAL STATES SO WILL LIKELY NEVER BE REPORTED HERE.</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.NUM_COMMANDS_02" parameterTypeRef="COD_RTS.NUM_COMMANDS_02" shortDescription="TOTAL NUMBER OF COMMANDS IN THE RTS">
+				<xtce:LongDescription>TOTAL NUMBER OF COMMANDS STORED IN THE RTS</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.COMMANDS_EXECUTED_02" parameterTypeRef="COD_RTS.COMMANDS_EXECUTED_02" shortDescription="NUMBER OF COMMANDS ALREADY EXECUTED">
+				<xtce:LongDescription>NUMBER OF COMMANDS ALREADY EXECUTED</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.COMMAND_OFFSET_02" parameterTypeRef="COD_RTS.COMMAND_OFFSET_02" shortDescription="CURRENT OFFSET INTO THE RTS BUFFER">
+				<xtce:LongDescription>BYTE OFFSET INTO THE RTS BUFFER FOR THE NEXT COMMAND</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.NEXT_OPCODE_02" parameterTypeRef="COD_RTS.NEXT_OPCODE_02" shortDescription="NEXT OPCODE TO EXECUTE">
+				<xtce:LongDescription>OPCODE OF THE NEXT COMMAND TO EXECUTE ONCE THE CURRENT DELAY EXPIRES</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.TIME_REMAINING_02" parameterTypeRef="COD_RTS.TIME_REMAINING_02" shortDescription="TIME REMAINING BEFORE EXECUTING THE NEXT COMMAND">
+				<xtce:LongDescription>TIME REMAINING UNTIL THE NEXT COMMAND IS EXECUTED.  IN THE CASE WHERE THE CURRENT COMMAND IS A CONDITIONAL WAIT, THIS TIME IS THE MAXIMUM TIME REMAINING, BUT THE RTS WILL CONTINUE AS SOON AS THE CONDITION IS SATISFIED.</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.RTS_ID_03" parameterTypeRef="COD_RTS.RTS_ID_03" shortDescription="RTS ID">
+				<xtce:LongDescription>RTS ID OF THIS ACTIVE RTS.  IDS USED 1-BASED INDEXING</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.STATE_03" parameterTypeRef="COD_RTS.STATE_03" shortDescription="EXECUTION STATE">
+				<xtce:LongDescription>EXECUTION STATE OF THIS RTS.  SINCE ONLY ACTIVE RTSS ARE REPORTED IN THIS PACKET, THIS FIELD SHOULD ONLY EVER SHOW STARTED, RUN, EVAL, OR SUSPEND.  WITHIN THAT LIST, STARTED AND EVAL ARE TRANSITIONAL STATES SO WILL LIKELY NEVER BE REPORTED HERE.</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.NUM_COMMANDS_03" parameterTypeRef="COD_RTS.NUM_COMMANDS_03" shortDescription="TOTAL NUMBER OF COMMANDS IN THE RTS">
+				<xtce:LongDescription>TOTAL NUMBER OF COMMANDS STORED IN THE RTS</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.COMMANDS_EXECUTED_03" parameterTypeRef="COD_RTS.COMMANDS_EXECUTED_03" shortDescription="NUMBER OF COMMANDS ALREADY EXECUTED">
+				<xtce:LongDescription>NUMBER OF COMMANDS ALREADY EXECUTED</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.COMMAND_OFFSET_03" parameterTypeRef="COD_RTS.COMMAND_OFFSET_03" shortDescription="CURRENT OFFSET INTO THE RTS BUFFER">
+				<xtce:LongDescription>BYTE OFFSET INTO THE RTS BUFFER FOR THE NEXT COMMAND</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.NEXT_OPCODE_03" parameterTypeRef="COD_RTS.NEXT_OPCODE_03" shortDescription="NEXT OPCODE TO EXECUTE">
+				<xtce:LongDescription>OPCODE OF THE NEXT COMMAND TO EXECUTE ONCE THE CURRENT DELAY EXPIRES</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.TIME_REMAINING_03" parameterTypeRef="COD_RTS.TIME_REMAINING_03" shortDescription="TIME REMAINING BEFORE EXECUTING THE NEXT COMMAND">
+				<xtce:LongDescription>TIME REMAINING UNTIL THE NEXT COMMAND IS EXECUTED.  IN THE CASE WHERE THE CURRENT COMMAND IS A CONDITIONAL WAIT, THIS TIME IS THE MAXIMUM TIME REMAINING, BUT THE RTS WILL CONTINUE AS SOON AS THE CONDITION IS SATISFIED.</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.RTS_ID_04" parameterTypeRef="COD_RTS.RTS_ID_04" shortDescription="RTS ID">
+				<xtce:LongDescription>RTS ID OF THIS ACTIVE RTS.  IDS USED 1-BASED INDEXING</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.STATE_04" parameterTypeRef="COD_RTS.STATE_04" shortDescription="EXECUTION STATE">
+				<xtce:LongDescription>EXECUTION STATE OF THIS RTS.  SINCE ONLY ACTIVE RTSS ARE REPORTED IN THIS PACKET, THIS FIELD SHOULD ONLY EVER SHOW STARTED, RUN, EVAL, OR SUSPEND.  WITHIN THAT LIST, STARTED AND EVAL ARE TRANSITIONAL STATES SO WILL LIKELY NEVER BE REPORTED HERE.</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.NUM_COMMANDS_04" parameterTypeRef="COD_RTS.NUM_COMMANDS_04" shortDescription="TOTAL NUMBER OF COMMANDS IN THE RTS">
+				<xtce:LongDescription>TOTAL NUMBER OF COMMANDS STORED IN THE RTS</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.COMMANDS_EXECUTED_04" parameterTypeRef="COD_RTS.COMMANDS_EXECUTED_04" shortDescription="NUMBER OF COMMANDS ALREADY EXECUTED">
+				<xtce:LongDescription>NUMBER OF COMMANDS ALREADY EXECUTED</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.COMMAND_OFFSET_04" parameterTypeRef="COD_RTS.COMMAND_OFFSET_04" shortDescription="CURRENT OFFSET INTO THE RTS BUFFER">
+				<xtce:LongDescription>BYTE OFFSET INTO THE RTS BUFFER FOR THE NEXT COMMAND</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.NEXT_OPCODE_04" parameterTypeRef="COD_RTS.NEXT_OPCODE_04" shortDescription="NEXT OPCODE TO EXECUTE">
+				<xtce:LongDescription>OPCODE OF THE NEXT COMMAND TO EXECUTE ONCE THE CURRENT DELAY EXPIRES</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.TIME_REMAINING_04" parameterTypeRef="COD_RTS.TIME_REMAINING_04" shortDescription="TIME REMAINING BEFORE EXECUTING THE NEXT COMMAND">
+				<xtce:LongDescription>TIME REMAINING UNTIL THE NEXT COMMAND IS EXECUTED.  IN THE CASE WHERE THE CURRENT COMMAND IS A CONDITIONAL WAIT, THIS TIME IS THE MAXIMUM TIME REMAINING, BUT THE RTS WILL CONTINUE AS SOON AS THE CONDITION IS SATISFIED.</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.RTS_ID_05" parameterTypeRef="COD_RTS.RTS_ID_05" shortDescription="RTS ID">
+				<xtce:LongDescription>RTS ID OF THIS ACTIVE RTS.  IDS USED 1-BASED INDEXING</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.STATE_05" parameterTypeRef="COD_RTS.STATE_05" shortDescription="EXECUTION STATE">
+				<xtce:LongDescription>EXECUTION STATE OF THIS RTS.  SINCE ONLY ACTIVE RTSS ARE REPORTED IN THIS PACKET, THIS FIELD SHOULD ONLY EVER SHOW STARTED, RUN, EVAL, OR SUSPEND.  WITHIN THAT LIST, STARTED AND EVAL ARE TRANSITIONAL STATES SO WILL LIKELY NEVER BE REPORTED HERE.</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.NUM_COMMANDS_05" parameterTypeRef="COD_RTS.NUM_COMMANDS_05" shortDescription="TOTAL NUMBER OF COMMANDS IN THE RTS">
+				<xtce:LongDescription>TOTAL NUMBER OF COMMANDS STORED IN THE RTS</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.COMMANDS_EXECUTED_05" parameterTypeRef="COD_RTS.COMMANDS_EXECUTED_05" shortDescription="NUMBER OF COMMANDS ALREADY EXECUTED">
+				<xtce:LongDescription>NUMBER OF COMMANDS ALREADY EXECUTED</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.COMMAND_OFFSET_05" parameterTypeRef="COD_RTS.COMMAND_OFFSET_05" shortDescription="CURRENT OFFSET INTO THE RTS BUFFER">
+				<xtce:LongDescription>BYTE OFFSET INTO THE RTS BUFFER FOR THE NEXT COMMAND</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.NEXT_OPCODE_05" parameterTypeRef="COD_RTS.NEXT_OPCODE_05" shortDescription="NEXT OPCODE TO EXECUTE">
+				<xtce:LongDescription>OPCODE OF THE NEXT COMMAND TO EXECUTE ONCE THE CURRENT DELAY EXPIRES</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.TIME_REMAINING_05" parameterTypeRef="COD_RTS.TIME_REMAINING_05" shortDescription="TIME REMAINING BEFORE EXECUTING THE NEXT COMMAND">
+				<xtce:LongDescription>TIME REMAINING UNTIL THE NEXT COMMAND IS EXECUTED.  IN THE CASE WHERE THE CURRENT COMMAND IS A CONDITIONAL WAIT, THIS TIME IS THE MAXIMUM TIME REMAINING, BUT THE RTS WILL CONTINUE AS SOON AS THE CONDITION IS SATISFIED.</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.RTS_ID_06" parameterTypeRef="COD_RTS.RTS_ID_06" shortDescription="RTS ID">
+				<xtce:LongDescription>RTS ID OF THIS ACTIVE RTS.  IDS USED 1-BASED INDEXING</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.STATE_06" parameterTypeRef="COD_RTS.STATE_06" shortDescription="EXECUTION STATE">
+				<xtce:LongDescription>EXECUTION STATE OF THIS RTS.  SINCE ONLY ACTIVE RTSS ARE REPORTED IN THIS PACKET, THIS FIELD SHOULD ONLY EVER SHOW STARTED, RUN, EVAL, OR SUSPEND.  WITHIN THAT LIST, STARTED AND EVAL ARE TRANSITIONAL STATES SO WILL LIKELY NEVER BE REPORTED HERE.</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.NUM_COMMANDS_06" parameterTypeRef="COD_RTS.NUM_COMMANDS_06" shortDescription="TOTAL NUMBER OF COMMANDS IN THE RTS">
+				<xtce:LongDescription>TOTAL NUMBER OF COMMANDS STORED IN THE RTS</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.COMMANDS_EXECUTED_06" parameterTypeRef="COD_RTS.COMMANDS_EXECUTED_06" shortDescription="NUMBER OF COMMANDS ALREADY EXECUTED">
+				<xtce:LongDescription>NUMBER OF COMMANDS ALREADY EXECUTED</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.COMMAND_OFFSET_06" parameterTypeRef="COD_RTS.COMMAND_OFFSET_06" shortDescription="CURRENT OFFSET INTO THE RTS BUFFER">
+				<xtce:LongDescription>BYTE OFFSET INTO THE RTS BUFFER FOR THE NEXT COMMAND</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.NEXT_OPCODE_06" parameterTypeRef="COD_RTS.NEXT_OPCODE_06" shortDescription="NEXT OPCODE TO EXECUTE">
+				<xtce:LongDescription>OPCODE OF THE NEXT COMMAND TO EXECUTE ONCE THE CURRENT DELAY EXPIRES</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.TIME_REMAINING_06" parameterTypeRef="COD_RTS.TIME_REMAINING_06" shortDescription="TIME REMAINING BEFORE EXECUTING THE NEXT COMMAND">
+				<xtce:LongDescription>TIME REMAINING UNTIL THE NEXT COMMAND IS EXECUTED.  IN THE CASE WHERE THE CURRENT COMMAND IS A CONDITIONAL WAIT, THIS TIME IS THE MAXIMUM TIME REMAINING, BUT THE RTS WILL CONTINUE AS SOON AS THE CONDITION IS SATISFIED.</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.RTS_ID_07" parameterTypeRef="COD_RTS.RTS_ID_07" shortDescription="RTS ID">
+				<xtce:LongDescription>RTS ID OF THIS ACTIVE RTS.  IDS USED 1-BASED INDEXING</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.STATE_07" parameterTypeRef="COD_RTS.STATE_07" shortDescription="EXECUTION STATE">
+				<xtce:LongDescription>EXECUTION STATE OF THIS RTS.  SINCE ONLY ACTIVE RTSS ARE REPORTED IN THIS PACKET, THIS FIELD SHOULD ONLY EVER SHOW STARTED, RUN, EVAL, OR SUSPEND.  WITHIN THAT LIST, STARTED AND EVAL ARE TRANSITIONAL STATES SO WILL LIKELY NEVER BE REPORTED HERE.</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.NUM_COMMANDS_07" parameterTypeRef="COD_RTS.NUM_COMMANDS_07" shortDescription="TOTAL NUMBER OF COMMANDS IN THE RTS">
+				<xtce:LongDescription>TOTAL NUMBER OF COMMANDS STORED IN THE RTS</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.COMMANDS_EXECUTED_07" parameterTypeRef="COD_RTS.COMMANDS_EXECUTED_07" shortDescription="NUMBER OF COMMANDS ALREADY EXECUTED">
+				<xtce:LongDescription>NUMBER OF COMMANDS ALREADY EXECUTED</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.COMMAND_OFFSET_07" parameterTypeRef="COD_RTS.COMMAND_OFFSET_07" shortDescription="CURRENT OFFSET INTO THE RTS BUFFER">
+				<xtce:LongDescription>BYTE OFFSET INTO THE RTS BUFFER FOR THE NEXT COMMAND</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.NEXT_OPCODE_07" parameterTypeRef="COD_RTS.NEXT_OPCODE_07" shortDescription="NEXT OPCODE TO EXECUTE">
+				<xtce:LongDescription>OPCODE OF THE NEXT COMMAND TO EXECUTE ONCE THE CURRENT DELAY EXPIRES</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.TIME_REMAINING_07" parameterTypeRef="COD_RTS.TIME_REMAINING_07" shortDescription="TIME REMAINING BEFORE EXECUTING THE NEXT COMMAND">
+				<xtce:LongDescription>TIME REMAINING UNTIL THE NEXT COMMAND IS EXECUTED.  IN THE CASE WHERE THE CURRENT COMMAND IS A CONDITIONAL WAIT, THIS TIME IS THE MAXIMUM TIME REMAINING, BUT THE RTS WILL CONTINUE AS SOON AS THE CONDITION IS SATISFIED.</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.RTS_ID_08" parameterTypeRef="COD_RTS.RTS_ID_08" shortDescription="RTS ID">
+				<xtce:LongDescription>RTS ID OF THIS ACTIVE RTS.  IDS USED 1-BASED INDEXING</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.STATE_08" parameterTypeRef="COD_RTS.STATE_08" shortDescription="EXECUTION STATE">
+				<xtce:LongDescription>EXECUTION STATE OF THIS RTS.  SINCE ONLY ACTIVE RTSS ARE REPORTED IN THIS PACKET, THIS FIELD SHOULD ONLY EVER SHOW STARTED, RUN, EVAL, OR SUSPEND.  WITHIN THAT LIST, STARTED AND EVAL ARE TRANSITIONAL STATES SO WILL LIKELY NEVER BE REPORTED HERE.</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.NUM_COMMANDS_08" parameterTypeRef="COD_RTS.NUM_COMMANDS_08" shortDescription="TOTAL NUMBER OF COMMANDS IN THE RTS">
+				<xtce:LongDescription>TOTAL NUMBER OF COMMANDS STORED IN THE RTS</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.COMMANDS_EXECUTED_08" parameterTypeRef="COD_RTS.COMMANDS_EXECUTED_08" shortDescription="NUMBER OF COMMANDS ALREADY EXECUTED">
+				<xtce:LongDescription>NUMBER OF COMMANDS ALREADY EXECUTED</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.COMMAND_OFFSET_08" parameterTypeRef="COD_RTS.COMMAND_OFFSET_08" shortDescription="CURRENT OFFSET INTO THE RTS BUFFER">
+				<xtce:LongDescription>BYTE OFFSET INTO THE RTS BUFFER FOR THE NEXT COMMAND</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.NEXT_OPCODE_08" parameterTypeRef="COD_RTS.NEXT_OPCODE_08" shortDescription="NEXT OPCODE TO EXECUTE">
+				<xtce:LongDescription>OPCODE OF THE NEXT COMMAND TO EXECUTE ONCE THE CURRENT DELAY EXPIRES</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.TIME_REMAINING_08" parameterTypeRef="COD_RTS.TIME_REMAINING_08" shortDescription="TIME REMAINING BEFORE EXECUTING THE NEXT COMMAND">
+				<xtce:LongDescription>TIME REMAINING UNTIL THE NEXT COMMAND IS EXECUTED.  IN THE CASE WHERE THE CURRENT COMMAND IS A CONDITIONAL WAIT, THIS TIME IS THE MAXIMUM TIME REMAINING, BUT THE RTS WILL CONTINUE AS SOON AS THE CONDITION IS SATISFIED.</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.RTS_ID_09" parameterTypeRef="COD_RTS.RTS_ID_09" shortDescription="RTS ID">
+				<xtce:LongDescription>RTS ID OF THIS ACTIVE RTS.  IDS USED 1-BASED INDEXING</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.STATE_09" parameterTypeRef="COD_RTS.STATE_09" shortDescription="EXECUTION STATE">
+				<xtce:LongDescription>EXECUTION STATE OF THIS RTS.  SINCE ONLY ACTIVE RTSS ARE REPORTED IN THIS PACKET, THIS FIELD SHOULD ONLY EVER SHOW STARTED, RUN, EVAL, OR SUSPEND.  WITHIN THAT LIST, STARTED AND EVAL ARE TRANSITIONAL STATES SO WILL LIKELY NEVER BE REPORTED HERE.</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.NUM_COMMANDS_09" parameterTypeRef="COD_RTS.NUM_COMMANDS_09" shortDescription="TOTAL NUMBER OF COMMANDS IN THE RTS">
+				<xtce:LongDescription>TOTAL NUMBER OF COMMANDS STORED IN THE RTS</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.COMMANDS_EXECUTED_09" parameterTypeRef="COD_RTS.COMMANDS_EXECUTED_09" shortDescription="NUMBER OF COMMANDS ALREADY EXECUTED">
+				<xtce:LongDescription>NUMBER OF COMMANDS ALREADY EXECUTED</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.COMMAND_OFFSET_09" parameterTypeRef="COD_RTS.COMMAND_OFFSET_09" shortDescription="CURRENT OFFSET INTO THE RTS BUFFER">
+				<xtce:LongDescription>BYTE OFFSET INTO THE RTS BUFFER FOR THE NEXT COMMAND</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.NEXT_OPCODE_09" parameterTypeRef="COD_RTS.NEXT_OPCODE_09" shortDescription="NEXT OPCODE TO EXECUTE">
+				<xtce:LongDescription>OPCODE OF THE NEXT COMMAND TO EXECUTE ONCE THE CURRENT DELAY EXPIRES</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.TIME_REMAINING_09" parameterTypeRef="COD_RTS.TIME_REMAINING_09" shortDescription="TIME REMAINING BEFORE EXECUTING THE NEXT COMMAND">
+				<xtce:LongDescription>TIME REMAINING UNTIL THE NEXT COMMAND IS EXECUTED.  IN THE CASE WHERE THE CURRENT COMMAND IS A CONDITIONAL WAIT, THIS TIME IS THE MAXIMUM TIME REMAINING, BUT THE RTS WILL CONTINUE AS SOON AS THE CONDITION IS SATISFIED.</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.RTS_ID_10" parameterTypeRef="COD_RTS.RTS_ID_10" shortDescription="RTS ID">
+				<xtce:LongDescription>RTS ID OF THIS ACTIVE RTS.  IDS USED 1-BASED INDEXING</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.STATE_10" parameterTypeRef="COD_RTS.STATE_10" shortDescription="EXECUTION STATE">
+				<xtce:LongDescription>EXECUTION STATE OF THIS RTS.  SINCE ONLY ACTIVE RTSS ARE REPORTED IN THIS PACKET, THIS FIELD SHOULD ONLY EVER SHOW STARTED, RUN, EVAL, OR SUSPEND.  WITHIN THAT LIST, STARTED AND EVAL ARE TRANSITIONAL STATES SO WILL LIKELY NEVER BE REPORTED HERE.</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.NUM_COMMANDS_10" parameterTypeRef="COD_RTS.NUM_COMMANDS_10" shortDescription="TOTAL NUMBER OF COMMANDS IN THE RTS">
+				<xtce:LongDescription>TOTAL NUMBER OF COMMANDS STORED IN THE RTS</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.COMMANDS_EXECUTED_10" parameterTypeRef="COD_RTS.COMMANDS_EXECUTED_10" shortDescription="NUMBER OF COMMANDS ALREADY EXECUTED">
+				<xtce:LongDescription>NUMBER OF COMMANDS ALREADY EXECUTED</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.COMMAND_OFFSET_10" parameterTypeRef="COD_RTS.COMMAND_OFFSET_10" shortDescription="CURRENT OFFSET INTO THE RTS BUFFER">
+				<xtce:LongDescription>BYTE OFFSET INTO THE RTS BUFFER FOR THE NEXT COMMAND</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.NEXT_OPCODE_10" parameterTypeRef="COD_RTS.NEXT_OPCODE_10" shortDescription="NEXT OPCODE TO EXECUTE">
+				<xtce:LongDescription>OPCODE OF THE NEXT COMMAND TO EXECUTE ONCE THE CURRENT DELAY EXPIRES</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.TIME_REMAINING_10" parameterTypeRef="COD_RTS.TIME_REMAINING_10" shortDescription="TIME REMAINING BEFORE EXECUTING THE NEXT COMMAND">
+				<xtce:LongDescription>TIME REMAINING UNTIL THE NEXT COMMAND IS EXECUTED.  IN THE CASE WHERE THE CURRENT COMMAND IS A CONDITIONAL WAIT, THIS TIME IS THE MAXIMUM TIME REMAINING, BUT THE RTS WILL CONTINUE AS SOON AS THE CONDITION IS SATISFIED.</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.RTS_ID_11" parameterTypeRef="COD_RTS.RTS_ID_11" shortDescription="RTS ID">
+				<xtce:LongDescription>RTS ID OF THIS ACTIVE RTS.  IDS USED 1-BASED INDEXING</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.STATE_11" parameterTypeRef="COD_RTS.STATE_11" shortDescription="EXECUTION STATE">
+				<xtce:LongDescription>EXECUTION STATE OF THIS RTS.  SINCE ONLY ACTIVE RTSS ARE REPORTED IN THIS PACKET, THIS FIELD SHOULD ONLY EVER SHOW STARTED, RUN, EVAL, OR SUSPEND.  WITHIN THAT LIST, STARTED AND EVAL ARE TRANSITIONAL STATES SO WILL LIKELY NEVER BE REPORTED HERE.</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.NUM_COMMANDS_11" parameterTypeRef="COD_RTS.NUM_COMMANDS_11" shortDescription="TOTAL NUMBER OF COMMANDS IN THE RTS">
+				<xtce:LongDescription>TOTAL NUMBER OF COMMANDS STORED IN THE RTS</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.COMMANDS_EXECUTED_11" parameterTypeRef="COD_RTS.COMMANDS_EXECUTED_11" shortDescription="NUMBER OF COMMANDS ALREADY EXECUTED">
+				<xtce:LongDescription>NUMBER OF COMMANDS ALREADY EXECUTED</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.COMMAND_OFFSET_11" parameterTypeRef="COD_RTS.COMMAND_OFFSET_11" shortDescription="CURRENT OFFSET INTO THE RTS BUFFER">
+				<xtce:LongDescription>BYTE OFFSET INTO THE RTS BUFFER FOR THE NEXT COMMAND</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.NEXT_OPCODE_11" parameterTypeRef="COD_RTS.NEXT_OPCODE_11" shortDescription="NEXT OPCODE TO EXECUTE">
+				<xtce:LongDescription>OPCODE OF THE NEXT COMMAND TO EXECUTE ONCE THE CURRENT DELAY EXPIRES</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.TIME_REMAINING_11" parameterTypeRef="COD_RTS.TIME_REMAINING_11" shortDescription="TIME REMAINING BEFORE EXECUTING THE NEXT COMMAND">
+				<xtce:LongDescription>TIME REMAINING UNTIL THE NEXT COMMAND IS EXECUTED.  IN THE CASE WHERE THE CURRENT COMMAND IS A CONDITIONAL WAIT, THIS TIME IS THE MAXIMUM TIME REMAINING, BUT THE RTS WILL CONTINUE AS SOON AS THE CONDITION IS SATISFIED.</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.RTS_ID_12" parameterTypeRef="COD_RTS.RTS_ID_12" shortDescription="RTS ID">
+				<xtce:LongDescription>RTS ID OF THIS ACTIVE RTS.  IDS USED 1-BASED INDEXING</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.STATE_12" parameterTypeRef="COD_RTS.STATE_12" shortDescription="EXECUTION STATE">
+				<xtce:LongDescription>EXECUTION STATE OF THIS RTS.  SINCE ONLY ACTIVE RTSS ARE REPORTED IN THIS PACKET, THIS FIELD SHOULD ONLY EVER SHOW STARTED, RUN, EVAL, OR SUSPEND.  WITHIN THAT LIST, STARTED AND EVAL ARE TRANSITIONAL STATES SO WILL LIKELY NEVER BE REPORTED HERE.</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.NUM_COMMANDS_12" parameterTypeRef="COD_RTS.NUM_COMMANDS_12" shortDescription="TOTAL NUMBER OF COMMANDS IN THE RTS">
+				<xtce:LongDescription>TOTAL NUMBER OF COMMANDS STORED IN THE RTS</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.COMMANDS_EXECUTED_12" parameterTypeRef="COD_RTS.COMMANDS_EXECUTED_12" shortDescription="NUMBER OF COMMANDS ALREADY EXECUTED">
+				<xtce:LongDescription>NUMBER OF COMMANDS ALREADY EXECUTED</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.COMMAND_OFFSET_12" parameterTypeRef="COD_RTS.COMMAND_OFFSET_12" shortDescription="CURRENT OFFSET INTO THE RTS BUFFER">
+				<xtce:LongDescription>BYTE OFFSET INTO THE RTS BUFFER FOR THE NEXT COMMAND</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.NEXT_OPCODE_12" parameterTypeRef="COD_RTS.NEXT_OPCODE_12" shortDescription="NEXT OPCODE TO EXECUTE">
+				<xtce:LongDescription>OPCODE OF THE NEXT COMMAND TO EXECUTE ONCE THE CURRENT DELAY EXPIRES</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.TIME_REMAINING_12" parameterTypeRef="COD_RTS.TIME_REMAINING_12" shortDescription="TIME REMAINING BEFORE EXECUTING THE NEXT COMMAND">
+				<xtce:LongDescription>TIME REMAINING UNTIL THE NEXT COMMAND IS EXECUTED.  IN THE CASE WHERE THE CURRENT COMMAND IS A CONDITIONAL WAIT, THIS TIME IS THE MAXIMUM TIME REMAINING, BUT THE RTS WILL CONTINUE AS SOON AS THE CONDITION IS SATISFIED.</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.RTS_ID_13" parameterTypeRef="COD_RTS.RTS_ID_13" shortDescription="RTS ID">
+				<xtce:LongDescription>RTS ID OF THIS ACTIVE RTS.  IDS USED 1-BASED INDEXING</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.STATE_13" parameterTypeRef="COD_RTS.STATE_13" shortDescription="EXECUTION STATE">
+				<xtce:LongDescription>EXECUTION STATE OF THIS RTS.  SINCE ONLY ACTIVE RTSS ARE REPORTED IN THIS PACKET, THIS FIELD SHOULD ONLY EVER SHOW STARTED, RUN, EVAL, OR SUSPEND.  WITHIN THAT LIST, STARTED AND EVAL ARE TRANSITIONAL STATES SO WILL LIKELY NEVER BE REPORTED HERE.</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.NUM_COMMANDS_13" parameterTypeRef="COD_RTS.NUM_COMMANDS_13" shortDescription="TOTAL NUMBER OF COMMANDS IN THE RTS">
+				<xtce:LongDescription>TOTAL NUMBER OF COMMANDS STORED IN THE RTS</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.COMMANDS_EXECUTED_13" parameterTypeRef="COD_RTS.COMMANDS_EXECUTED_13" shortDescription="NUMBER OF COMMANDS ALREADY EXECUTED">
+				<xtce:LongDescription>NUMBER OF COMMANDS ALREADY EXECUTED</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.COMMAND_OFFSET_13" parameterTypeRef="COD_RTS.COMMAND_OFFSET_13" shortDescription="CURRENT OFFSET INTO THE RTS BUFFER">
+				<xtce:LongDescription>BYTE OFFSET INTO THE RTS BUFFER FOR THE NEXT COMMAND</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.NEXT_OPCODE_13" parameterTypeRef="COD_RTS.NEXT_OPCODE_13" shortDescription="NEXT OPCODE TO EXECUTE">
+				<xtce:LongDescription>OPCODE OF THE NEXT COMMAND TO EXECUTE ONCE THE CURRENT DELAY EXPIRES</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.TIME_REMAINING_13" parameterTypeRef="COD_RTS.TIME_REMAINING_13" shortDescription="TIME REMAINING BEFORE EXECUTING THE NEXT COMMAND">
+				<xtce:LongDescription>TIME REMAINING UNTIL THE NEXT COMMAND IS EXECUTED.  IN THE CASE WHERE THE CURRENT COMMAND IS A CONDITIONAL WAIT, THIS TIME IS THE MAXIMUM TIME REMAINING, BUT THE RTS WILL CONTINUE AS SOON AS THE CONDITION IS SATISFIED.</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.RTS_ID_14" parameterTypeRef="COD_RTS.RTS_ID_14" shortDescription="RTS ID">
+				<xtce:LongDescription>RTS ID OF THIS ACTIVE RTS.  IDS USED 1-BASED INDEXING</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.STATE_14" parameterTypeRef="COD_RTS.STATE_14" shortDescription="EXECUTION STATE">
+				<xtce:LongDescription>EXECUTION STATE OF THIS RTS.  SINCE ONLY ACTIVE RTSS ARE REPORTED IN THIS PACKET, THIS FIELD SHOULD ONLY EVER SHOW STARTED, RUN, EVAL, OR SUSPEND.  WITHIN THAT LIST, STARTED AND EVAL ARE TRANSITIONAL STATES SO WILL LIKELY NEVER BE REPORTED HERE.</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.NUM_COMMANDS_14" parameterTypeRef="COD_RTS.NUM_COMMANDS_14" shortDescription="TOTAL NUMBER OF COMMANDS IN THE RTS">
+				<xtce:LongDescription>TOTAL NUMBER OF COMMANDS STORED IN THE RTS</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.COMMANDS_EXECUTED_14" parameterTypeRef="COD_RTS.COMMANDS_EXECUTED_14" shortDescription="NUMBER OF COMMANDS ALREADY EXECUTED">
+				<xtce:LongDescription>NUMBER OF COMMANDS ALREADY EXECUTED</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.COMMAND_OFFSET_14" parameterTypeRef="COD_RTS.COMMAND_OFFSET_14" shortDescription="CURRENT OFFSET INTO THE RTS BUFFER">
+				<xtce:LongDescription>BYTE OFFSET INTO THE RTS BUFFER FOR THE NEXT COMMAND</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.NEXT_OPCODE_14" parameterTypeRef="COD_RTS.NEXT_OPCODE_14" shortDescription="NEXT OPCODE TO EXECUTE">
+				<xtce:LongDescription>OPCODE OF THE NEXT COMMAND TO EXECUTE ONCE THE CURRENT DELAY EXPIRES</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.TIME_REMAINING_14" parameterTypeRef="COD_RTS.TIME_REMAINING_14" shortDescription="TIME REMAINING BEFORE EXECUTING THE NEXT COMMAND">
+				<xtce:LongDescription>TIME REMAINING UNTIL THE NEXT COMMAND IS EXECUTED.  IN THE CASE WHERE THE CURRENT COMMAND IS A CONDITIONAL WAIT, THIS TIME IS THE MAXIMUM TIME REMAINING, BUT THE RTS WILL CONTINUE AS SOON AS THE CONDITION IS SATISFIED.</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.RTS_ID_15" parameterTypeRef="COD_RTS.RTS_ID_15" shortDescription="RTS ID">
+				<xtce:LongDescription>RTS ID OF THIS ACTIVE RTS.  IDS USED 1-BASED INDEXING</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.STATE_15" parameterTypeRef="COD_RTS.STATE_15" shortDescription="EXECUTION STATE">
+				<xtce:LongDescription>EXECUTION STATE OF THIS RTS.  SINCE ONLY ACTIVE RTSS ARE REPORTED IN THIS PACKET, THIS FIELD SHOULD ONLY EVER SHOW STARTED, RUN, EVAL, OR SUSPEND.  WITHIN THAT LIST, STARTED AND EVAL ARE TRANSITIONAL STATES SO WILL LIKELY NEVER BE REPORTED HERE.</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.NUM_COMMANDS_15" parameterTypeRef="COD_RTS.NUM_COMMANDS_15" shortDescription="TOTAL NUMBER OF COMMANDS IN THE RTS">
+				<xtce:LongDescription>TOTAL NUMBER OF COMMANDS STORED IN THE RTS</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.COMMANDS_EXECUTED_15" parameterTypeRef="COD_RTS.COMMANDS_EXECUTED_15" shortDescription="NUMBER OF COMMANDS ALREADY EXECUTED">
+				<xtce:LongDescription>NUMBER OF COMMANDS ALREADY EXECUTED</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.COMMAND_OFFSET_15" parameterTypeRef="COD_RTS.COMMAND_OFFSET_15" shortDescription="CURRENT OFFSET INTO THE RTS BUFFER">
+				<xtce:LongDescription>BYTE OFFSET INTO THE RTS BUFFER FOR THE NEXT COMMAND</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.NEXT_OPCODE_15" parameterTypeRef="COD_RTS.NEXT_OPCODE_15" shortDescription="NEXT OPCODE TO EXECUTE">
+				<xtce:LongDescription>OPCODE OF THE NEXT COMMAND TO EXECUTE ONCE THE CURRENT DELAY EXPIRES</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.TIME_REMAINING_15" parameterTypeRef="COD_RTS.TIME_REMAINING_15" shortDescription="TIME REMAINING BEFORE EXECUTING THE NEXT COMMAND">
+				<xtce:LongDescription>TIME REMAINING UNTIL THE NEXT COMMAND IS EXECUTED.  IN THE CASE WHERE THE CURRENT COMMAND IS A CONDITIONAL WAIT, THIS TIME IS THE MAXIMUM TIME REMAINING, BUT THE RTS WILL CONTINUE AS SOON AS THE CONDITION IS SATISFIED.</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.RTS_ID_16" parameterTypeRef="COD_RTS.RTS_ID_16" shortDescription="RTS ID">
+				<xtce:LongDescription>RTS ID OF THIS ACTIVE RTS.  IDS USED 1-BASED INDEXING</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.STATE_16" parameterTypeRef="COD_RTS.STATE_16" shortDescription="EXECUTION STATE">
+				<xtce:LongDescription>EXECUTION STATE OF THIS RTS.  SINCE ONLY ACTIVE RTSS ARE REPORTED IN THIS PACKET, THIS FIELD SHOULD ONLY EVER SHOW STARTED, RUN, EVAL, OR SUSPEND.  WITHIN THAT LIST, STARTED AND EVAL ARE TRANSITIONAL STATES SO WILL LIKELY NEVER BE REPORTED HERE.</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.NUM_COMMANDS_16" parameterTypeRef="COD_RTS.NUM_COMMANDS_16" shortDescription="TOTAL NUMBER OF COMMANDS IN THE RTS">
+				<xtce:LongDescription>TOTAL NUMBER OF COMMANDS STORED IN THE RTS</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.COMMANDS_EXECUTED_16" parameterTypeRef="COD_RTS.COMMANDS_EXECUTED_16" shortDescription="NUMBER OF COMMANDS ALREADY EXECUTED">
+				<xtce:LongDescription>NUMBER OF COMMANDS ALREADY EXECUTED</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.COMMAND_OFFSET_16" parameterTypeRef="COD_RTS.COMMAND_OFFSET_16" shortDescription="CURRENT OFFSET INTO THE RTS BUFFER">
+				<xtce:LongDescription>BYTE OFFSET INTO THE RTS BUFFER FOR THE NEXT COMMAND</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.NEXT_OPCODE_16" parameterTypeRef="COD_RTS.NEXT_OPCODE_16" shortDescription="NEXT OPCODE TO EXECUTE">
+				<xtce:LongDescription>OPCODE OF THE NEXT COMMAND TO EXECUTE ONCE THE CURRENT DELAY EXPIRES</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.TIME_REMAINING_16" parameterTypeRef="COD_RTS.TIME_REMAINING_16" shortDescription="TIME REMAINING BEFORE EXECUTING THE NEXT COMMAND">
+				<xtce:LongDescription>TIME REMAINING UNTIL THE NEXT COMMAND IS EXECUTED.  IN THE CASE WHERE THE CURRENT COMMAND IS A CONDITIONAL WAIT, THIS TIME IS THE MAXIMUM TIME REMAINING, BUT THE RTS WILL CONTINUE AS SOON AS THE CONDITION IS SATISFIED.</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="COD_RTS.CHKSUM" parameterTypeRef="COD_RTS.CHKSUM">
+				<xtce:LongDescription>PACKET CHECKSUM</xtce:LongDescription>
+			</xtce:Parameter>
 		</xtce:ParameterSet>
 		<xtce:ContainerSet>
 			<xtce:SequenceContainer name="CCSDSPacket" abstract="true">
@@ -4745,6 +6605,132 @@ WHEN THIS ARRAY IS TOO LARGE FOR A SINGLE CCSDS PACKET, CODICE WILL UTILIZE THE 
 					<xtce:ParameterRefEntry parameterRef="COD_NHK.FEE_SSD_EB_TEMP_4_T" />
 					<xtce:ParameterRefEntry parameterRef="COD_NHK.SPARE_6" />
 					<xtce:ParameterRefEntry parameterRef="COD_NHK.CHKSUM" />
+				</xtce:EntryList>
+			</xtce:SequenceContainer>
+			<xtce:SequenceContainer name="COD_RTS">
+				<xtce:BaseContainer containerRef="CCSDSPacket">
+					<xtce:RestrictionCriteria>
+						<xtce:Comparison parameterRef="PKT_APID" value="1141" useCalibratedValue="false" />
+					</xtce:RestrictionCriteria>
+				</xtce:BaseContainer>
+				<xtce:EntryList>
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.SHCOARSE" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.PACKET_VERSION" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.NUM_ACTIVE" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.SPARE" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.RTS_ID_01" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.STATE_01" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.NUM_COMMANDS_01" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.COMMANDS_EXECUTED_01" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.COMMAND_OFFSET_01" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.NEXT_OPCODE_01" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.TIME_REMAINING_01" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.RTS_ID_02" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.STATE_02" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.NUM_COMMANDS_02" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.COMMANDS_EXECUTED_02" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.COMMAND_OFFSET_02" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.NEXT_OPCODE_02" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.TIME_REMAINING_02" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.RTS_ID_03" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.STATE_03" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.NUM_COMMANDS_03" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.COMMANDS_EXECUTED_03" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.COMMAND_OFFSET_03" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.NEXT_OPCODE_03" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.TIME_REMAINING_03" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.RTS_ID_04" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.STATE_04" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.NUM_COMMANDS_04" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.COMMANDS_EXECUTED_04" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.COMMAND_OFFSET_04" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.NEXT_OPCODE_04" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.TIME_REMAINING_04" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.RTS_ID_05" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.STATE_05" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.NUM_COMMANDS_05" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.COMMANDS_EXECUTED_05" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.COMMAND_OFFSET_05" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.NEXT_OPCODE_05" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.TIME_REMAINING_05" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.RTS_ID_06" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.STATE_06" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.NUM_COMMANDS_06" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.COMMANDS_EXECUTED_06" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.COMMAND_OFFSET_06" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.NEXT_OPCODE_06" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.TIME_REMAINING_06" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.RTS_ID_07" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.STATE_07" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.NUM_COMMANDS_07" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.COMMANDS_EXECUTED_07" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.COMMAND_OFFSET_07" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.NEXT_OPCODE_07" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.TIME_REMAINING_07" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.RTS_ID_08" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.STATE_08" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.NUM_COMMANDS_08" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.COMMANDS_EXECUTED_08" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.COMMAND_OFFSET_08" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.NEXT_OPCODE_08" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.TIME_REMAINING_08" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.RTS_ID_09" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.STATE_09" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.NUM_COMMANDS_09" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.COMMANDS_EXECUTED_09" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.COMMAND_OFFSET_09" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.NEXT_OPCODE_09" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.TIME_REMAINING_09" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.RTS_ID_10" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.STATE_10" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.NUM_COMMANDS_10" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.COMMANDS_EXECUTED_10" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.COMMAND_OFFSET_10" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.NEXT_OPCODE_10" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.TIME_REMAINING_10" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.RTS_ID_11" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.STATE_11" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.NUM_COMMANDS_11" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.COMMANDS_EXECUTED_11" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.COMMAND_OFFSET_11" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.NEXT_OPCODE_11" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.TIME_REMAINING_11" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.RTS_ID_12" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.STATE_12" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.NUM_COMMANDS_12" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.COMMANDS_EXECUTED_12" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.COMMAND_OFFSET_12" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.NEXT_OPCODE_12" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.TIME_REMAINING_12" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.RTS_ID_13" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.STATE_13" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.NUM_COMMANDS_13" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.COMMANDS_EXECUTED_13" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.COMMAND_OFFSET_13" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.NEXT_OPCODE_13" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.TIME_REMAINING_13" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.RTS_ID_14" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.STATE_14" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.NUM_COMMANDS_14" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.COMMANDS_EXECUTED_14" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.COMMAND_OFFSET_14" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.NEXT_OPCODE_14" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.TIME_REMAINING_14" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.RTS_ID_15" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.STATE_15" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.NUM_COMMANDS_15" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.COMMANDS_EXECUTED_15" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.COMMAND_OFFSET_15" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.NEXT_OPCODE_15" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.TIME_REMAINING_15" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.RTS_ID_16" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.STATE_16" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.NUM_COMMANDS_16" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.COMMANDS_EXECUTED_16" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.COMMAND_OFFSET_16" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.NEXT_OPCODE_16" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.TIME_REMAINING_16" />
+					<xtce:ParameterRefEntry parameterRef="COD_RTS.CHKSUM" />
 				</xtce:EntryList>
 			</xtce:SequenceContainer>
 			<xtce:SequenceContainer name="COD_LO_PHA">
