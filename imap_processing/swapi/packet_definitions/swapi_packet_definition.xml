@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='utf-8'?>
 <xtce:SpaceSystem xmlns:xtce="http://www.omg.org/space/xtce" name="SWP">
-	<xtce:Header date="09/05/2025" version="1" author="IMAP SDC" source_file="TLM_SWP.xlsx, commit: 2893c15b050" />
+	<xtce:Header date="23/06/2026" version="1" author="IMAP SDC" source_file="TLM_SWP.xlsx" />
 	<xtce:TelemetryMetaData>
 		<xtce:ParameterTypeSet>
 			<xtce:IntegerParameterType name="VERSION" signed="false">
@@ -379,9 +379,15 @@
 					<xtce:Enumeration value="1" label="EN" />
 				</xtce:EnumerationList>
 			</xtce:EnumeratedParameterType>
-			<xtce:IntegerParameterType name="SWP_HK.SPARE_1" signed="false">
+			<xtce:EnumeratedParameterType name="SWP_HK.EVENT_MSG_ST" signed="false">
 				<xtce:IntegerDataEncoding sizeInBits="2" encoding="unsigned" />
-			</xtce:IntegerParameterType>
+				<xtce:EnumerationList>
+					<xtce:Enumeration value="0" label="UNDER_50" />
+					<xtce:Enumeration value="1" label="UNDER_75" />
+					<xtce:Enumeration value="2" label="OVER_75" />
+					<xtce:Enumeration value="3" label="OVER_99" />
+				</xtce:EnumerationList>
+			</xtce:EnumeratedParameterType>
 			<xtce:EnumeratedParameterType name="SWP_HK.PCEM_CNT_ST" signed="false">
 				<xtce:IntegerDataEncoding sizeInBits="1" encoding="unsigned" />
 				<xtce:EnumerationList>
@@ -507,9 +513,24 @@
 					</xtce:DefaultCalibrator>
 				</xtce:IntegerDataEncoding>
 			</xtce:IntegerParameterType>
-			<xtce:IntegerParameterType name="SWP_HK.SPARE_2" signed="false">
-				<xtce:IntegerDataEncoding sizeInBits="4" encoding="unsigned" />
-			</xtce:IntegerParameterType>
+			<xtce:EnumeratedParameterType name="SWP_HK.PCEM_RATE_MITIGATION_ST" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="2" encoding="unsigned" />
+				<xtce:EnumerationList>
+					<xtce:Enumeration value="0" label="IDLE" />
+					<xtce:Enumeration value="1" label="TIMEOUT" />
+					<xtce:Enumeration value="2" label="WAIT_RECOVER" />
+					<xtce:Enumeration value="3" label="OTHER" />
+				</xtce:EnumerationList>
+			</xtce:EnumeratedParameterType>
+			<xtce:EnumeratedParameterType name="SWP_HK.SCEM_RATE_MITIGATION_ST" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="2" encoding="unsigned" />
+				<xtce:EnumerationList>
+					<xtce:Enumeration value="0" label="IDLE" />
+					<xtce:Enumeration value="1" label="TIMEOUT" />
+					<xtce:Enumeration value="2" label="WAIT_RECOVER" />
+					<xtce:Enumeration value="3" label="OTHER" />
+				</xtce:EnumerationList>
+			</xtce:EnumeratedParameterType>
 			<xtce:IntegerParameterType name="SWP_HK.PCEM_RATELIM" signed="false">
 				<xtce:IntegerDataEncoding sizeInBits="16" encoding="unsigned">
 					<xtce:DefaultCalibrator>
@@ -588,8 +609,21 @@
 					<xtce:Enumeration value="7" label="INVALID" />
 				</xtce:EnumerationList>
 			</xtce:EnumeratedParameterType>
+			<xtce:EnumeratedParameterType name="SWP_HK.MACRO_RUNNING" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="3" encoding="unsigned" />
+				<xtce:EnumerationList>
+					<xtce:Enumeration value="0" label="STARTUP_0" />
+					<xtce:Enumeration value="1" label="SHUTDOWN" />
+					<xtce:Enumeration value="2" label="STARTUP_2" />
+					<xtce:Enumeration value="3" label="STARTUP_3" />
+					<xtce:Enumeration value="4" label="MACRO_4" />
+					<xtce:Enumeration value="5" label="GAIN" />
+					<xtce:Enumeration value="6" label="MACRO_6" />
+					<xtce:Enumeration value="7" label="NO_MACRO" />
+				</xtce:EnumerationList>
+			</xtce:EnumeratedParameterType>
 			<xtce:IntegerParameterType name="SWP_HK.SPARE_3" signed="false">
-				<xtce:IntegerDataEncoding sizeInBits="4" encoding="unsigned" />
+				<xtce:IntegerDataEncoding sizeInBits="1" encoding="unsigned" />
 			</xtce:IntegerParameterType>
 			<xtce:IntegerParameterType name="SWP_HK.CEM_INT_DIP" signed="false">
 				<xtce:IntegerDataEncoding sizeInBits="12" encoding="unsigned">
@@ -958,9 +992,20 @@
 					<xtce:Enumeration value="3" label="HVSCI" />
 				</xtce:EnumerationList>
 			</xtce:EnumeratedParameterType>
-			<xtce:IntegerParameterType name="SWP_SCI.SPARE_1" signed="false">
-				<xtce:IntegerDataEncoding sizeInBits="2" encoding="unsigned" />
-			</xtce:IntegerParameterType>
+			<xtce:EnumeratedParameterType name="SWP_SCI.PCEM_RATE_MITIGATION_ST" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="1" encoding="unsigned" />
+				<xtce:EnumerationList>
+					<xtce:Enumeration value="0" label="IDLE" />
+					<xtce:Enumeration value="1" label="ACTIVE" />
+				</xtce:EnumerationList>
+			</xtce:EnumeratedParameterType>
+			<xtce:EnumeratedParameterType name="SWP_SCI.SCEM_RATE_MITIGATION_ST" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="1" encoding="unsigned" />
+				<xtce:EnumerationList>
+					<xtce:Enumeration value="0" label="IDLE" />
+					<xtce:Enumeration value="1" label="ACTIVE" />
+				</xtce:EnumerationList>
+			</xtce:EnumeratedParameterType>
 			<xtce:IntegerParameterType name="SWP_SCI.ESA_LVL5" signed="false">
 				<xtce:IntegerDataEncoding sizeInBits="13" encoding="unsigned">
 					<xtce:ContextCalibratorList>
@@ -995,8 +1040,21 @@
 					</xtce:ContextCalibratorList>
 				</xtce:IntegerDataEncoding>
 			</xtce:IntegerParameterType>
+			<xtce:EnumeratedParameterType name="SWP_SCI.MACRO_RUNNING" signed="false">
+				<xtce:IntegerDataEncoding sizeInBits="3" encoding="unsigned" />
+				<xtce:EnumerationList>
+					<xtce:Enumeration value="0" label="STARTUP_0" />
+					<xtce:Enumeration value="1" label="SHUTDOWN" />
+					<xtce:Enumeration value="2" label="STARTUP_2" />
+					<xtce:Enumeration value="3" label="STARTUP_3" />
+					<xtce:Enumeration value="4" label="MACRO_4" />
+					<xtce:Enumeration value="5" label="GAIN" />
+					<xtce:Enumeration value="6" label="MACRO_6" />
+					<xtce:Enumeration value="7" label="NO_MACRO" />
+				</xtce:EnumerationList>
+			</xtce:EnumeratedParameterType>
 			<xtce:IntegerParameterType name="SWP_SCI.SPARE_2" signed="false">
-				<xtce:IntegerDataEncoding sizeInBits="9" encoding="unsigned" />
+				<xtce:IntegerDataEncoding sizeInBits="6" encoding="unsigned" />
 			</xtce:IntegerParameterType>
 			<xtce:EnumeratedParameterType name="SWP_SCI.PCEM_RNG_ST0" signed="false">
 				<xtce:IntegerDataEncoding sizeInBits="1" encoding="unsigned" />
@@ -1324,8 +1382,8 @@
 			<xtce:Parameter name="SWP_HK.SCEM_ST" parameterTypeRef="SWP_HK.SCEM_ST">
 				<xtce:LongDescription>STATE OF SECONDARY CHANNEL ELECTRON DISABLE/ENABLE</xtce:LongDescription>
 			</xtce:Parameter>
-			<xtce:Parameter name="SWP_HK.SPARE_1" parameterTypeRef="SWP_HK.SPARE_1">
-				<xtce:LongDescription>SPARE</xtce:LongDescription>
+			<xtce:Parameter name="SWP_HK.EVENT_MSG_ST" parameterTypeRef="SWP_HK.EVENT_MSG_ST">
+				<xtce:LongDescription>STATE OF EVENT MESSAGE COUNT</xtce:LongDescription>
 			</xtce:Parameter>
 			<xtce:Parameter name="SWP_HK.PCEM_CNT_ST" parameterTypeRef="SWP_HK.PCEM_CNT_ST">
 				<xtce:LongDescription>THE PCEM COUNT RATE WAS TRIPPED BUT HANDLED BY SWAPIFW</xtce:LongDescription>
@@ -1360,8 +1418,11 @@
 			<xtce:Parameter name="SWP_HK.PHD_LLD1_V" parameterTypeRef="SWP_HK.PHD_LLD1_V">
 				<xtce:LongDescription>VOLT MON OF PHD LLD.</xtce:LongDescription>
 			</xtce:Parameter>
-			<xtce:Parameter name="SWP_HK.SPARE_2" parameterTypeRef="SWP_HK.SPARE_2">
-				<xtce:LongDescription>SPARE</xtce:LongDescription>
+			<xtce:Parameter name="SWP_HK.PCEM_RATE_MITIGATION_ST" parameterTypeRef="SWP_HK.PCEM_RATE_MITIGATION_ST">
+				<xtce:LongDescription>STATE OF THE PCEM COUNTRATE MITIGATION MONITOR</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="SWP_HK.SCEM_RATE_MITIGATION_ST" parameterTypeRef="SWP_HK.SCEM_RATE_MITIGATION_ST">
+				<xtce:LongDescription>STATE OF THE SCEM COUNTRATE MITIGATION MONITOR</xtce:LongDescription>
 			</xtce:Parameter>
 			<xtce:Parameter name="SWP_HK.PCEM_RATELIM" parameterTypeRef="SWP_HK.PCEM_RATELIM">
 				<xtce:LongDescription>THE COUNT VALUE AT WHICH THE PRIMARY CEM SAFETY LIMIT IS SET. IF THIS LIMIT IS EXCEEDED TWICE SWAPI IS SAFED</xtce:LongDescription>
@@ -1386,6 +1447,9 @@
 			</xtce:Parameter>
 			<xtce:Parameter name="SWP_HK.HV_ARM_ST" parameterTypeRef="SWP_HK.HV_ARM_ST">
 				<xtce:LongDescription>STATE OF HIGH-VOLTAGE SOFTWARE DISABLE/ENABLE</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="SWP_HK.MACRO_RUNNING" parameterTypeRef="SWP_HK.MACRO_RUNNING">
+				<xtce:LongDescription>CURRENT RUNNING MACRO</xtce:LongDescription>
 			</xtce:Parameter>
 			<xtce:Parameter name="SWP_HK.SPARE_3" parameterTypeRef="SWP_HK.SPARE_3">
 				<xtce:LongDescription>SPARE</xtce:LongDescription>
@@ -1522,11 +1586,17 @@
 			<xtce:Parameter name="SWP_SCI.MODE" parameterTypeRef="SWP_SCI.MODE">
 				<xtce:LongDescription>LVENG, LVSCI, HVENG OR HVSCI</xtce:LongDescription>
 			</xtce:Parameter>
-			<xtce:Parameter name="SWP_SCI.SPARE_1" parameterTypeRef="SWP_SCI.SPARE_1">
-				<xtce:LongDescription>SPARE</xtce:LongDescription>
+			<xtce:Parameter name="SWP_SCI.PCEM_RATE_MITIGATION_ST" parameterTypeRef="SWP_SCI.PCEM_RATE_MITIGATION_ST">
+				<xtce:LongDescription>STATUS OF THE PCEM COUNTRATE MITIGATION MONITOR</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="SWP_SCI.SCEM_RATE_MITIGATION_ST" parameterTypeRef="SWP_SCI.SCEM_RATE_MITIGATION_ST">
+				<xtce:LongDescription>STATUS OF THE SCEM COUNTRATE MITIGATION MONITOR</xtce:LongDescription>
 			</xtce:Parameter>
 			<xtce:Parameter name="SWP_SCI.ESA_LVL5" parameterTypeRef="SWP_SCI.ESA_LVL5">
 				<xtce:LongDescription>ESA LEVEL DURING SIXTH 1/6 SECOND</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="SWP_SCI.MACRO_RUNNING" parameterTypeRef="SWP_SCI.MACRO_RUNNING">
+				<xtce:LongDescription>CURRENT RUNNING MACRO</xtce:LongDescription>
 			</xtce:Parameter>
 			<xtce:Parameter name="SWP_SCI.SPARE_2" parameterTypeRef="SWP_SCI.SPARE_2">
 				<xtce:LongDescription>SPARE</xtce:LongDescription>
@@ -1702,7 +1772,7 @@
 					<xtce:ParameterRefEntry parameterRef="SWP_HK.ESA_ST" />
 					<xtce:ParameterRefEntry parameterRef="SWP_HK.PCEM_ST" />
 					<xtce:ParameterRefEntry parameterRef="SWP_HK.SCEM_ST" />
-					<xtce:ParameterRefEntry parameterRef="SWP_HK.SPARE_1" />
+					<xtce:ParameterRefEntry parameterRef="SWP_HK.EVENT_MSG_ST" />
 					<xtce:ParameterRefEntry parameterRef="SWP_HK.PCEM_CNT_ST" />
 					<xtce:ParameterRefEntry parameterRef="SWP_HK.SCEM_CNT_ST" />
 					<xtce:ParameterRefEntry parameterRef="SWP_HK.PCEM_I_THR" />
@@ -1714,7 +1784,8 @@
 					<xtce:ParameterRefEntry parameterRef="SWP_HK.ESA_V" />
 					<xtce:ParameterRefEntry parameterRef="SWP_HK.P2_5_V" />
 					<xtce:ParameterRefEntry parameterRef="SWP_HK.PHD_LLD1_V" />
-					<xtce:ParameterRefEntry parameterRef="SWP_HK.SPARE_2" />
+					<xtce:ParameterRefEntry parameterRef="SWP_HK.PCEM_RATE_MITIGATION_ST" />
+					<xtce:ParameterRefEntry parameterRef="SWP_HK.SCEM_RATE_MITIGATION_ST" />
 					<xtce:ParameterRefEntry parameterRef="SWP_HK.PCEM_RATELIM" />
 					<xtce:ParameterRefEntry parameterRef="SWP_HK.SCEM_RATELIM" />
 					<xtce:ParameterRefEntry parameterRef="SWP_HK.STIM_EN" />
@@ -1723,6 +1794,7 @@
 					<xtce:ParameterRefEntry parameterRef="SWP_HK.CMD_ECHO_ST" />
 					<xtce:ParameterRefEntry parameterRef="SWP_HK.HV_PGSAFE_ST" />
 					<xtce:ParameterRefEntry parameterRef="SWP_HK.HV_ARM_ST" />
+					<xtce:ParameterRefEntry parameterRef="SWP_HK.MACRO_RUNNING" />
 					<xtce:ParameterRefEntry parameterRef="SWP_HK.SPARE_3" />
 					<xtce:ParameterRefEntry parameterRef="SWP_HK.CEM_INT_DIP" />
 					<xtce:ParameterRefEntry parameterRef="SWP_HK.PLAN_ID" />
@@ -1777,8 +1849,10 @@
 					<xtce:ParameterRefEntry parameterRef="SWP_SCI.SWEEP_TABLE" />
 					<xtce:ParameterRefEntry parameterRef="SWP_SCI.PLAN_ID" />
 					<xtce:ParameterRefEntry parameterRef="SWP_SCI.MODE" />
-					<xtce:ParameterRefEntry parameterRef="SWP_SCI.SPARE_1" />
+					<xtce:ParameterRefEntry parameterRef="SWP_SCI.PCEM_RATE_MITIGATION_ST" />
+					<xtce:ParameterRefEntry parameterRef="SWP_SCI.SCEM_RATE_MITIGATION_ST" />
 					<xtce:ParameterRefEntry parameterRef="SWP_SCI.ESA_LVL5" />
+					<xtce:ParameterRefEntry parameterRef="SWP_SCI.MACRO_RUNNING" />
 					<xtce:ParameterRefEntry parameterRef="SWP_SCI.SPARE_2" />
 					<xtce:ParameterRefEntry parameterRef="SWP_SCI.PCEM_RNG_ST0" />
 					<xtce:ParameterRefEntry parameterRef="SWP_SCI.SCEM_RNG_ST0" />

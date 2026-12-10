@@ -18,6 +18,9 @@ SIMION_K_FACTOR = 1.89
 # by it to recover the ESA voltage.
 NOMINAL_K_FACTOR = 1.93
 
+# Raw MACRO_RUNNING value indicating the gain test macro is running
+MACRO_RUNNING_GAIN_TEST_VALUE = 5
+
 
 class Species(Enum):
     """
