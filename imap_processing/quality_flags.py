@@ -196,3 +196,6 @@ class ImapCodiceL1aFlags(FlagNameMixin):
     NO_RTS_DATA = 2**4  # Bit 4, No RTS data for this event.
     # RTS packets are only created when there is an RTS running so we do
     # Not expect to have RTS data for every event.
+    EDAC_ERROR = 2**5  # Bit 5, Uncorrectable EDAC errors (indicating corrupted data)
+    # when pulling data out of the science data collection memory. Comes from the
+    # "suspect" packet var.

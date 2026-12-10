@@ -199,22 +199,8 @@ half_spin_per_esa_step:
     VALIDMIN: 0
     VAR_TYPE: support_data
 
-data_quality:
-    CATDESC: Indicates whether data quality is suspect (1).
-    DEPEND_0: epoch
-    DISPLAY_TYPE: time_series
-    FIELDNAM: Data Quality
-    FILLVAL: 255
-    FORMAT: I1
-    LABLAXIS: Data Quality
-    SCALETYP: linear
-    UNITS: " "
-    VALIDMAX: 1
-    VALIDMIN: 0
-    VAR_TYPE: data
-
-quality_flags:
-    CATDESC: Bitwise quality flags derived from housekeeping macro status
+quality_flags: &quality_flags
+    CATDESC: Bitwise quality flags derived from RTS, housekeeping and packet data
     DEPEND_0: epoch
     DISPLAY_TYPE: time_series
     FIELDNAM: Quality Flags
@@ -227,9 +213,22 @@ quality_flags:
     VALIDMIN: 0
     VAR_NOTES: >
       Stored as a bitwise flag. Bit 0 (GAIN_TEST, value 1): a gain test was in
-      progress (any of macro_status bits 7-13 set). Bit 3 (MISSING_HK, value 8):
-      There is no corresponding housekeeping data for this event.
+      progress (any RTS ID macro status of 7-13). Bit 1 (MCP_CURRENT, value 2):
+      MCP current mitigation was active (any RTS ID macro status of 28 or 29).
+      Bit 3 (MISSING_HK, value 8): There is no corresponding housekeeping data
+      for this event. Bit 4 (NO_RTS_DATA, value 16): There is no RTS data for
+      this event. RTS packets are only produced while an RTS is running, so this
+      is expected for most events. Bit 5 (EDAC_ERROR, value 32): uncorrectable
+      EDAC errors (indicating corrupted data) when pulling data out of the
+      science data collection memory.
     VAR_TYPE: support_data
+
+# Direct events have a quality flag per (epoch, priority)
+quality_flags_2d:
+    <<: *quality_flags
+    DEPEND_1: priority
+    LABL_PTR_1: priority_label
+    DISPLAY_TYPE: no_plot
 
 packet_version:
     CATDESC: Packet version. Incremented each time the format of the packet changes.
