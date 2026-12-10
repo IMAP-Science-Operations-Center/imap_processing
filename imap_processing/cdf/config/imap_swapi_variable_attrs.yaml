@@ -41,23 +41,25 @@ flags_default:
   DICT_KEY: SPASE>Support>SupportQuantity:EncodedParameter
   DISPLAY_TYPE: spectrogram
   FIELDNAM: Quality Flag
-  FILLVAL: 65535
-  FORMAT: I5
+  FILLVAL: 4294967295
+  FORMAT: I10
   LABLAXIS: Flags
   LABL_PTR_1: esa_step_label
   SCALETYP: linear
   UNITS: ' '
-  VALIDMAX: 32767
+  VALIDMAX: 262143
   VALIDMIN: 0
   VAR_NOTES: >
-    Flags are stored as a 15-bit bitmask with VALIDMAX=32767 when bits 0-14 are all
+    Flags are stored as an 18-bit bitmask with VALIDMAX=262143 when bits 0-17 are all
     set. The implemented flags are: bit 0 (value 1) INF, bit 1 (value 2) NEG,
     bit 2 (value 4) SWP_PCEM_COMP, bit 3 (value 8) SWP_SCEM_COMP, bit 4 (value 16)
     SWP_COIN_COMP, bit 5 (value 32) OVR_T_ST, bit 6 (value 64) UND_T_ST,
     bit 7 (value 128) PCEM_CNT_ST, bit 8 (value 256) SCEM_CNT_ST,
     bit 9 (value 512) PCEM_V_ST, bit 10 (value 1024) PCEM_I_ST,
     bit 11 (value 2048) PCEM_INT_ST, bit 12 (value 4096) SCEM_V_ST,
-    bit 13 (value 8192) SCEM_I_ST, and bit 14 (value 16384) SCEM_INT_ST.
+    bit 13 (value 8192) SCEM_I_ST, bit 14 (value 16384) SCEM_INT_ST,
+    bit 15 (value 32768) PCEM_RATE_MITIGATION_ST, bit 16 (value 65536)
+    SCEM_RATE_MITIGATION_ST, and bit 17 (value 131072) MACRO_RUNNING.
   VAR_TYPE: data
 
 counts_uncertainty_default: &counts_uncertainty_default
