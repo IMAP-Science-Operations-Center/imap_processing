@@ -86,36 +86,16 @@ num_events:
   VALIDMIN: 0
   VAR_TYPE: data
 
-data_quality:
-  CATDESC: Data Quality Flag per Priority (0=good, 1=suspect)
-  DEPEND_0: epoch
-  DEPEND_1: priority
-  DICT_KEY: SPASE>Support>SupportQuantity:DataQuality
-  DISPLAY_TYPE: no_plot
-  FIELDNAM: Data Quality Flag
-  FILLVAL: *uint16_fillval
-  FORMAT: I5
-  LABL_PTR_1: priority_label
-  SCALETYP: linear
-  UNITS: 0=good
-  VALIDMAX: 255
-  VALIDMIN: 0
-  VAR_NOTES: >
-    Quality flag propagated from the packet-level suspect bit for each
-    direct-event priority bin. 0 = good packet group. 1 = suspect packet
-    group. 65535 = fill when no direct-event data are present for the priority
-    bin.
-  VAR_TYPE: data
-
-
 quality_flags:
-    CATDESC: Bitwise quality flags derived from housekeeping macro status
+    CATDESC: Bitwise quality flags derived from RTS, housekeeping and packet data
     DEPEND_0: epoch
+    DEPEND_1: priority
     DICT_KEY: SPASE>Support>SupportQuantity:DataQuality
-    DISPLAY_TYPE: time_series
+    DISPLAY_TYPE: no_plot
     FIELDNAM: Quality Flags
     FILLVAL: 255
     FORMAT: I3
+    LABL_PTR_1: priority_label
     LABLAXIS: Quality Flags
     SCALETYP: linear
     UNITS: " "
@@ -123,8 +103,14 @@ quality_flags:
     VALIDMIN: 0
     VAR_NOTES: >
       Stored as a bitwise flag. Bit 0 (GAIN_TEST, value 1): a gain test was in
-      progress (any of macro_status bits 7-13 set). Bit 3 (MISSING_HK, value 8):
-      There is no corresponding housekeeping data for this event.
+      progress (any RTS ID macro status of 7-13). Bit 1 (MCP_CURRENT, value 2):
+      MCP current mitigation was active (any RTS ID macro status of 28 or 29).
+      Bit 3 (MISSING_HK, value 8): There is no corresponding housekeeping data
+      for this event. Bit 4 (NO_RTS_DATA, value 16): There is no RTS data for
+      this event. RTS packets are only produced while an RTS is running, so this
+      is expected for most events. Bit 5 (EDAC_ERROR, value 32): uncorrectable
+      EDAC errors (indicating corrupted data) when pulling data out of the
+      science data collection memory.
     VAR_TYPE: support_data
 
 energy_step:

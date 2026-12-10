@@ -340,20 +340,39 @@ def flag_suspect_events(datasets: list[xr.Dataset]) -> None:
     """
     Flag suspect events.
 
+    Flag events in the quality flag array where suspect == 1.
+
     Parameters
     ----------
     datasets : list[xarray.Dataset]
         Science datasets to update in place.
     """
+    cdf_attrs = ImapCdfAttributes()
+    cdf_attrs.add_instrument_variable_attrs("codice", "l1a")
     for i, ds in enumerate(datasets):
+        if "hskp" in ds.attrs["Logical_source"] or "rts" in ds.attrs["Logical_source"]:
+            continue
+
+        if "direct-events" in ds.attrs["Logical_source"]:
+            # Expand the quality flags from (epoch,) to match the "suspect"
+            # dimensions (epoch, priority). Each priority starts with the flags
+            # of its epoch.
+            ds["quality_flags"] = xr.DataArray(
+                data=ds["quality_flags"]
+                .broadcast_like(ds["priority"])
+                .transpose("epoch", "priority")
+                .values,
+                dims=("epoch", "priority"),
+                attrs=cdf_attrs.get_variable_attributes("quality_flags_2d"),
+            )
+
         # Flag any suspect values. Suspect is set if there were
         # uncorrectable EDAC errors (indicating corrupted data) when pulling
         # data out of the science data collection memory.
-        if "suspect" in ds and "quality_flags" in ds:
-            suspect = ds.suspect.values
-            ds["quality_flags"][np.flatnonzero(suspect)] |= (
-                ImapCodiceL1aFlags.EDAC_ERROR.value
-            )
+        ds["quality_flags"] = ds["quality_flags"].where(
+            ds["suspect"] != 1,
+            ds["quality_flags"] | ImapCodiceL1aFlags.EDAC_ERROR.value,
+        )
 
-            # Finally drop suspect variable from dataset.
-            datasets[i] = ds.drop_vars("suspect")
+        # Finally drop suspect variable from dataset.
+        datasets[i] = ds.drop_vars("suspect")
