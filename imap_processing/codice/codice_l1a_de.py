@@ -521,7 +521,7 @@ def process_de_data(
         )
 
     # Initialize 2D per-priority metadata arrays
-    for var in ["num_events", "data_quality"]:
+    for var in ["num_events", "suspect"]:
         de_data[var] = xr.DataArray(
             np.full((num_epochs, num_priorities), 65535, dtype=np.uint16),
             dims=["epoch", "priority"],
@@ -530,7 +530,7 @@ def process_de_data(
     # Reshape packet arrays for validation and assignment
     priorities_2d = packets.priority.values.reshape(num_epochs, num_priorities)
     num_events_2d = packets.num_events.values.reshape(num_epochs, num_priorities)
-    data_quality_2d = packets.suspect.values.reshape(num_epochs, num_priorities)
+    suspect_2d = packets.suspect.values.reshape(num_epochs, num_priorities)
 
     # Validate each epoch has all unique priorities
     unique_counts = np.array([len(np.unique(row)) for row in priorities_2d])
@@ -541,10 +541,10 @@ def process_de_data(
             f"non-unique values: {priorities_2d[bad_epoch]}"
         )
 
-    # Assign num_events and data_quality using priorities as column indices
+    # Assign num_events and suspect using priorities as column indices
     epoch_idx = np.arange(num_epochs)[:, np.newaxis]
     de_data["num_events"].values[epoch_idx, priorities_2d] = num_events_2d
-    de_data["data_quality"].values[epoch_idx, priorities_2d] = data_quality_2d
+    de_data["suspect"].values[epoch_idx, priorities_2d] = suspect_2d
 
     # Unpack all events and store directly into dataset arrays
     de_data = _unpack_and_store_events(
