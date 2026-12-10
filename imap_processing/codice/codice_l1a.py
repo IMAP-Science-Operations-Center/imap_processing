@@ -172,6 +172,7 @@ def process_l1a(  # noqa: PLR0912
     # Add quality flags to each science dataset.
     flags = calculate_quality_flags(rts_ds)
     add_quality_flags_to_science_datasets(flags, rts_ds, datasets)
+    flag_suspect_events(datasets)
     return datasets
 
 
@@ -332,3 +333,26 @@ def add_quality_flags_to_science_datasets(
             dims="epoch",
             attrs=cdf_attrs.get_variable_attributes("quality_flags"),
         )
+
+
+def flag_suspect_events(datasets: list[xr.Dataset]) -> None:
+    """
+    Flag suspect events.
+
+    Parameters
+    ----------
+    datasets : list[xarray.Dataset]
+        Science datasets to update in place.
+    """
+    for dataset in datasets:
+        # Flag any suspect values. Suspect is set if there were
+        # uncorrectable EDAC errors (indicating corrupted data) when pulling
+        # data out of the science data collection memory.
+        if "suspect" in dataset and "quality_flags" in dataset:
+            suspect = dataset.suspect.values
+            dataset["quality_flags"][np.flatnonzero(suspect)] |= (
+                ImapCodiceL1aFlags.EDAC_ERROR.value
+            )
+
+            # Finally drop suspect variable from dataset.
+            dataset.drop_vars(["suspect"])

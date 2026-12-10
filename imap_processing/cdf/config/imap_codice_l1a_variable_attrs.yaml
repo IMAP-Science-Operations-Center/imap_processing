@@ -199,20 +199,6 @@ half_spin_per_esa_step:
     VALIDMIN: 0
     VAR_TYPE: support_data
 
-data_quality:
-    CATDESC: Indicates whether data quality is suspect (1).
-    DEPEND_0: epoch
-    DISPLAY_TYPE: time_series
-    FIELDNAM: Data Quality
-    FILLVAL: 255
-    FORMAT: I1
-    LABLAXIS: Data Quality
-    SCALETYP: linear
-    UNITS: " "
-    VALIDMAX: 1
-    VALIDMIN: 0
-    VAR_TYPE: data
-
 quality_flags:
     CATDESC: Bitwise quality flags derived from housekeeping macro status
     DEPEND_0: epoch
