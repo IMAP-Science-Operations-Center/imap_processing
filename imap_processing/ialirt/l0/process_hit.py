@@ -8,12 +8,17 @@ import xarray as xr
 
 from imap_processing.hit.l0.decom_hit import decompress_rates_16_to_32
 from imap_processing.hit.l1b.hit_l1b import livetime_fraction_calculation
+from imap_processing.ialirt.utils.constants import (
+    HIT_IALIRT_ELECTRON_FACTORS,
+    HIT_IALIRT_ELECTRON_PRODUCTS,
+    HIT_IALIRT_ELECTRON_START_DATE,
+)
 from imap_processing.ialirt.utils.grouping import (
     _populate_instrument_header_items,
     find_groups,
 )
 from imap_processing.ialirt.utils.time import calculate_time
-from imap_processing.spice.time import met_to_ttj2000ns
+from imap_processing.spice.time import met_to_ttj2000ns, str_yyyymmdd_to_ttj2000ns
 
 logger = logging.getLogger(__name__)
 
@@ -136,9 +141,10 @@ def calculate_livetime_fraction(l1: dict) -> float:
     counter used by HIT science processing, so the same conversion
     (HIT Algorithm Document Sec. 6.2, Eq. 8) is applied.
 
-    If ERATE_1 through ERATE_5 are all zero, no livetime was reported for the
-    group (e.g. before the ERATES were populated in I-ALiRT on 2026-05-18, or
-    the first group after a HIT restart) and NaN is returned.
+    If ERATE_1 is zero, no livetime was reported for the group (e.g. before
+    the ERATES were populated in I-ALiRT on 2026-05-18, or the first group
+    after a HIT restart) and NaN is returned. Eq. 8 would otherwise map a zero
+    counter to a nonzero livetime fraction.
 
     Parameters
     ----------
@@ -150,11 +156,71 @@ def calculate_livetime_fraction(l1: dict) -> float:
     livetime_fraction : float
         Livetime fraction, or NaN if no livetime was reported.
     """
-    if not any(l1[f"ERATE_{i}"] for i in range(1, 6)):
+    if l1["ERATE_1"] == 0:
         return np.nan
 
     livetime = livetime_fraction_calculation(xr.DataArray([l1["ERATE_1"]]))
     return float(livetime.values[0])
+
+
+def calculate_electron_intensities(
+    l1: dict, livetime_fraction: float, epoch: int
+) -> dict[str, Decimal | None]:
+    """
+    Convert I-ALiRT electron counts to intensities.
+
+    HIT Algorithm Document v1.11.08, Sec. 8.2 and Eq. 32, with one stopping
+    range and a one-minute accumulation:
+
+    J = (C / livetime fraction − b) / (Δt · ΔE · σ)
+
+    where C = counts, b = background (counts per minute), Δt = accumulation
+    time (60 s), ΔE = width of each energy step (MeV), and σ = geometric
+    factor (cm² sr).
+    Negative intensities are set to 0.
+
+    Parameters
+    ----------
+    l1 : dict
+        Decompressed L1 rates for one group, as returned by ``create_l1``.
+    livetime_fraction : float
+        Livetime fraction for the group, as returned by
+        ``calculate_livetime_fraction``.
+    epoch : int
+        Group start time in TT J2000 nanoseconds.
+
+    Returns
+    -------
+    intensities : dict
+        Electron intensity for each product in
+        ``HIT_IALIRT_ELECTRON_PRODUCTS``, or None if unavailable.
+    """
+    no_intensity = (
+        # Livetime is the amount of time within a minute that HIT could record events.
+        # So it must be positive and not nan.
+        not np.isfinite(livetime_fraction)
+        or livetime_fraction <= 0
+        # Must be a date after startdate.
+        or epoch < str_yyyymmdd_to_ttj2000ns(HIT_IALIRT_ELECTRON_START_DATE)
+    )
+
+    intensities: dict[str, Decimal | None] = {}
+    for key, rate in HIT_IALIRT_ELECTRON_PRODUCTS.items():
+        # Rate 3 duplicates Rate 2 onboard (FSW bug confirmed by HIT team),
+        # so it is not released.
+        # TODO: Remove this special case once the FSW duplication is fixed.
+        if no_intensity or rate == 3:
+            intensities[key] = None
+            continue
+        factors = HIT_IALIRT_ELECTRON_FACTORS[rate]
+        intensity = (l1[f"IALRT_RATE_{rate}"] / livetime_fraction - factors["b"]) / (
+            60 * factors["delta_e"] * factors["geometry_factor"]
+        )
+        # Counts below the background give a negative intensity.
+        intensity = max(intensity, 0.0)
+        intensities[key] = Decimal(f"{intensity:.3f}")
+
+    return intensities
 
 
 def process_hit(xarray_data: xr.Dataset) -> list[dict]:
@@ -221,12 +287,23 @@ def process_hit(xarray_data: xr.Dataset) -> list[dict]:
         met = grouped_data["met"][(grouped_data["group"] == group).values]
 
         l1 = create_l1(fast_rate_1, fast_rate_2, slow_rate)
+        hit_epoch = int(met_to_ttj2000ns(hit_met))
+        electron_intensities = calculate_electron_intensities(
+            l1, calculate_livetime_fraction(l1), hit_epoch
+        )
 
         hit_data.append(
             _populate_instrument_header_items(met)
             | {
                 "instrument": "hit",
-                "hit_epoch": int(met_to_ttj2000ns(hit_met)),
+                "hit_epoch": hit_epoch,
+                **electron_intensities,
+                # Raw summed electron counts (not livetime corrected), kept for
+                # continuity with the pre-intensity products. low_en and high_en
+                # are restricted (not written to the CDF).
+                # TODO: the onboard electron bins changed on 2026-05-13, so the
+                # energy ranges in these names and their CDF descriptions may no
+                # longer be accurate. Confirm with the HIT team and update.
                 "hit_e_a_side_low_en": Decimal(
                     f"{l1['IALRT_RATE_1'] + l1['IALRT_RATE_2']:.3f}"
                 ),

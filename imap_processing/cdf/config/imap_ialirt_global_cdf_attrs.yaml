@@ -21,3 +21,11 @@ imap_ialirt_l1_realtime:
     Data_type: L1_REALTIME>Level-1 Realtime
     Logical_source: imap_ialirt_l1_realtime
     Logical_source_description: IMAP Mission IMAP Active Link for Real-Time (I-ALiRT) Level-1 Data
+    MODS:
+      - >-
+        Dec. 9, 2026 - Added HIT electron intensity variables
+        hit_e_a_side_300_400_kev, hit_e_a_side_400_800_kev,
+        hit_e_a_side_800_1200_kev, hit_e_a_side_1200_2000_kev,
+        hit_e_a_side_gt_2000_kev, hit_e_b_side_300_400_kev,
+        hit_e_b_side_400_800_kev, hit_e_b_side_800_1200_kev,
+        hit_e_b_side_1200_2000_kev, hit_e_b_side_gt_2000_kev.
