@@ -70,8 +70,8 @@ class HiConstants:
         Number of Direct Event clock ticks at the start of each ESA step that
         are dropped to allow the ESA voltages to settle (flyback). Direct events
         with a time tag less than this value are excluded from Pointing Set
-        counts, and these ticks are excluded from exposure time. See IMAP-Hi
-        Algorithm Document Sections 2.3.4 and 2.3.5.
+        counts and backgrounds, and these ticks are excluded from exposure
+        time. See IMAP-Hi Algorithm Document Sections 2.3.4 and 2.3.5.
     ESA_STEP_END_EXCLUSION_S : float
         Duration in seconds at the end of each 8-spin ESA step that is dropped
         to avoid flight software issues. Direct events with a time tag in this

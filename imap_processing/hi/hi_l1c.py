@@ -560,9 +560,11 @@ def _compute_background_counts(
     Background counts are computed across all esa_energy_steps and spin_angle_bins
     since backgrounds are isotropic and do not depend on ESA energy step or spin angle.
 
-    Direct events outside of goodtimes, or flagged in the L1B "quality_flag" as
-    occurring in the last `HiConstants.ESA_STEP_END_EXCLUSION_S` seconds of an
-    ESA step, are excluded. Direct events during the ESA flyback are kept.
+    Direct events outside of goodtimes, or flagged in the L1B "quality_flag"
+    as occurring during the ESA flyback or in the last
+    `HiConstants.ESA_STEP_END_EXCLUSION_S` seconds of an ESA step, are excluded.
+    These match the clock ticks excluded from the exposure time that the
+    background counts are divided by to get background rates.
 
     Parameters
     ----------
@@ -620,17 +622,19 @@ def _compute_background_counts(
     if not np.any(good_mask):
         return background_counts
 
-    # Remove DEs not in Goodtimes/angles and DEs at the end of an ESA step.
-    # DEs during the ESA flyback are kept for backgrounds.
+    # Remove DEs not in Goodtimes/angles and DEs during the ESA flyback or at
+    # the end of an ESA step. The exposure time used to compute background
+    # rates excludes the same periods.
     goodtimes_mask = good_time_and_phase_mask(
         de_ds.event_met.values,
         de_ds.nominal_bin.values,
         goodtimes_ds,
     )
-    end_of_step_mask = (
-        de_ds["quality_flag"].values & ImapHiL1bDeEventFlags.END_OF_ESA_STEP
+    excluded_mask = (
+        de_ds["quality_flag"].values
+        & (ImapHiL1bDeEventFlags.FLYBACK | ImapHiL1bDeEventFlags.END_OF_ESA_STEP)
     ) != 0
-    de_ds = de_ds.isel(event_met=goodtimes_mask & ~end_of_step_mask)
+    de_ds = de_ds.isel(event_met=goodtimes_mask & ~excluded_mask)
 
     n_events = len(de_ds["event_met"])
     if n_events == 0:
