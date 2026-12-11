@@ -18,6 +18,7 @@ from imap_processing.hi.utils import (
     HiConstants,
     create_dataset_variables,
     full_dataarray,
+    get_esa_step_spin_bounds,
     iter_background_events_by_config,
     iter_qualified_events_by_config,
     parse_sensor_number,
@@ -450,8 +451,9 @@ def pset_counts(
     """
     Bin direct events into PSET spin-bins.
 
-    Direct events outside of goodtimes, or flagged as occurring during the ESA
-    flyback in the L1B "quality_flag", are excluded.
+    Direct events outside of goodtimes, or flagged in the L1B "quality_flag"
+    as occurring during the ESA flyback or in the last
+    `HiConstants.ESA_STEP_END_EXCLUSION_S` seconds of an ESA step, are excluded.
 
     Parameters
     ----------
@@ -505,8 +507,11 @@ def pset_counts(
         de_ds.nominal_bin.values,
         goodtimes_ds,
     )
-    flyback_mask = (de_ds["quality_flag"].values & ImapHiL1bDeEventFlags.FLYBACK) != 0
-    de_ds = de_ds.isel(event_met=goodtimes_mask & ~flyback_mask)
+    excluded_mask = (
+        de_ds["quality_flag"].values
+        & (ImapHiL1bDeEventFlags.FLYBACK | ImapHiL1bDeEventFlags.END_OF_ESA_STEP)
+    ) != 0
+    de_ds = de_ds.isel(event_met=goodtimes_mask & ~excluded_mask)
 
     # Get esa_energy_step for each event (recorded per packet, use ccsds_index)
     esa_energy_steps = l1b_de_dataset["esa_energy_step"].data[de_ds["ccsds_index"].data]
@@ -554,6 +559,12 @@ def _compute_background_counts(
 
     Background counts are computed across all esa_energy_steps and spin_angle_bins
     since backgrounds are isotropic and do not depend on ESA energy step or spin angle.
+
+    Direct events outside of goodtimes, or flagged in the L1B "quality_flag"
+    as occurring during the ESA flyback or in the last
+    `HiConstants.ESA_STEP_END_EXCLUSION_S` seconds of an ESA step, are excluded.
+    These match the clock ticks excluded from the exposure time that the
+    background counts are divided by to get background rates.
 
     Parameters
     ----------
@@ -611,13 +622,19 @@ def _compute_background_counts(
     if not np.any(good_mask):
         return background_counts
 
-    # Remove DEs not in Goodtimes/angles
+    # Remove DEs not in Goodtimes/angles and DEs during the ESA flyback or at
+    # the end of an ESA step. The exposure time used to compute background
+    # rates excludes the same periods.
     goodtimes_mask = good_time_and_phase_mask(
         de_ds.event_met.values,
         de_ds.nominal_bin.values,
         goodtimes_ds,
     )
-    de_ds = de_ds.isel(event_met=goodtimes_mask)
+    excluded_mask = (
+        de_ds["quality_flag"].values
+        & (ImapHiL1bDeEventFlags.FLYBACK | ImapHiL1bDeEventFlags.END_OF_ESA_STEP)
+    ) != 0
+    de_ds = de_ds.isel(event_met=goodtimes_mask & ~excluded_mask)
 
     n_events = len(de_ds["event_met"])
     if n_events == 0:
@@ -844,6 +861,12 @@ def pset_exposure(
     """
     Calculate PSET exposure time.
 
+    Exposure is accumulated per clock tick of each ESA step, excluding the ESA
+    flyback ticks at the start of the step and the ticks in the last
+    `HiConstants.ESA_STEP_END_EXCLUSION_S` seconds of the step (see
+    `get_de_clock_ticks_for_esa_step`). ESA step boundaries come from the
+    uncorrected spin table, since the spin pulse triggers the ESA step.
+
     Parameters
     ----------
     pset_coords : dict[str, xarray.DataArray]
@@ -874,15 +897,16 @@ def pset_exposure(
     # of each pair of packets at an ESA step.
     data_subset = find_last_de_packet_data(l1b_de_dataset)
 
-    # Get the pandas dataframe with spin data
-    spin_df = get_spin_data()
+    # The spin pulse, recorded as the uncorrected spin start time, triggers the
+    # ESA step, so the uncorrected spin table gives the ESA step boundaries.
+    spin_df = get_spin_data(use_corrected_spin_start=False)
 
     # Loop over each of the CCSDS data rows that have been identified as the second
     # packet at an ESA step.
     # When implementing this, the memory needed to avoid this for loop was computed
     # and determined to be so large that the for loop is warranted.
     for _, packet_row in data_subset.groupby("epoch"):
-        clock_tick_mets, clock_tick_weights = get_de_clock_ticks_for_esa_step(
+        clock_tick_mets = get_de_clock_ticks_for_esa_step(
             packet_row["ccsds_met"].values, spin_df
         )
 
@@ -909,12 +933,9 @@ def pset_exposure(
             clock_tick_mets, nominal_bins, goodtimes_ds
         )
         spin_phases = spin_phases[good_mask]
-        clock_tick_weights = clock_tick_weights[good_mask]
 
         # Bin exposure times into spin-phase bins
-        new_exposure_times, _ = np.histogram(
-            spin_phases, bins=SPIN_PHASE_BIN_EDGES, weights=clock_tick_weights
-        )
+        new_exposure_times, _ = np.histogram(spin_phases, bins=SPIN_PHASE_BIN_EDGES)
         # Accumulate the new exposure times for current esa_step
         i_esa = np.flatnonzero(
             pset_coords["esa_energy_step"].values
@@ -977,83 +998,61 @@ def find_last_de_packet_data(l1b_dataset: xr.Dataset) -> xr.Dataset:
 
 def get_de_clock_ticks_for_esa_step(
     ccsds_met: float, spin_df: pd.DataFrame
-) -> tuple[np.ndarray, np.ndarray]:
+) -> np.ndarray:
     """
     Generate an array of clock tick MET times for an 8-spin ESA step.
 
-    Find the closest spin start time in the input spin dataframe to the packet
-    creation time (`ccsds_met`) and generate an array of clock tick MET times
-    for the period covered by the previous 8-spin group and an array of weights
-    that represent the fraction of each clock tick that occurred in the 8-spin
-    group. The first `HiConstants.N_FLYBACK_TICKS` clock ticks of the group are
-    excluded because the ESA voltages are still settling (flyback). See IMAP-Hi
-    Algorithm Document Section 2.3.5.
+    Find the 8-spin group that ends at the last spin start at or before the
+    packet creation time (`ccsds_met`) + 2 s (see `get_esa_step_spin_bounds`)
+    and generate an array of the MET times of the whole clock ticks in that
+    group. Two sets of clock ticks are excluded (see IMAP-Hi Algorithm Document
+    Section 2.3.5):
+
+    * The first `HiConstants.N_FLYBACK_TICKS` clock ticks, because the ESA
+      voltages are still settling (flyback).
+    * Clock ticks that start in the last `HiConstants.ESA_STEP_END_EXCLUSION_S`
+      seconds of the group, matching the direct events dropped at the end of
+      each ESA step.
 
     Parameters
     ----------
     ccsds_met : float
-        The CCSDS MET of the second packet in a DE packet pair.
+        The CCSDS MET of the last DE packet at an ESA step.
     spin_df : pandas.DataFrame
-        Universal spin table dataframe.
+        Universal spin table dataframe built from the uncorrected spin start
+        times, which are the spin pulses that trigger the ESA step.
 
     Returns
     -------
     clock_tick_mets : np.ndarray
         Array of MET times that a clock tick occurred in an 8-spin group of spins
         during which the ESA step was constant.
-    clock_tick_weights : np.ndarray
-        Array of weights to use when binning the clock tick MET times into spin-bins.
-    """
-    # Find the last spin_table entry with the start less than the CCSDS MET.
-    # The CCSDS packet gets created just AFTER the final spin in the 8-spin
-    # ESA step group so this match is the end time. The start time is
-    # 8-spins earlier.
-    spin_start_mets = spin_df.spin_start_met.to_numpy()
-    # CCSDS MET has one second resolution, add two to it to make sure it is
-    # greater than the spin start time it ended on. Theotretically, adding
-    # one second should be sufficeint, but in practice, with flight data, adding
-    # two seconds was found to be necessary.
-    end_time_ind: int = np.flatnonzero(ccsds_met + 2 >= spin_start_mets).max()
 
-    # If the minimum absolute difference is greater than 1/2 the spin-phase
-    # we have a problem.
-    if (
-        ccsds_met - spin_start_mets[end_time_ind]
-        > spin_df.iloc[end_time_ind].spin_period_sec / 2
-    ):
+    Raises
+    ------
+    ValueError
+        If the ESA step's 8-spin group cannot be found in the spin table.
+    """
+    start_mets, end_mets = get_esa_step_spin_bounds(ccsds_met, spin_df)
+    start_met, end_met = float(start_mets.squeeze()), float(end_mets.squeeze())
+    if np.isnan(end_met):
         raise ValueError(
-            "The difference between ccsds_met and spin_start_met, "
-            f"{ccsds_met - spin_start_mets[end_time_ind]} seconds, "
-            f"is too large. Check the spin table loaded for this pointing."
-        )
-    # If the end time index less than 8, we don't have enough spins in the
-    # spin table to get a start time, so raise an error.
-    if end_time_ind < 8:
-        raise ValueError(
-            "Error determining start/end time for exposure time. "
-            f"The CCSDS MET time {ccsds_met} "
-            "is less than 8 spins from the loaded spin table data."
+            f"Unable to find the 8-spin ESA step ending at CCSDS MET {ccsds_met} "
+            "in the spin table: it is more than half a spin after the last spin "
+            "start, or fewer than 8 spins precede it. Check the spin table "
+            "loaded for this pointing."
         )
     clock_tick_mets: np.ndarray = np.arange(
-        spin_start_mets[end_time_ind - 8],
-        spin_start_mets[end_time_ind],
+        start_met,
+        end_met,
         HiConstants.DE_CLOCK_TICK_S,
         dtype=float,
     )
-    # The final clock-tick bin has less exposure time because the next spin
-    # will trigger FSW to change ESA steps part way through that time. To
-    # account for this in exposure time calculation, assign an array of
-    # weights to use when binnig the clock-ticks to spin-bins. Weights are
-    # fractional clock ticks. All weights are 1 except for the last one in
-    # the array.
-    clock_tick_weights = np.ones_like(clock_tick_mets, dtype=float)
-    clock_tick_weights[-1] = (
-        spin_start_mets[end_time_ind] - clock_tick_mets[-1]
-    ) / HiConstants.DE_CLOCK_TICK_S
-    return (
-        clock_tick_mets[HiConstants.N_FLYBACK_TICKS :],
-        clock_tick_weights[HiConstants.N_FLYBACK_TICKS :],
-    )
+    keep = clock_tick_mets < end_met - HiConstants.ESA_STEP_END_EXCLUSION_S
+    keep[: HiConstants.N_FLYBACK_TICKS] = False
+    # The partial clock tick cut off by the next ESA step lies in the excluded
+    # end-of-step window, so every remaining clock tick is whole.
+    return clock_tick_mets[keep]
 
 
 def good_time_and_phase_mask(
