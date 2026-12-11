@@ -1042,8 +1042,10 @@ def test_pset_counts_excludes_flagged_events(
 
 
 @mock.patch("imap_processing.hi.hi_l1c.iter_background_events_by_config")
-def test_compute_background_counts_excludes_end_of_esa_step(mock_iter_background):
-    """Test that backgrounds drop end-of-ESA-step events but keep flyback events."""
+def test_compute_background_counts_excludes_flyback_and_end_of_esa_step(
+    mock_iter_background,
+):
+    """Test that backgrounds drop flyback and end-of-ESA-step events."""
     quality_flag = np.zeros(10, dtype=np.uint16)
     quality_flag[[0, 1]] = ImapHiL1bDeEventFlags.FLYBACK
     quality_flag[[4, 9]] = ImapHiL1bDeEventFlags.END_OF_ESA_STEP
@@ -1074,9 +1076,9 @@ def test_compute_background_counts_excludes_end_of_esa_step(mock_iter_background
     mock_config_row.Index = 0  # background_index
 
     def mock_iter(de_ds, tof_config):
-        # FLYBACK events are kept; END_OF_ESA_STEP events are dropped
+        # FLYBACK and END_OF_ESA_STEP events are dropped
         np.testing.assert_array_equal(
-            de_ds["event_met"].values, [100, 101, 102, 103, 106, 107, 108]
+            de_ds["event_met"].values, [102, 103, 106, 107, 108]
         )
         yield mock_config_row, de_ds
 
@@ -1087,7 +1089,7 @@ def test_compute_background_counts_excludes_end_of_esa_step(mock_iter_background
     )
 
     assert mock_iter_background.call_count == 1
-    assert background_counts.values.sum() == 7
+    assert background_counts.values.sum() == 5
 
 
 @pytest.mark.external_test_data
