@@ -36,7 +36,8 @@ def test_swapi_sci_data(decom_test_data, swapi_l0_validation_data_path):
     """This test and validate raw data of SWAPI raw science data."""
     # read validation data
     raw_validation_data = pd.read_csv(
-        swapi_l0_validation_data_path / "idle_export_raw.SWP_SCI_20240924_080204.csv",
+        swapi_l0_validation_data_path
+        / "idle_export_raw.SWP_SCI_20240924_080204_v002.csv",
         index_col="SHCOARSE",
     )
 
@@ -70,7 +71,8 @@ def test_swapi_hk_data(decom_test_data, swapi_l0_validation_data_path):
     """This test and validate raw data of SWAPI raw housekeeping data."""
     # read validation data
     raw_validation_data = pd.read_csv(
-        swapi_l0_validation_data_path / "idle_export_raw.SWP_HK_20240924_080204.csv",
+        swapi_l0_validation_data_path
+        / "idle_export_raw.SWP_HK_20240924_080204_v002.csv",
         index_col="SHCOARSE",
     )
 
