@@ -2188,12 +2188,10 @@ def test_get_de_clock_ticks_for_esa_step(fake_spin_df):
             end_time_ind = np.flatnonzero(
                 ccsds_met + 2 >= fake_spin_df.spin_start_met.to_numpy()
             ).max()
-            all_tick_mets = np.arange(
-                fake_spin_df.spin_start_met.iloc[end_time_ind - 8],
-                fake_spin_df.spin_start_met.iloc[end_time_ind],
-                HiConstants.DE_CLOCK_TICK_S,
-            )
+            start_met = fake_spin_df.spin_start_met.iloc[end_time_ind - 8]
             end_met = fake_spin_df.spin_start_met.iloc[end_time_ind]
+            n_ticks = int(np.ceil((end_met - start_met) / HiConstants.DE_CLOCK_TICK_S))
+            all_tick_mets = start_met + np.arange(n_ticks) * HiConstants.DE_CLOCK_TICK_S
             # Ticks starting in the last 30 ms of the 8-spin group are excluded
             cutoff = end_met - HiConstants.ESA_STEP_END_EXCLUSION_S
             expected = all_tick_mets[HiConstants.N_FLYBACK_TICKS :]
@@ -2209,6 +2207,25 @@ def test_get_de_clock_ticks_for_esa_step(fake_spin_df):
                 < dropped_s
                 <= HiConstants.ESA_STEP_END_EXCLUSION_S
             )
+
+
+def test_get_de_clock_ticks_for_esa_step_flight_met():
+    """Test that clock ticks at flight-scale MET are start + index * tick."""
+    start_met = 482372988.0
+    spin_df = pd.DataFrame(
+        {
+            "spin_start_met": start_met + 15.0 * np.arange(10),
+            "spin_period_sec": np.full(10, 15.0),
+        }
+    )
+    clock_tick_mets = hi_l1c.get_de_clock_ticks_for_esa_step(start_met + 123, spin_df)
+    # Bitwise equal to the L1A event_met arithmetic; the last kept tick is
+    # 30.015 ms before the 120 s step's end.
+    np.testing.assert_array_equal(
+        clock_tick_mets,
+        start_met
+        + np.arange(HiConstants.N_FLYBACK_TICKS, 60016) * HiConstants.DE_CLOCK_TICK_S,
+    )
 
 
 def test_get_de_clock_ticks_for_esa_step_exceptions(fake_spin_df):

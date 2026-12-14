@@ -1042,11 +1042,12 @@ def get_de_clock_ticks_for_esa_step(
             "start, or fewer than 8 spins precede it. Check the spin table "
             "loaded for this pointing."
         )
-    clock_tick_mets: np.ndarray = np.arange(
-        start_met,
-        end_met,
-        HiConstants.DE_CLOCK_TICK_S,
-        dtype=float,
+    # Build ticks as start + index * tick, the same arithmetic L1A uses for
+    # event_met, so ticks and events agree exactly. A float np.arange would
+    # drift by up to ~1 ms over an ESA step at flight-scale MET.
+    n_ticks = int(np.ceil((end_met - start_met) / HiConstants.DE_CLOCK_TICK_S))
+    clock_tick_mets: np.ndarray = (
+        start_met + np.arange(n_ticks) * HiConstants.DE_CLOCK_TICK_S
     )
     keep = clock_tick_mets < end_met - HiConstants.ESA_STEP_END_EXCLUSION_S
     keep[: HiConstants.N_FLYBACK_TICKS] = False

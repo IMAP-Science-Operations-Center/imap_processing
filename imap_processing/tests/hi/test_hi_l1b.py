@@ -1134,29 +1134,50 @@ class TestDeQualityFlag:
         assert "Unable to find the end of 1 ESA step(s)" in caplog.text
         assert "1000.0" in caplog.text
 
-    def test_end_of_esa_step_matches_exposure_ticks(self):
+    @pytest.mark.parametrize("start_met", [1000.0, 482372988.0])
+    def test_end_of_esa_step_matches_exposure_ticks(self, start_met):
         """Test that flagged events and dropped exposure ticks are the same ticks."""
-        start_met, end_met = 1000.0, 1120.0
-        ccsds_met = 1123.0
-        all_ticks = np.arange(start_met, end_met, HiConstants.DE_CLOCK_TICK_S)
-        de_tag = np.arange(all_ticks.size)
-        event_met = start_met + de_tag * HiConstants.DE_CLOCK_TICK_S
+        tick_s = HiConstants.DE_CLOCK_TICK_S
+        # 15 s spins: the ESA step starting at start_met ends 120 s later.
+        spin_df = pd.DataFrame(
+            {
+                "spin_start_met": start_met + 15.0 * np.arange(20),
+                "spin_period_sec": np.full(20, 15.0),
+            }
+        )
+        self.mock_get_spin_data.return_value = spin_df
+        ccsds_met = start_met + 123.0
+        n_ticks = int(np.ceil(120.0 / tick_s))
+        de_tag = np.arange(n_ticks)
+        event_met = start_met + de_tag * tick_s
 
         result = de_quality_flag(
-            self._dataset(event_met, de_tag=de_tag, ccsds_met=(ccsds_met,))
+            self._dataset(
+                event_met,
+                de_tag=de_tag,
+                esa_step_met=(start_met,),
+                ccsds_met=(ccsds_met,),
+            )
         )
-        exposure_ticks = hi_l1c.get_de_clock_ticks_for_esa_step(ccsds_met, self.SPIN_DF)
+        exposure_ticks = hi_l1c.get_de_clock_ticks_for_esa_step(ccsds_met, spin_df)
 
+        # Compare tick indices: at flight MET, comparing METs with a relative
+        # tolerance would hide a whole-tick mismatch.
+        kept_idx = np.rint((exposure_ticks - start_met) / tick_s).astype(int)
         flagged = result["quality_flag"].values != 0
-        # Every tick is either kept for exposure or has its events flagged
-        np.testing.assert_allclose(
-            np.sort(np.concatenate([exposure_ticks, event_met[flagged]])), all_ticks
+        flagged_idx = de_tag[flagged]
+        # Every tick is either kept for exposure or has its events flagged,
+        # never both.
+        assert np.intersect1d(kept_idx, flagged_idx).size == 0
+        np.testing.assert_array_equal(
+            np.sort(np.concatenate([kept_idx, flagged_idx])), de_tag
         )
         end_flagged = (
             result["quality_flag"].values & ImapHiL1bDeEventFlags.END_OF_ESA_STEP
         ) != 0
-        assert end_flagged.sum() > 0
-        assert np.all(event_met[end_flagged] > exposure_ticks[-1])
+        # The last 30 ms (about 15 ticks) are flagged, the rest kept.
+        assert kept_idx[-1] == 60015
+        np.testing.assert_array_equal(de_tag[end_flagged], np.arange(60016, n_ticks))
 
 
 class TestDeCcsdsQf:
