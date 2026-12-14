@@ -810,8 +810,8 @@ def de_quality_flag(dataset: xr.Dataset) -> dict[str, xr.DataArray]:
     ----------
     dataset : xarray.Dataset
         The L1A/B dataset containing "de_tag", "event_met", "trigger_id" and
-        "ccsds_index" for each event and "ccsds_met" and "esa_step_met" for
-        each packet. The spin table must be loaded.
+        "ccsds_index" for each event and "ccsds_met", "esa_step_met" and
+        "last_spin_num" for each packet. The spin table must be loaded.
 
     Returns
     -------
@@ -840,17 +840,17 @@ def _end_of_esa_step_mask(dataset: xr.Dataset) -> npt.NDArray[np.bool_]:
 
     Packets sharing an "esa_step_met" belong to one 8-spin ESA step. The end
     of each ESA step is found from the uncorrected spin table, anchored on the
-    step's last packet, exactly as the L1C exposure calculation does. Events
-    whose time tag is within `HiConstants.ESA_STEP_END_EXCLUSION_S` seconds of
-    that end are marked. ESA steps whose end cannot be found in the spin table
-    are logged and left unmarked.
+    step's packet from its last (8th) spin. Events whose time tag is within
+    `HiConstants.ESA_STEP_END_EXCLUSION_S` seconds of that end are marked. ESA
+    steps with no packet from their last spin, or whose end cannot be found in
+    the spin table, are logged and left unmarked.
 
     Parameters
     ----------
     dataset : xarray.Dataset
         The L1A/B dataset containing "event_met", "trigger_id" and
-        "ccsds_index" for each event and "ccsds_met" and "esa_step_met" for
-        each packet.
+        "ccsds_index" for each event and "ccsds_met", "esa_step_met" and
+        "last_spin_num" for each packet.
 
     Returns
     -------
@@ -869,19 +869,25 @@ def _end_of_esa_step_mask(dataset: xr.Dataset) -> npt.NDArray[np.bool_]:
     step_mets, packet_step_index = np.unique(
         dataset["esa_step_met"].values, return_inverse=True
     )
-    # Find the CCSDS MET of the last packet of each ESA step, which anchors the
-    # step's end in the spin table. np.maximum.at takes, for each ESA step, the
-    # maximum ccsds_met over the packets that map to it (packet_step_index).
+    # Anchor on each ESA step's last-spin packet: if that packet is missing, an
+    # earlier spin's packet would put the end too early.
+    is_last_spin = dataset["last_spin_num"].values == 8
     last_ccsds_met = np.full(step_mets.size, -np.inf)
-    np.maximum.at(last_ccsds_met, packet_step_index, dataset["ccsds_met"].values)
+    np.maximum.at(
+        last_ccsds_met,
+        packet_step_index[is_last_spin],
+        dataset["ccsds_met"].values[is_last_spin],
+    )
 
     _, step_end_mets = get_esa_step_spin_bounds(last_ccsds_met, spin_df)
     unresolved = np.isnan(step_end_mets)
     if np.any(unresolved):
         logger.warning(
-            f"Unable to find the end of {unresolved.sum()} ESA step(s) in the "
-            f"spin table (esa_step_met {step_mets[unresolved].tolist()}); their "
-            f"direct events are not checked for the end-of-ESA-step window."
+            f"Unable to find the end of {unresolved.sum()} ESA step(s) "
+            f"(esa_step_met {step_mets[unresolved].tolist()}): no packet from "
+            f"the last spin of the step, or not covered by the spin table; "
+            f"their direct events are not checked for the end-of-ESA-step "
+            f"window."
         )
 
     event_step_end_mets = step_end_mets[

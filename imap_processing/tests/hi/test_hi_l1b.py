@@ -1015,6 +1015,7 @@ class TestDeQualityFlag:
         ccsds_index=None,
         esa_step_met=(1000.0,),
         ccsds_met=(1123.0,),
+        last_spin_num=None,
         trigger_id_fill=False,
     ):
         n_events = len(event_met)
@@ -1022,6 +1023,8 @@ class TestDeQualityFlag:
             de_tag = np.full(n_events, 100)
         if ccsds_index is None:
             ccsds_index = np.zeros(n_events)
+        if last_spin_num is None:
+            last_spin_num = np.full(len(esa_step_met), 8)
         trigger_id = np.full(n_events, 65535 if trigger_id_fill else 1)
         return xr.Dataset(
             coords={
@@ -1038,6 +1041,10 @@ class TestDeQualityFlag:
                 ),
                 "esa_step_met": (["epoch"], np.asarray(esa_step_met, dtype=float)),
                 "ccsds_met": (["epoch"], np.asarray(ccsds_met, dtype=float)),
+                "last_spin_num": (
+                    ["epoch"],
+                    np.asarray(last_spin_num, dtype=np.uint8),
+                ),
             },
         )
 
@@ -1078,9 +1085,9 @@ class TestDeQualityFlag:
         np.testing.assert_array_equal(result["quality_flag"].values, [0, end, end, end])
 
     def test_end_of_esa_step_per_step(self):
-        """Test that each ESA step uses its own end, from its last packet."""
-        # Packets 0 and 1 share the ESA step ending at 1120; packet 2 is the
-        # next ESA step, ending at 1240.
+        """Test that each ESA step uses its own end, from its last-spin packet."""
+        # Packets 0 (spin 4) and 1 (spin 8) share the ESA step ending at 1120;
+        # packet 2 is the next ESA step, ending at 1240.
         event_met = [1119.99, 1121.0, 1239.99]
         result = de_quality_flag(
             self._dataset(
@@ -1088,6 +1095,7 @@ class TestDeQualityFlag:
                 ccsds_index=[1, 2, 2],
                 esa_step_met=(1000.0, 1000.0, 1120.0),
                 ccsds_met=(1060.0, 1123.0, 1243.0),
+                last_spin_num=(4, 8, 8),
             )
         )
         end = ImapHiL1bDeEventFlags.END_OF_ESA_STEP
@@ -1098,6 +1106,31 @@ class TestDeQualityFlag:
         # The packet is created less than 8 spins into the spin table
         result = de_quality_flag(self._dataset([1049.99], ccsds_met=(1050.0,)))
         np.testing.assert_array_equal(result["quality_flag"].values, [0])
+        assert "Unable to find the end of 1 ESA step(s)" in caplog.text
+        assert "1000.0" in caplog.text
+
+    def test_end_of_esa_step_missing_last_packet(self, caplog):
+        """Test that an ESA step with no packet from its last spin is unflagged."""
+        # Enough spin history that the spin-4 packet at 1063 resolves, to the
+        # wrong end (1060), if it is used as the anchor.
+        self.mock_get_spin_data.return_value = pd.DataFrame(
+            {
+                "spin_start_met": 880.0 + 15.0 * np.arange(30),
+                "spin_period_sec": np.full(30, 15.0),
+            }
+        )
+        event_met = [1059.99, 1119.99]
+
+        # Control: anchored on 1063, the event at 1059.99 would be flagged.
+        result = de_quality_flag(
+            self._dataset(event_met, ccsds_met=(1063.0,), last_spin_num=(8,))
+        )
+        assert result["quality_flag"].values[0] != 0
+
+        result = de_quality_flag(
+            self._dataset(event_met, ccsds_met=(1063.0,), last_spin_num=(4,))
+        )
+        np.testing.assert_array_equal(result["quality_flag"].values, [0, 0])
         assert "Unable to find the end of 1 ESA step(s)" in caplog.text
         assert "1000.0" in caplog.text
 
