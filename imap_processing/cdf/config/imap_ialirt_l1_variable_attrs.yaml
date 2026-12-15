@@ -734,6 +734,20 @@ swapi_pseudo_proton_temperature:
   VALIDMIN: 0.0
   VAR_NOTES: The pseudo temperature is derived using a simplified analytical model of solar wind proton speed.
 
+swapi_quality_flags:
+  <<: *default_uint8
+  CATDESC: Bitwise quality flags from SWAPI instrument status
+  DEPEND_0: swapi_epoch
+  FIELDNAM: SWAPI quality flags
+  LABLAXIS: SWAPI flags
+  UNITS: " "
+  VALIDMAX: 15
+  VALIDMIN: 0
+  VAR_NOTES: >
+    Bitwise flags, set if any packet used for the record had the status.
+    1 = not in HVSCI, 2 = PCEM rate mitigation active,
+    4 = SCEM rate mitigation active, 8 = macro running.
+
 # SWE Normalized Counts
 swe_normalized_counts:
   <<: *default_int64
