@@ -381,8 +381,8 @@ class GlowsAncillaryCombiner(AncillaryCombiner):
             np.datetime64(i.start_time, "D") for i in self.timestamped_data
         )
         range_end = max(np.datetime64(i.end_time, "D") for i in self.timestamped_data)
-        window_start = np.datetime64(self.date_window[0], "D")
-        window_end = np.datetime64(self.date_window[1], "D")
+        window_start: np.datetime64 = self.date_window[0].astype("datetime64[D]")
+        window_end: np.datetime64 = self.date_window[1].astype("datetime64[D]")
         window_start = min(max(window_start, range_start), range_end)
         window_end = max(min(window_end, range_end), range_start)
 
