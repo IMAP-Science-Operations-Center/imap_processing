@@ -95,6 +95,12 @@ def test_hi_annotate_direct_events(
     )
     # Process using test data
     l1a_dataset = load_cdf(l1a_test_file_path)
+    # The simulated file's last_spin_num is a running spin count; replace it
+    # with the per-ESA-step values flight data carries (two packets per step,
+    # ending on spin 4 and spin 8) so each step's end can be found.
+    l1a_dataset["last_spin_num"].values[:] = np.tile(
+        [4, 8], l1a_dataset.sizes["epoch"] // 2
+    )
 
     l1b_datasets = annotate_direct_events(l1a_dataset, xr.Dataset(), esa_energies_csv)
     assert len(l1b_datasets) == 1
