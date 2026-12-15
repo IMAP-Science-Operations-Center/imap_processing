@@ -78,6 +78,18 @@ class HiConstants:
         window are excluded from Pointing Set counts and backgrounds, and clock
         ticks that start in this window are excluded from exposure time. See
         IMAP-Hi Algorithm Document Sections 2.3.4 and 2.3.5.
+    SPINS_PER_ESA_STEP : int
+        Number of spins the instrument dwells at each ESA step. See IMAP-Hi
+        Algorithm Document Section 2.2.2.
+    LATE_DE_EARLY_TAG_MAX_S : float
+        A SCI DE packet holding time tags below this many seconds and time
+        tags above LATE_DE_LATE_TAG_MIN_S holds DEs that belong to the
+        preceding packet. See IMAP-Hi Algorithm Document Sections 2.2.3 and
+        2.2.5.
+    LATE_DE_LATE_TAG_MIN_S : float
+        Time tags above this many seconds, in a packet that also holds time
+        tags below LATE_DE_EARLY_TAG_MAX_S, belong to the preceding packet.
+        See IMAP-Hi Algorithm Document Sections 2.2.3 and 2.2.5.
     TOF1_TICK_DUR : int
         Duration of Time-of-Flight 1 clock tick in nanoseconds.
     TOF2_TICK_DUR : int
@@ -131,6 +143,9 @@ class HiConstants:
     HALF_CLOCK_TICK_S = DE_CLOCK_TICK_S / 2
     N_FLYBACK_TICKS = 3
     ESA_STEP_END_EXCLUSION_S = 0.030
+    SPINS_PER_ESA_STEP = 8
+    LATE_DE_EARLY_TAG_MAX_S = 30.0
+    LATE_DE_LATE_TAG_MIN_S = 90.0
 
     TOF1_TICK_DUR = 1  # 1 ns
     TOF2_TICK_DUR = 1  # 1 ns

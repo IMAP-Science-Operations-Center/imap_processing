@@ -1887,6 +1887,7 @@ class TestMarkOverflowPackets:
         l1b_de = xr.Dataset(
             {
                 "ccsds_index": (["event_met"], np.zeros(n_events, dtype=np.uint16)),
+                "ccsds_qf": (["epoch"], np.array([0], dtype=np.uint8)),
                 "coincidence_type": (
                     ["event_met"],
                     np.full(n_events, 15, dtype=np.uint8),
@@ -1909,6 +1910,10 @@ class TestMarkOverflowPackets:
         l1b_de = xr.Dataset(
             {
                 "ccsds_index": (["event_met"], np.zeros(n_events, dtype=np.uint16)),
+                "ccsds_qf": (
+                    ["epoch"],
+                    np.array([ImapHiL1bDeFlags.PACKET_FULL], dtype=np.uint8),
+                ),
                 # Final event has coincidence_type=15 (ABC1C2), which is qualified
                 "coincidence_type": (
                     ["event_met"],
@@ -1933,6 +1938,10 @@ class TestMarkOverflowPackets:
         l1b_de = xr.Dataset(
             {
                 "ccsds_index": (["event_met"], np.zeros(n_events, dtype=np.uint16)),
+                "ccsds_qf": (
+                    ["epoch"],
+                    np.array([ImapHiL1bDeFlags.PACKET_FULL], dtype=np.uint8),
+                ),
                 # Final event has coincidence_type=3 (not in any cal product)
                 "coincidence_type": (
                     ["event_met"],
@@ -1977,6 +1986,12 @@ class TestMarkOverflowPackets:
         l1b_de = xr.Dataset(
             {
                 "ccsds_index": (["event_met"], ccsds_indices),
+                "ccsds_qf": (
+                    ["epoch"],
+                    np.array(
+                        [ImapHiL1bDeFlags.PACKET_FULL] * n_packets, dtype=np.uint8
+                    ),
+                ),
                 "coincidence_type": (["event_met"], coincidence_types),
             },
             coords={"event_met": event_mets},
@@ -1995,6 +2010,7 @@ class TestMarkOverflowPackets:
         l1b_de = xr.Dataset(
             {
                 "ccsds_index": (["event_met"], np.array([], dtype=np.uint16)),
+                "ccsds_qf": (["epoch"], np.array([], dtype=np.uint8)),
                 "coincidence_type": (["event_met"], np.array([], dtype=np.uint8)),
             },
             coords={"event_met": np.array([])},
@@ -2012,6 +2028,10 @@ class TestMarkOverflowPackets:
         l1b_de = xr.Dataset(
             {
                 "ccsds_index": (["event_met"], np.zeros(n_events, dtype=np.uint16)),
+                "ccsds_qf": (
+                    ["epoch"],
+                    np.array([ImapHiL1bDeFlags.PACKET_FULL], dtype=np.uint8),
+                ),
                 "coincidence_type": (
                     ["event_met"],
                     np.concatenate([np.full(n_events - 1, 3, dtype=np.uint8), [15]]),
@@ -2041,6 +2061,10 @@ class TestMarkOverflowPackets:
         l1b_de = xr.Dataset(
             {
                 "ccsds_index": (["event_met"], np.zeros(n_events, dtype=np.uint16)),
+                "ccsds_qf": (
+                    ["epoch"],
+                    np.array([ImapHiL1bDeFlags.PACKET_FULL], dtype=np.uint8),
+                ),
                 "coincidence_type": (["event_met"], coincidence_types),
             },
             coords={"event_met": event_mets},
@@ -2052,6 +2076,43 @@ class TestMarkOverflowPackets:
         # Should be culled because the final event (last in list) is qualified
         assert np.sum(mock_goodtimes["cull_flags"].values > 0) > 0
 
+    def test_full_packets_from_packet_full_flag(self, mock_goodtimes, mock_config_df):
+        """Full packets come from PACKET_FULL, not from counting ccsds_index."""
+        # Packet 0 was telemetered full and then received 3 late DEs from
+        # packet 1 (667 events). Packet 1 holds 664 events but was not full.
+        ccsds_indices = np.concatenate(
+            [
+                np.zeros(664, dtype=np.uint16),
+                np.zeros(3, dtype=np.uint16),
+                np.ones(664, dtype=np.uint16),
+            ]
+        )
+        coincidence_types = np.full(len(ccsds_indices), 15, dtype=np.uint8)
+        event_mets = np.concatenate(
+            [
+                np.linspace(1005.0, 1006.0, 664),
+                np.linspace(1007.0, 1008.0, 3),
+                np.linspace(1015.0, 1016.0, 664),
+            ]
+        )
+        l1b_de = xr.Dataset(
+            {
+                "ccsds_index": (["event_met"], ccsds_indices),
+                "ccsds_qf": (
+                    ["epoch"],
+                    np.array([ImapHiL1bDeFlags.PACKET_FULL, 0], dtype=np.uint8),
+                ),
+                "coincidence_type": (["event_met"], coincidence_types),
+            },
+            coords={"event_met": event_mets},
+            attrs=NOMINAL_HV_DELTAS,
+        )
+
+        mark_overflow_packets(mock_goodtimes, l1b_de, mock_config_df)
+
+        assert np.all(mock_goodtimes["cull_flags"].values[0, :] == CullCode.OVERFLOW)
+        assert np.all(mock_goodtimes["cull_flags"].values[1, :] == 0)
+
     @staticmethod
     def _full_packet_l1b_de(final_coincidence_type, hv_deltas):
         n_events = 664
@@ -2060,6 +2121,10 @@ class TestMarkOverflowPackets:
         return xr.Dataset(
             {
                 "ccsds_index": (["event_met"], np.zeros(n_events, dtype=np.uint16)),
+                "ccsds_qf": (
+                    ["epoch"],
+                    np.array([ImapHiL1bDeFlags.PACKET_FULL], dtype=np.uint8),
+                ),
                 "coincidence_type": (["event_met"], coincidence_types),
             },
             coords={"event_met": np.linspace(1005.0, 1006.0, n_events)},

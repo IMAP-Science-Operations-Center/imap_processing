@@ -421,6 +421,9 @@ hi_de_quality_flag:
     events are excluded from Pointing Set counts. Bit 1 (value 2)
     END_OF_ESA_STEP: event time tag falls in the last 30 ms of the ESA step;
     these events are excluded from Pointing Set counts and backgrounds.
+    Bit 2 (value 4) PACKET_SHIFTED_DE: flight software telemetered the event
+    one packet late; it was moved to the packet it belongs to and its time
+    recomputed. These events are kept in Pointing Set counts.
 
 hi_de_nominal_bin:
   <<: *default_uint8

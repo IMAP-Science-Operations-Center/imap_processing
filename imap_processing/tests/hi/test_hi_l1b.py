@@ -22,6 +22,7 @@ from imap_processing.hi.hi_l1b import (
     de_gain_test_filter,
     de_nominal_bin_and_spin_phase,
     de_quality_flag,
+    de_reassign_late_events,
     get_esa_to_esa_energy_step_lut,
     housekeeping,
 )
@@ -120,6 +121,67 @@ def test_hi_annotate_direct_events(
     assert end_flagged.sum() == 8
 
 
+@mock.patch("imap_processing.hi.hi_l1b.compute_hae_coordinates", return_value={})
+@mock.patch("imap_processing.hi.hi_l1b.de_nominal_bin_and_spin_phase", return_value={})
+@mock.patch(
+    "imap_processing.hi.hi_l1b.compute_coincidence_type_and_tofs", return_value={}
+)
+@mock.patch(
+    "imap_processing.hi.hi_l1b.de_gain_test_filter", side_effect=lambda ds, hk: ds
+)
+@mock.patch("imap_processing.hi.hi_l1b.de_esa_energy_step", return_value={})
+def test_annotate_direct_events_reassigns_late_events(*mocks):
+    """Late DEs are moved after PACKET_FULL is set from the telemetered packets."""
+    # Packet 0 is full; packet 1 starts the next ESA step and holds 2 DEs
+    # from packet 0's step.
+    tags = np.concatenate([_ticks(np.full(664, 70.0)), _ticks([5.0, 100.0, 110.0])])
+    ccsds_index = np.array([0] * 664 + [1] * 3, dtype=np.uint16)
+    esa_step_seconds = np.array([1000, 1120], dtype=np.uint32)
+    n_events = len(tags)
+    l1a = xr.Dataset(
+        coords={
+            "epoch": np.arange(2),
+            "event_met": xr.DataArray(
+                esa_step_seconds[ccsds_index] + tags * HiConstants.DE_CLOCK_TICK_S,
+                dims=["event_met"],
+            ),
+        },
+        data_vars={
+            "ccsds_met": (["epoch"], np.array([1060, 1180], dtype=np.uint32)),
+            "src_seq_ctr": (["epoch"], np.arange(2, dtype=np.uint16)),
+            "pkt_len": (["epoch"], np.zeros(2, dtype=np.uint16)),
+            "spin_invalids": (["epoch"], np.zeros(2, dtype=np.uint8)),
+            "esa_step_seconds": (["epoch"], esa_step_seconds),
+            "esa_step_milliseconds": (["epoch"], np.zeros(2, dtype=np.uint16)),
+            "de_tag": (["event_met"], tags),
+            "trigger_id": xr.DataArray(
+                np.ones(n_events, dtype=np.uint8),
+                dims=["event_met"],
+                attrs={"FILLVAL": 0},
+            ),
+            "tof_1": (["event_met"], np.zeros(n_events, dtype=np.uint16)),
+            "tof_2": (["event_met"], np.zeros(n_events, dtype=np.uint16)),
+            "tof_3": (["event_met"], np.zeros(n_events, dtype=np.uint16)),
+            "ccsds_index": (["event_met"], ccsds_index),
+        },
+        attrs={"Logical_source": "imap_hi_l1a_90sensor-de"},
+    )
+
+    l1b = annotate_direct_events(l1a, xr.Dataset(), None)[0]
+
+    np.testing.assert_array_equal(l1b["ccsds_index"].values, [0] * 664 + [1, 0, 0])
+    np.testing.assert_allclose(
+        l1b["event_met"].values[-2:], 1000 + tags[-2:] * HiConstants.DE_CLOCK_TICK_S
+    )
+    np.testing.assert_array_equal(
+        l1b["ccsds_qf"].values, [ImapHiL1bDeFlags.PACKET_FULL, 0]
+    )
+    reassigned = ImapHiL1bDeEventFlags.PACKET_SHIFTED_DE
+    np.testing.assert_array_equal(
+        l1b["quality_flag"].values, [0] * 664 + [0, reassigned, reassigned]
+    )
+
+
 @pytest.mark.parametrize(
     "trigger_id_data, fillval, expected_result",
     [([0], 0, False), ([15, 15], 15, False), ([1], 0, True), ([1, 2, 3], 65536, True)],
@@ -183,8 +245,21 @@ def test_annotate_direct_events_with_hk(
     # Verify new L1B variables exist
     assert "esa_step_met" in l1b_datasets[0].data_vars
     assert "ccsds_qf" in l1b_datasets[0].data_vars
+    # Packet 1 is this file's only packet with time tags both below 30 s and
+    # above 90 s; its DEs above 90 s move to packet 0. Both packets share an
+    # ESA step, so event_met is unchanged.
+    tag_s = l1a_dataset["de_tag"].values * HiConstants.DE_CLOCK_TICK_S
+    moved = (l1a_dataset["ccsds_index"].values == 1) & (tag_s > 90)
+    assert moved.sum() == 12
+    expected_index = l1a_dataset["ccsds_index"].values.copy()
+    expected_index[moved] = 0
+    np.testing.assert_array_equal(l1b_datasets[0]["ccsds_index"].values, expected_index)
+    np.testing.assert_array_equal(
+        l1b_datasets[0]["event_met"].values, l1a_dataset["event_met"].values
+    )
 
-    # Events with a time tag in the ESA flyback are flagged, and only those
+    # Events with a time tag in the ESA flyback are flagged FLYBACK and the
+    # moved events PACKET_SHIFTED_DE, and only those
     flyback_mask = l1a_dataset["de_tag"].values < HiConstants.N_FLYBACK_TICKS
     assert flyback_mask.sum() > 0
     np.testing.assert_array_equal(
@@ -192,6 +267,11 @@ def test_annotate_direct_events_with_hk(
         np.where(
             flyback_mask,
             ImapHiL1bDeEventFlags.FLYBACK,
+            ImapHiL1bDeEventFlags.NONE,
+        )
+        | np.where(
+            moved,
+            ImapHiL1bDeEventFlags.PACKET_SHIFTED_DE,
             ImapHiL1bDeEventFlags.NONE,
         ),
     )
@@ -1402,3 +1482,165 @@ class TestDeCcsdsQf:
         assert "ccsds_qf" in result
         assert result["ccsds_qf"].shape[0] == n_packets
         assert np.all(result["ccsds_qf"].values == 0)
+
+
+def _ticks(seconds):
+    """Convert seconds to the nearest DE clock tick."""
+    return np.round(np.asarray(seconds) / HiConstants.DE_CLOCK_TICK_S).astype(np.uint16)
+
+
+class TestDeReassignLateEvents:
+    """Tests for de_reassign_late_events function."""
+
+    @staticmethod
+    def _dataset(esa_step_met, ccsds_met, ccsds_index, de_tag):
+        esa_step_met = np.asarray(esa_step_met, dtype=np.float64)
+        ccsds_index = np.asarray(ccsds_index, dtype=np.uint16)
+        de_tag = np.asarray(de_tag, dtype=np.uint16)
+        event_met = (
+            esa_step_met[ccsds_index.astype(np.int64)]
+            + de_tag * HiConstants.DE_CLOCK_TICK_S
+        )
+        return xr.Dataset(
+            coords={
+                "epoch": np.arange(len(esa_step_met)),
+                "event_met": xr.DataArray(
+                    event_met, dims=["event_met"], attrs={"UNITS": "s"}
+                ),
+            },
+            data_vars={
+                "esa_step_met": (["epoch"], esa_step_met),
+                "ccsds_met": (["epoch"], np.asarray(ccsds_met, dtype=np.uint32)),
+                "ccsds_index": (["event_met"], ccsds_index),
+                "de_tag": (["event_met"], de_tag),
+                "quality_flag": (["event_met"], np.zeros(len(de_tag), np.uint16)),
+                "trigger_id": xr.DataArray(
+                    np.ones(len(de_tag), dtype=np.uint8),
+                    dims=["event_met"],
+                    attrs={"FILLVAL": 0},
+                ),
+            },
+        )
+
+    def test_late_events_moved_to_preceding_packet(self):
+        """Late DEs in the first packet of an ESA step move to the prior packet."""
+        ds = self._dataset(
+            esa_step_met=[1000, 1000, 1120, 1120],
+            ccsds_met=[1060, 1120, 1180, 1240],
+            ccsds_index=[0, 1, 2, 2, 3],
+            de_tag=_ticks([10, 100, 5, 100, 100]),
+        )
+        result = de_reassign_late_events(ds)
+
+        np.testing.assert_array_equal(result["ccsds_index"].values, [0, 1, 2, 1, 3])
+        assert result["ccsds_index"].dtype == np.uint16
+        expected_met = ds["event_met"].values.copy()
+        expected_met[3] = 1000 + ds["de_tag"].values[3] * HiConstants.DE_CLOCK_TICK_S
+        np.testing.assert_array_equal(result["event_met"].values, expected_met)
+        assert result["event_met"].attrs == ds["event_met"].attrs
+        reassigned = ImapHiL1bDeEventFlags.PACKET_SHIFTED_DE
+        np.testing.assert_array_equal(
+            result["quality_flag"].values, [0, 0, 0, reassigned, 0]
+        )
+        # The input dataset is left untouched
+        np.testing.assert_array_equal(ds["ccsds_index"].values, [0, 1, 2, 2, 3])
+        np.testing.assert_array_equal(ds["quality_flag"].values, 0)
+
+    def test_mixed_second_packet_of_step_moved(self):
+        """A mixed packet in the same ESA step moves its late DEs too."""
+        ds = self._dataset(
+            esa_step_met=[1000, 1000],
+            ccsds_met=[1060, 1120],
+            ccsds_index=[0, 1, 1],
+            de_tag=_ticks([10, 5, 100]),
+        )
+        result = de_reassign_late_events(ds)
+
+        np.testing.assert_array_equal(result["ccsds_index"].values, [0, 1, 0])
+        # Both packets share esa_step_met, so event_met does not change
+        np.testing.assert_array_equal(
+            result["event_met"].values, ds["event_met"].values
+        )
+
+    def test_first_packet_of_step_at_start_drops_late_events(self, caplog):
+        """With no preceding packet, impossible late DEs are dropped with a warning."""
+        ds = self._dataset(
+            esa_step_met=[1000, 1000],
+            ccsds_met=[1060, 1120],
+            ccsds_index=[0, 0, 1],
+            de_tag=_ticks([5, 100, 110]),
+        )
+        with caplog.at_level("WARNING"):
+            result = de_reassign_late_events(ds)
+
+        np.testing.assert_array_equal(result["ccsds_index"].values, [0, 1])
+        np.testing.assert_array_equal(
+            result["event_met"].values, ds["event_met"].values[[0, 2]]
+        )
+        assert result.sizes["epoch"] == 2
+        assert "SCI DE packet 0 (ccsds_met=1060) holds 1 DEs" in caplog.text
+
+    @pytest.mark.parametrize(
+        "next_step_met",
+        [
+            # One ESA step plus a spin and a half: not the adjacent step
+            1000 + 8 * 15 + 22.5,
+            # A missing ESA step
+            1000 + 2 * 8 * 15,
+            # Out of order
+            990,
+        ],
+    )
+    def test_non_adjacent_preceding_step_drops_late_events(self, caplog, next_step_met):
+        """A preceding packet that is not one ESA step back is not used."""
+        ds = self._dataset(
+            esa_step_met=[1000, 1000, next_step_met, next_step_met],
+            ccsds_met=[1060, 1120, 1560, 1620],
+            ccsds_index=[0, 1, 2, 2, 3],
+            de_tag=_ticks([10, 100, 5, 100, 100]),
+        )
+        with caplog.at_level("WARNING"):
+            result = de_reassign_late_events(ds)
+
+        np.testing.assert_array_equal(result["ccsds_index"].values, [0, 1, 2, 3])
+        assert "SCI DE packet 2 (ccsds_met=1560)" in caplog.text
+
+    def test_preceding_step_within_one_spin_is_used(self):
+        """A preceding ESA step up to one nominal spin off 8 spins is used."""
+        ds = self._dataset(
+            esa_step_met=[1000, 1000 + 8 * 15 + 14],
+            ccsds_met=[1120, 1180],
+            ccsds_index=[0, 1, 1],
+            de_tag=_ticks([10, 5, 100]),
+        )
+        result = de_reassign_late_events(ds)
+        np.testing.assert_array_equal(result["ccsds_index"].values, [0, 1, 0])
+
+    def test_threshold_boundaries_unchanged(self):
+        """Tags at 30 s and 90 s do not make a packet mixed."""
+        early_boundary = np.ceil(
+            HiConstants.LATE_DE_EARLY_TAG_MAX_S / HiConstants.DE_CLOCK_TICK_S
+        )
+        late_boundary = np.floor(
+            HiConstants.LATE_DE_LATE_TAG_MIN_S / HiConstants.DE_CLOCK_TICK_S
+        )
+        ds = self._dataset(
+            esa_step_met=[1000, 1120, 1240],
+            ccsds_met=[1120, 1180, 1300],
+            ccsds_index=[0, 1, 1, 2, 2],
+            de_tag=[100, early_boundary, _ticks(100), _ticks(5), late_boundary],
+        )
+        assert de_reassign_late_events(ds) is ds
+
+    def test_fill_event_unchanged(self):
+        """The single fill event of a pointing with no DEs is left alone."""
+        ds = self._dataset(
+            esa_step_met=[1000],
+            ccsds_met=[1060],
+            ccsds_index=[0],
+            de_tag=[0],
+        )
+        ds["ccsds_index"].values[:] = 65535
+        ds["de_tag"].values[:] = 65535
+        ds["trigger_id"].values[:] = 0
+        assert de_reassign_late_events(ds) is ds

@@ -1396,6 +1396,8 @@ def mark_overflow_packets(
     l1b_de : xarray.Dataset
         L1B Direct Event data containing:
         - ccsds_index: Index mapping each event to its packet
+        - ccsds_qf: Per-packet quality flag whose PACKET_FULL bit marks
+          packets telemetered with 664 events
         - coincidence_type: Coincidence type bitmap for each event
         - event_met: MET timestamp for each event
         - gain match global attributes set by hi_l1b.de_gain_test_filter()
@@ -1435,15 +1437,13 @@ def mark_overflow_packets(
         logger.info("No events in L1B DE data")
         return
 
-    # Maximum number of DEs per packet
-    max_des_per_packet = 664
-
-    # Count events per packet using bincount
-    # bincount[i] = number of events with ccsds_index == i
-    packet_event_counts = np.bincount(ccsds_indices)
-
-    # Find packets that are full (have exactly 664 events)
-    full_packet_indices = np.nonzero(packet_event_counts == max_des_per_packet)[0]
+    # Full packets come from the PACKET_FULL bit, set in L1B from the events
+    # each packet was telemetered with. Counting events per ccsds_index here
+    # would not find them: L1B moves DEs that arrived one packet late to the
+    # packet they belong to.
+    full_packet_indices = np.nonzero(
+        (l1b_de["ccsds_qf"].values & ImapHiL1bDeFlags.PACKET_FULL) != 0
+    )[0]
 
     if len(full_packet_indices) == 0:
         logger.info("No full packets found")
