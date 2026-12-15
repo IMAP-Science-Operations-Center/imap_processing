@@ -113,7 +113,7 @@ longitude:
   DICT_KEY: SPASE>Support>SupportQuantity:Orientation,Qualifier:DirectionAngle.AzimuthAngle,CoordinateSystemName:HAE,CoordinateRepresentation:Spherical
   FIELDNAM: "{frame} Longitude"
   LABLAXIS: "{frame} Longitude"
-  UNITS: deg
+  UNITS: degrees
   VALIDMAX: 360
   VALIDMIN: 0
   VAR_TYPE: support_data
@@ -123,7 +123,7 @@ latitude:
   DICT_KEY: SPASE>Support>SupportQuantity:Orientation,Qualifier:DirectionAngle.ElevationAngle,CoordinateSystemName:HAE,CoordinateRepresentation:Spherical
   FIELDNAM: "{frame} Latitude"
   LABLAXIS: "{frame} Latitude"
-  UNITS: deg
+  UNITS: degrees
   VALIDMAX: 90
   VALIDMIN: -90
   VAR_TYPE: support_data
@@ -213,123 +213,102 @@ ena_count_rate_stat_uncert:
   UNITS: counts/s
   VAR_TYPE: support_data
 
-bg_rate:
+default_bg_rate_attrs: &default_bg_rate
   <<: *default_float32
   DEPEND_0: epoch
-  DICT_KEY: SPASE>Particle>ParticleType:Atom,ParticleQuantity:NumberFlux,Qualifier:Incident,CoordinateSystemName:HAE,CoordinateRepresentation:Spherical
   DISPLAY_TYPE: map_image
-  FIELDNAM: Background Rate
-  FORMAT: F6.3
-  LABLAXIS: Rate
+  FORMAT: F12.1
   UNITS: count s-1
+  VALIDMAX: 1.00E+9
+  VALIDMIN: 0.0
+
+bg_rate:
+  <<: *default_bg_rate
+  DICT_KEY: SPASE>Particle>ParticleType:Atom,ParticleQuantity:NumberFlux,Qualifier:Incident,CoordinateSystemName:HAE,CoordinateRepresentation:Spherical
+  FIELDNAM: Background Rate
+  LABLAXIS: Rate
   VAR_NOTES: Total background count rate from non-ENA (non-heliospheric) sources, as calculated by ground processing; makes sense only for "uncombined" calibration products.
   VAR_TYPE: data
 
 bg_rate_stat_uncert:
-  <<: *default_float32
-  DEPEND_0: epoch
+  <<: *default_bg_rate
   DICT_KEY: SPASE>Particle>ParticleType:Atom,ParticleQuantity:NumberFlux,Qualifier:Uncertainty,CoordinateSystemName:HAE,CoordinateRepresentation:Spherical
-  DISPLAY_TYPE: map_image
   FIELDNAM: Background Rate Stat Uncertainty
-  FORMAT: F6.3
   LABLAXIS: Rate Uncertainty
-  UNITS: count s-1
   VAR_NOTES: Statistical uncertainty in the background count rate from non-ENA (non-heliospheric) sources.
   VAR_TYPE: support_data
 
 bg_rate_sys_err:
-  <<: *default_float32
-  DEPEND_0: epoch
+  <<: *default_bg_rate
   DICT_KEY: SPASE>Particle>ParticleType:Atom,ParticleQuantity:NumberFlux,Qualifier:Uncertainty,CoordinateSystemName:HAE,CoordinateRepresentation:Spherical
-  DISPLAY_TYPE: map_image
   FIELDNAM: Background Rate Sys Error
-  FORMAT: F6.3
   LABLAXIS: Rate Error
-  UNITS: count s-1
   VAR_NOTES: Systematic error in the background count rate from non-ENA (non-heliospheric) sources.
   VAR_TYPE: support_data
 
 bg_rate_sys_err_minus:
-  <<: *default_float32
-  DEPEND_0: epoch
+  <<: *default_bg_rate
   DICT_KEY: SPASE>Particle>ParticleType:Atom,ParticleQuantity:NumberFlux,Qualifier:Uncertainty,CoordinateSystemName:HAE,CoordinateRepresentation:Spherical
-  DISPLAY_TYPE: map_image
   FIELDNAM: Background Rate Sys Error Lower
-  FORMAT: F6.3
   LABLAXIS: Rate Error Lower
-  UNITS: count s-1
   VAR_NOTES: Lower bound of the systematic error in the background count rate from non-ENA (non-heliospheric) sources.
   VAR_TYPE: support_data
 
 bg_rate_sys_err_plus:
-  <<: *default_float32
-  DEPEND_0: epoch
+  <<: *default_bg_rate
   DICT_KEY: SPASE>Particle>ParticleType:Atom,ParticleQuantity:NumberFlux,Qualifier:Uncertainty,CoordinateSystemName:HAE,CoordinateRepresentation:Spherical
-  DISPLAY_TYPE: map_image
   FIELDNAM: Background Rate Sys Error Upper
-  FORMAT: F6.3
   LABLAXIS: Rate Error Upper
-  UNITS: count s-1
   VAR_NOTES: Upper bound of the systematic error in the background count rate from non-ENA (non-heliospheric) sources.
   VAR_TYPE: support_data
 
-bg_intensity:
+default_bg_intensity_attrs: &default_bg_intensity
   <<: *default_float32
   DEPEND_0: epoch
-  DICT_KEY: SPASE>Particle>ParticleType:Atom,ParticleQuantity:NumberFlux,Qualifier:Incident,CoordinateSystemName:HAE,CoordinateRepresentation:Spherical
   DISPLAY_TYPE: map_image
-  FIELDNAM: Background Intensity
-  FORMAT: F8.3
-  LABLAXIS: Intensity
+  FORMAT: F10.0
   UNITS: cm -2 s -1 sr -1 keV -1
+  VALIDMAX: 1.00E+9
+  VALIDMIN: 0.0
+
+bg_intensity:
+  <<: *default_bg_intensity
+  DICT_KEY: SPASE>Particle>ParticleType:Atom,ParticleQuantity:NumberFlux,Qualifier:Incident,CoordinateSystemName:HAE,CoordinateRepresentation:Spherical
+  FIELDNAM: Background Intensity
+  LABLAXIS: Intensity
   VAR_NOTES: Total background intensity from non-ENA (non-heliospheric) sources
   VAR_TYPE: data
 
 bg_intensity_stat_uncert:
-  <<: *default_float32
-  DEPEND_0: epoch
+  <<: *default_bg_intensity
   DICT_KEY: SPASE>Particle>ParticleType:Atom,ParticleQuantity:NumberFlux,Qualifier:Uncertainty,CoordinateSystemName:HAE,CoordinateRepresentation:Spherical
-  DISPLAY_TYPE: map_image
   FIELDNAM: Background Intensity Statistical Uncertainty
-  FORMAT: F8.3
   LABLAXIS: Intensity Uncertainty
-  UNITS: cm -2 s -1 sr -1 keV -1
   VAR_NOTES: Uncertainty in the background intensity from non-ENA (non-heliospheric) sources.
   VAR_TYPE: support_data
 
 bg_intensity_sys_err:
-  <<: *default_float32
-  DEPEND_0: epoch
+  <<: *default_bg_intensity
   DICT_KEY: SPASE>Particle>ParticleType:Atom,ParticleQuantity:NumberFlux,Qualifier:Uncertainty,CoordinateSystemName:HAE,CoordinateRepresentation:Spherical
-  DISPLAY_TYPE: map_image
   FIELDNAM: Background Intensity Non-statistical Error
-  FORMAT: F8.3
   LABLAXIS: Intensity Non-statistical Error
-  UNITS: cm -2 s -1 sr -1 keV -1
   VAR_NOTES: Non-statistical error in the background intensity from non-ENA (non-heliospheric) sources.
   VAR_TYPE: support_data
 
 bg_intensity_sys_err_minus:
-  <<: *default_float32
-  DEPEND_0: epoch
+  <<: *default_bg_intensity
   DICT_KEY: SPASE>Particle>ParticleType:Atom,ParticleQuantity:NumberFlux,Qualifier:Uncertainty,CoordinateSystemName:HAE,CoordinateRepresentation:Spherical
   DISPLAY_TYPE: map_image
   FIELDNAM: Background Intensity Non-statistical Error Lower
-  FORMAT: F8.3
   LABLAXIS: Intensity Non-statistical Error Lower
-  UNITS: cm -2 s -1 sr -1 keV -1
   VAR_NOTES: Lower bound of the non-statistical error in the background intensity from non-ENA (non-heliospheric) sources.
   VAR_TYPE: support_data
 
 bg_intensity_sys_err_plus:
-  <<: *default_float32
-  DEPEND_0: epoch
+  <<: *default_bg_intensity
   DICT_KEY: SPASE>Particle>ParticleType:Atom,ParticleQuantity:NumberFlux,Qualifier:Uncertainty,CoordinateSystemName:HAE,CoordinateRepresentation:Spherical
-  DISPLAY_TYPE: map_image
   FIELDNAM: Background Intensity Non-statistical Error Upper
-  FORMAT: F8.3
   LABLAXIS: Intensity Non-statistical Error Upper
-  UNITS: cm -2 s -1 sr -1 keV -1
   VAR_NOTES: Upper bound of the non-statistical error in the background intensity from non-ENA (non-heliospheric) sources.
   VAR_TYPE: support_data
 
@@ -359,9 +338,11 @@ exposure_factor: &exposure_factor
   DICT_KEY: SPASE>Support>SupportQuantity:Temporal
   DISPLAY_TYPE: no_plot
   FIELDNAM: Exposure Times
-  FORMAT: F5.2
+  FORMAT: F10.0
   LABLAXIS: Exposure
   UNITS: s
+  VALIDMAX: 1e9
+  VALIDMIN: 0
   VAR_NOTES: Exact or approximate exposure time over which counts in a pixel are accumulated.  Used as a weighting factor for combining data quantities sensibly.
   VAR_TYPE: data
 

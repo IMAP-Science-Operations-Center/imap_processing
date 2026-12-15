@@ -58,7 +58,7 @@ longitude:
   CATDESC: "Pixel center longitude in {frame} reference frame in the range [0, 360]"
   DELTA_MINUS_VAR: longitude_delta
   DELTA_PLUS_VAR: longitude_delta
-  FORMAT: I3
+  FORMAT: F3.0
   LABL_PTR_1: longitude_label
   MONOTON: INCREASE
   SCALETYP: linear
@@ -69,7 +69,7 @@ latitude:
   CATDESC: "Pixel center latitude in {frame} reference frame in the range [-90, 90]"
   DELTA_MINUS_VAR: latitude_delta
   DELTA_PLUS_VAR: latitude_delta
-  FORMAT: I2
+  FORMAT: F3.0
   LABL_PTR_1: latitude_label
   MONOTON: INCREASE
   SCALETYP: linear
