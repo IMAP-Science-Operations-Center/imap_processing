@@ -957,6 +957,10 @@ def find_last_de_packet_data(l1b_dataset: xr.Dataset) -> xr.Dataset:
     """
     Find the telemetry entries for the last packet at an ESA step.
 
+    An ESA step whose last packet is not from the last spin of the step
+    (`last_spin_num` 8) is dropped: its `ccsds_met` would place the end of the
+    step too early. Goodtimes culls such incomplete steps anyway.
+
     Parameters
     ----------
     l1b_dataset : xarray.Dataset
@@ -990,10 +994,18 @@ def find_last_de_packet_data(l1b_dataset: xr.Dataset) -> xr.Dataset:
         esa_energy_step[last_esa_packet_idx]
         != l1b_dataset["esa_energy_step"].attrs["FILLVAL"]
     )
+    # Anchor on the last-spin packet, as L1B does for the end-of-ESA-step flag.
+    is_last_spin = epoch_dataset["last_spin_num"].values[last_esa_packet_idx] == 8
+    if np.any(keep_mask & ~is_last_spin):
+        logger.warning(
+            f"Skipping exposure for {np.sum(keep_mask & ~is_last_spin)} ESA "
+            f"step(s) whose last packet is not from the last spin of the step."
+        )
+    keep_mask &= is_last_spin
     last_esa_packet_idx = last_esa_packet_idx[keep_mask]
 
-    # We don't need to worry about checking that the right number of packets
-    # is present for each ESA step because that is done in the Goodtimes processing.
+    # Other checks that the right number of packets is present for each ESA
+    # step are done in the Goodtimes processing.
 
     # Reduce the dataset to just the last packet entries
     data_subset = epoch_dataset.isel(epoch=last_esa_packet_idx)

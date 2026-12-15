@@ -2121,7 +2121,7 @@ def test_pset_exposure_goodtimes_filtering(
     np.testing.assert_allclose(total_exposure_ticks, expected_ticks, rtol=0.01)
 
 
-def test_find_second_de_packet_data():
+def test_find_second_de_packet_data(caplog):
     """Test coverage for find_second_de_packet_data function"""
     # Create a test l1b_dataset
     # Indices represent CCSDS packets at various ESA steps
@@ -2155,6 +2155,10 @@ def test_find_second_de_packet_data():
                 dims=["epoch"],
                 attrs={"FILLVAL": 255},
             ),
+            "last_spin_num": xr.DataArray(
+                np.full(esa_steps.size, 8),
+                dims=["epoch"],
+            ),
             "coincidence_type": xr.DataArray(
                 np.ones(10),
                 dims=["event_met"],
@@ -2163,6 +2167,15 @@ def test_find_second_de_packet_data():
     )
     subset = hi_l1c.find_last_de_packet_data(l1b_dataset)
     np.testing.assert_array_equal(subset.epoch.data, np.array([0, 2, 4, 5, 7, 9, 13]))
+
+    # A step whose last-spin packet is missing is skipped: the spin-4 packet
+    # would put the end of the step 4 spins early.
+    last_spin_num = np.full(esa_steps.size, 8)
+    last_spin_num[[1, 6, 7]] = 4
+    l1b_dataset["last_spin_num"] = xr.DataArray(last_spin_num, dims=["epoch"])
+    subset = hi_l1c.find_last_de_packet_data(l1b_dataset)
+    np.testing.assert_array_equal(subset.epoch.data, np.array([0, 2, 4, 5, 9, 13]))
+    assert "Skipping exposure for 1 ESA step(s)" in caplog.text
 
 
 @pytest.fixture(scope="module")
