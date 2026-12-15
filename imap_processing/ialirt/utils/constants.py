@@ -203,9 +203,9 @@ HIT_IALIRT_ELECTRON_START_DATE = "20260519"
 SWAPI_NO_MACRO = 7
 
 # A 2026-07-15 SWAPI FSW update added flag-related information in the spare
-# bits of the SWP_IAL packet. Before that, MACRO_RUNNING reads 0 (STARTUP_0)
-# all the time, so the macro flag is only applied from the next day.
-SWAPI_MACRO_STATUS_START_DATE = np.datetime64("2026-07-16")
+# bits of the SWP_IAL packet (rate mitigation and macro status). Before that,
+# only SWAPI_FLAG is used, so the other flags are only applied from the next day.
+SWAPI_STATUS_BITS_START_DATE = np.datetime64("2026-07-16")
 
 codice_hi_energy_center = [
     0.02378414,
