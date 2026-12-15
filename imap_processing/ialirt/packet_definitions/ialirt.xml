@@ -445,23 +445,23 @@
 			</xtce:Parameter>
 			<xtce:Parameter name="SWAPI_FLAG" parameterTypeRef="swapi_validity_enum">
 				<xtce:LongDescription>
-                    I-ALiRT status (I_ALIRT_STATUS):
+                    I-ALiRT status (are we in HVSCI?):
                     '0' -- valid,
                     '1' -- invalid.
                     Not affected by rate mitigation or macro status.
                 </xtce:LongDescription>
 			</xtce:Parameter>
 			<xtce:Parameter name="SWAPI_PCEM_RATE_MITIGATION_ST" parameterTypeRef="swapi_rate_mitigation_enum">
-				<xtce:LongDescription>PCEM Rate Mitigation Status</xtce:LongDescription>
+				<xtce:LongDescription>Status of the PCEM Countrate Mitigation Monitor</xtce:LongDescription>
 			</xtce:Parameter>
 			<xtce:Parameter name="SWAPI_SCEM_RATE_MITIGATION_ST" parameterTypeRef="swapi_rate_mitigation_enum">
-				<xtce:LongDescription>SCEM Rate Mitigation Status</xtce:LongDescription>
+				<xtce:LongDescription>Status of the SCEM Countrate Mitigation Monitor</xtce:LongDescription>
 			</xtce:Parameter>
 			<xtce:Parameter name="SWAPI_MACRO_RUNNING" parameterTypeRef="swapi_macro_enum">
-				<xtce:LongDescription>Macro Currently Running</xtce:LongDescription>
+				<xtce:LongDescription>Current Running Macro</xtce:LongDescription>
 			</xtce:Parameter>
 			<xtce:Parameter name="SWAPI_RESERVED" parameterTypeRef="uint10">
-				<xtce:LongDescription>SWAPI Instrument Reserved (INST_RES_ST)</xtce:LongDescription>
+				<xtce:LongDescription>Instrument Reserved Status Flags (INST_RES_ST)</xtce:LongDescription>
 			</xtce:Parameter>
 			<xtce:Parameter name="SWAPI_SEQ_NUMBER" parameterTypeRef="uint4">
 				<xtce:LongDescription>Sequence Number in Table</xtce:LongDescription>
