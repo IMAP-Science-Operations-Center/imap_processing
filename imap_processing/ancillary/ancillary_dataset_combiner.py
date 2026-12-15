@@ -331,14 +331,102 @@ class GlowsAncillaryCombiner(AncillaryCombiner):
         The expected end date of the dataset. This is used to fill in the end date
         of the dataset if it is not provided in the input file. This should either
         be a numpy datetime64 object or a string in the format YYYYMMDD.
+    date_window : tuple[np.datetime64, np.datetime64], optional
+        Inclusive (start, end) day range to build the combined dataset for, clipped
+        to the range covered by the files. Without it, the dataset has one epoch per
+        day of the whole range covered by the files, each holding a full copy of
+        that day's data. Use it for the spin-id-keyed histogram mask lists
+        (suspected transients, exclusions by instrument team): those files can be
+        cumulative, and copying their 3600-character masks to every day of a
+        mission-long range takes tens of GB.
     """
 
     def __init__(
         self,
         ancillary_input: ProcessingInput | list[Path],
         expected_end_date: np.datetime64 | str,
+        date_window: tuple[np.datetime64, np.datetime64] | None = None,
     ):
+        # Set before super().__init__, which calls _combine_input_datasets.
+        self.date_window = date_window
         super().__init__(ancillary_input, expected_end_date)
+
+    def _combine_input_datasets(self) -> xr.Dataset:
+        """
+        Combine the input datasets, optionally only for the days in date_window.
+
+        Without date_window this is AncillaryCombiner._combine_input_datasets.
+        With it, the same per-day result (highest version covering each day, days
+        with no file filled with MAX_INT) is built only for the window. The window
+        is clipped to the range covered by the files, so a day outside that range
+        still gets the edge day, as .sel(epoch=day, method="nearest") would have
+        given on the full dataset.
+
+        Returns
+        -------
+        xr.Dataset
+            The combined dataset.
+        """
+        if self.date_window is None or not self.timestamped_data:
+            return super()._combine_input_datasets()
+
+        if any(["epoch" in i.dataset.dims for i in self.timestamped_data]):
+            raise ValueError(
+                "ERROR: input dataset has epoch dimension. This is not "
+                "allowed for this algorithm."
+            )
+
+        one_day = np.timedelta64(1, "D")
+        range_start = min(
+            np.datetime64(i.start_time, "D") for i in self.timestamped_data
+        )
+        range_end = max(np.datetime64(i.end_time, "D") for i in self.timestamped_data)
+        window_start: np.datetime64 = self.date_window[0].astype("datetime64[D]")
+        window_end: np.datetime64 = self.date_window[1].astype("datetime64[D]")
+        window_start = min(max(window_start, range_start), range_end)
+        window_end = max(min(window_end, range_end), range_start)
+
+        epoch_data = np.arange(window_start, window_end + one_day, one_day)
+        output_dataset = xr.Dataset(coords={self.time_variable: epoch_data})
+
+        # Same layout and fill values as the base class.
+        template = self.timestamped_data[0].dataset
+        for data_var in template.data_vars:
+            shape = template[data_var].shape
+            var_type = template[data_var].dtype
+            if issubclass(var_type.type, np.integer):
+                maxval = np.iinfo(var_type).max
+            else:
+                maxval = np.iinfo(np.int32).max
+            output_dataset[data_var] = xr.DataArray(
+                np.full((len(epoch_data), *shape), maxval, dtype=var_type),
+                dims=[self.time_variable]
+                + [f"{data_var}_dim_{i}" for i in range(len(shape))],
+            )
+        output_dataset["input_file_version"] = xr.DataArray(
+            np.zeros((len(epoch_data),)), dims=[self.time_variable]
+        )
+
+        # Write files in increasing version order, so the highest version
+        # covering a day wins, as in the base class.
+        for data_input in sorted(
+            self.timestamped_data, key=lambda x: int(x.version[-3:])
+        ):
+            start = max(np.datetime64(data_input.start_time, "D"), window_start)
+            end = min(np.datetime64(data_input.end_time, "D"), window_end)
+            if start > end:
+                continue
+            days = slice(
+                int((start - window_start) / one_day),
+                int((end - window_start) / one_day) + 1,
+            )
+            for data_var in template.data_vars:
+                output_dataset[data_var].data[days] = data_input.dataset[data_var].data
+            output_dataset["input_file_version"].data[days] = int(
+                data_input.version[-3:]
+            )
+
+        return output_dataset
 
     def convert_file_to_dataset(self, filepath: str | Path) -> xr.Dataset:  # noqa: PLR0911
         """

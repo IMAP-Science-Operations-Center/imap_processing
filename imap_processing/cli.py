@@ -866,11 +866,23 @@ class Glows(ProcessInstrument):
                 uv_sources_combiner = GlowsAncillaryCombiner(
                     uv_sources_files, day_buffer
                 )
+                # The spin-id-keyed mask lists can be cumulative files covering
+                # the whole mission. Build them only for the days this L1A file
+                # can touch (+-1 day for blocks crossing midnight) instead of
+                # copying every 3600-character mask to each day of the range.
+                mask_list_window = (
+                    current_day - np.timedelta64(1, "D"),
+                    current_day + np.timedelta64(1, "D"),
+                )
                 suspected_transients_combiner = GlowsAncillaryCombiner(
-                    suspected_transients_files, day_buffer
+                    suspected_transients_files,
+                    day_buffer,
+                    date_window=mask_list_window,
                 )
                 exclusions_by_instr_team_combiner = GlowsAncillaryCombiner(
-                    exclusions_by_instr_team_files, day_buffer
+                    exclusions_by_instr_team_files,
+                    day_buffer,
+                    date_window=mask_list_window,
                 )
                 pipeline_settings_combiner = GlowsAncillaryCombiner(
                     pipeline_settings, day_buffer
