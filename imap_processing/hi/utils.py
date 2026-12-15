@@ -369,8 +369,8 @@ def get_esa_step_spin_bounds(
     # ESA step group so the last spin start before it is the end time. The
     # start time is 8-spins earlier.
     # CCSDS MET has one second resolution, add two to it to make sure it is
-    # greater than the spin start time it ended on. Theotretically, adding
-    # one second should be sufficeint, but in practice, with flight data, adding
+    # greater than the spin start time it ended on. Theoretically, adding
+    # one second should be sufficient, but in practice, with flight data, adding
     # two seconds was found to be necessary.
     end_inds = np.searchsorted(spin_start_mets, ccsds_mets + 2, side="right") - 1
     # Needs 8 spins before the end in the spin table to get a start time.
