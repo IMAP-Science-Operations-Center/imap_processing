@@ -12,11 +12,16 @@ import xarray as xr
 from scipy.spatial.transform import Rotation
 
 from imap_processing.constants import NOMINAL_SPIN_PERIOD_SEC, SPIN_PERIOD_CONVERSION
+from imap_processing.ialirt.utils.constants import (
+    SWAPI_NO_MACRO,
+    SWAPI_STATUS_BITS_START_DATE,
+)
 from imap_processing.ialirt.utils.grouping import (
     _populate_instrument_header_items,
     find_groups,
 )
 from imap_processing.ialirt.utils.time import calculate_time
+from imap_processing.quality_flags import SWAPIIALiRTFlags
 from imap_processing.spice.time import met_to_datetime64, met_to_ttj2000ns, met_to_utc
 from imap_processing.swapi.constants import (
     NUM_ENERGY_STEPS,
@@ -178,6 +183,10 @@ def process_swapi_ialirt(
                 "swapi_pseudo_proton_speed": _to_decimal(speed),
                 "swapi_pseudo_proton_density": _to_decimal(density),
                 "swapi_pseudo_proton_temperature": _to_decimal(temperature),
+                # flags set in any packet of the chunk
+                "swapi_quality_flags": int(
+                    np.bitwise_or.reduce(chunk["quality_flags"].values, axis=None)
+                ),
             }
         )
 
@@ -229,6 +238,7 @@ def _complete_coarse_sweeps(
             * count_rate (sweep, esa_step=62) [ct/s]
             * esa_voltage (sweep, esa_step=62) [V]
             * spin_period (sweep) [s]
+            * quality_flags (sweep, packet=12): SWAPIIALiRTFlags
         - Coords
             * sweep_start_met (sweep): SWAPI acquisition time of the first
               packet of the sweep, MET [s]
@@ -322,6 +332,12 @@ def _complete_coarse_sweeps(
             "count_rate": (["sweep", "esa_step"], count_rates, {"units": "ct/s"}),
             "esa_voltage": (["sweep", "esa_step"], esa_voltages, {"units": "V"}),
             "spin_period": ("sweep", spin_periods, {"units": "s"}),
+            "quality_flags": (
+                ["sweep", "packet"],
+                _packet_quality_flags(complete_sweep_packets).reshape(
+                    len(sweep_start_met_times), -1
+                ),
+            ),
         },
         coords={
             "sweep_start_met": ("sweep", sweep_start_met_times),
@@ -329,6 +345,38 @@ def _complete_coarse_sweeps(
             "sweep_end_sc_met": ("sweep", last_packets["met"].values),
         },
     )
+
+
+def _packet_quality_flags(packets: xr.Dataset) -> npt.NDArray[np.uint8]:
+    """
+    Set quality flags for each packet from its status bits.
+
+    Parameters
+    ----------
+    packets : xr.Dataset
+        SWAPI I-ALiRT packets.
+
+    Returns
+    -------
+    quality_flags : numpy.ndarray of uint8
+        Bitwise SWAPIIALiRTFlags for each packet.
+    """
+    invalid = packets["swapi_flag"].values == 1
+    # the other status bits were added by the 2026-07-15 FSW update
+    acq_times = met_to_datetime64(packets["swapi_acq"].values.astype(float))
+    after_update = acq_times >= SWAPI_STATUS_BITS_START_DATE
+    pcem_active = after_update & (packets["swapi_pcem_rate_mitigation_st"].values == 1)
+    scem_active = after_update & (packets["swapi_scem_rate_mitigation_st"].values == 1)
+    macro_running = after_update & (
+        packets["swapi_macro_running"].values != SWAPI_NO_MACRO
+    )
+
+    quality_flags = np.zeros(packets.sizes["epoch"], dtype=np.uint8)
+    quality_flags[invalid] |= SWAPIIALiRTFlags.INVALID.value
+    quality_flags[pcem_active] |= SWAPIIALiRTFlags.PCEM_RATE_MITIGATION.value
+    quality_flags[scem_active] |= SWAPIIALiRTFlags.SCEM_RATE_MITIGATION.value
+    quality_flags[macro_running] |= SWAPIIALiRTFlags.MACRO_RUNNING.value
+    return quality_flags
 
 
 def _voltages_for_table(
