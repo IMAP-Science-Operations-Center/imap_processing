@@ -143,6 +143,16 @@ class SWAPIFlags(
     SCEM_V_ST = 2**12  # bit 12
     SCEM_I_ST = 2**13  # bit 13
     SCEM_INT_ST = 2**14  # bit 14
+    PCEM_RATE_MITIGATION_ST = (
+        2**15
+    )  # bit 15: PCEM voltage dipping mode is active, so CEM voltage
+    # is lowered to protect CEM from high counts
+    SCEM_RATE_MITIGATION_ST = (
+        2**16
+    )  # bit 16: SCEM voltage dipping mode is active, so CEM voltage
+    # is lowered to protect CEM from high counts
+    MACRO_RUNNING = 2**17  # bit 17: Gain Test macro is running, so CEM voltages
+    # are varying and not optimized
 
 
 class GLOWSL1bFlags(FlagNameMixin):

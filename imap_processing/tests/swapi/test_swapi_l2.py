@@ -159,7 +159,7 @@ def test_swapi_l2_cdf(
     )
 
     assert sci_start_time_attrs["FORMAT"] == "A23"
-    assert swp_l1a_flags_attrs["VALIDMAX"] == np.uint16(32767)
+    assert swp_l1a_flags_attrs["VALIDMAX"] == np.uint32(262143)
     assert "SWP_PCEM_COMP" in swp_l1a_flags_attrs["VAR_NOTES"]
     assert "SCEM_INT_ST" in swp_l1a_flags_attrs["VAR_NOTES"]
     assert (

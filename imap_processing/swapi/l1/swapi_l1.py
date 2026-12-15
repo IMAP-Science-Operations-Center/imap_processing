@@ -13,7 +13,11 @@ from imap_processing.cdf.imap_cdf_manager import ImapCdfAttributes
 from imap_processing.cdf.utils import load_cdf
 from imap_processing.quality_flags import SWAPIFlags
 from imap_processing.spice.time import met_to_utc, ttj2000ns_to_met
-from imap_processing.swapi.constants import NUM_ENERGY_STEPS, NUM_PACKETS_PER_SWEEP
+from imap_processing.swapi.constants import (
+    MACRO_RUNNING_GAIN_TEST_VALUE,
+    NUM_ENERGY_STEPS,
+    NUM_PACKETS_PER_SWEEP,
+)
 from imap_processing.swapi.swapi_utils import SWAPIAPID, SWAPIMODE
 from imap_processing.utils import packet_file_to_datasets
 
@@ -498,18 +502,18 @@ def process_swapi_science(
     # Quality flags
     # ===================================================================
     quality_flags_data: np.ndarray = np.zeros(
-        (total_full_sweeps, NUM_ENERGY_STEPS), dtype=np.uint16
+        (total_full_sweeps, NUM_ENERGY_STEPS), dtype=np.uint32
     )
 
     # Add science data quality flags
     # Have to match datatype to bitwise OR
-    quality_flags_data[pcem_compression_flags == 1] |= np.uint16(
+    quality_flags_data[pcem_compression_flags == 1] |= np.uint32(
         SWAPIFlags.SWP_PCEM_COMP
     )
-    quality_flags_data[scem_compression_flags == 1] |= np.uint16(
+    quality_flags_data[scem_compression_flags == 1] |= np.uint32(
         SWAPIFlags.SWP_SCEM_COMP
     )
-    quality_flags_data[coin_compression_flags == 1] |= np.uint16(
+    quality_flags_data[coin_compression_flags == 1] |= np.uint32(
         SWAPIFlags.SWP_COIN_COMP
     )
 
@@ -561,10 +565,40 @@ def process_swapi_science(
         # Use getattr to dynamically access the flag in SWAPIFlags class
         flag_to_set = getattr(SWAPIFlags, flag_name)
         # set the quality flag for each data
-        quality_flags_data[current_flag == 1] |= np.uint16(flag_to_set)
+        quality_flags_data[current_flag == 1] |= np.uint32(flag_to_set)
+
+    # Add science packet status flags
+    # ------------------------------
+    # PCEM_RATE_MITIGATION_ST, SCEM_RATE_MITIGATION_ST, and MACRO_RUNNING
+    # come from the science packet but, unlike the compression flags
+    # (PCEM_RNG_ST0-5, etc.), there is only one value per packet rather
+    # than one per ESA step. Like the HK flags above, each packet's value
+    # applies to all 6 ESA steps in that packet, so we repeat it 6 times
+    # and reshape to (number of sweeps, 72).
+    pcem_rate_mitigation_st: np.ndarray = np.repeat(
+        good_sweep_sci["pcem_rate_mitigation_st"].data, 6
+    ).reshape(-1, NUM_ENERGY_STEPS)
+
+    quality_flags_data[pcem_rate_mitigation_st == 1] |= np.uint32(
+        SWAPIFlags.PCEM_RATE_MITIGATION_ST
+    )
+    scem_rate_mitigation_st: np.ndarray = np.repeat(
+        good_sweep_sci["scem_rate_mitigation_st"].data, 6
+    ).reshape(-1, NUM_ENERGY_STEPS)
+
+    quality_flags_data[scem_rate_mitigation_st == 1] |= np.uint32(
+        SWAPIFlags.SCEM_RATE_MITIGATION_ST
+    )
+    macro_running: np.ndarray = np.repeat(
+        good_sweep_sci["macro_running"].data, 6
+    ).reshape(-1, NUM_ENERGY_STEPS)
+
+    quality_flags_data[macro_running == MACRO_RUNNING_GAIN_TEST_VALUE] |= np.uint32(
+        SWAPIFlags.MACRO_RUNNING
+    )
 
     swp_flags = xr.DataArray(
-        quality_flags_data.astype(np.uint16),
+        quality_flags_data.astype(np.uint32),
         dims=["epoch", "esa_step"],
         attrs=cdf_manager.get_variable_attributes("flags_default"),
     )
