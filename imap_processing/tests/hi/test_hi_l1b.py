@@ -9,6 +9,7 @@ import xarray as xr
 
 from imap_processing.cdf.utils import load_cdf, write_cdf
 from imap_processing.hi import hi_l1c
+from imap_processing.hi.hi_l1a import MILLISECOND_TO_S
 from imap_processing.hi.hi_l1b import (
     annotate_direct_events,
     any_good_direct_events,
@@ -1141,35 +1142,53 @@ class TestDeQualityFlag:
         assert "1000.0" in caplog.text
 
     @pytest.mark.parametrize("start_met", [1000.0, 482372988.0])
-    def test_end_of_esa_step_matches_exposure_ticks(self, start_met):
+    @pytest.mark.parametrize(
+        "spin_offset_s, esa_step_ms, spin_period_s",
+        [
+            # esa_step_met equals the spin start
+            (0.0, 0, 15.0),
+            # esa_step_met (1 ms resolution) after the spin start
+            (0.0003, 1, 15.0),
+            # esa_step_met before the spin start
+            (0.0007, 0, 15.0002),
+        ],
+    )
+    def test_end_of_esa_step_matches_exposure_ticks(
+        self, start_met, spin_offset_s, esa_step_ms, spin_period_s
+    ):
         """Test that flagged events and dropped exposure ticks are the same ticks."""
         tick_s = HiConstants.DE_CLOCK_TICK_S
-        # 15 s spins: the ESA step starting at start_met ends 120 s later.
+        spin_start_met = start_met + spin_offset_s + spin_period_s * np.arange(20)
         spin_df = pd.DataFrame(
             {
-                "spin_start_met": start_met + 15.0 * np.arange(20),
-                "spin_period_sec": np.full(20, 15.0),
+                "spin_start_met": spin_start_met,
+                "spin_period_sec": np.full(20, spin_period_s),
             }
         )
         self.mock_get_spin_data.return_value = spin_df
+        # Same arithmetic L1A uses for the ESA step MET and event METs.
+        esa_step_met = np.float64(start_met) + esa_step_ms * MILLISECOND_TO_S
+        step_end_met = spin_start_met[8]
         ccsds_met = start_met + 123.0
-        n_ticks = int(np.ceil(120.0 / tick_s))
+        n_ticks = int(np.ceil((step_end_met - esa_step_met) / tick_s))
         de_tag = np.arange(n_ticks)
-        event_met = start_met + de_tag * tick_s
+        event_met = esa_step_met + de_tag * tick_s
 
         result = de_quality_flag(
             self._dataset(
                 event_met,
                 de_tag=de_tag,
-                esa_step_met=(start_met,),
+                esa_step_met=(esa_step_met,),
                 ccsds_met=(ccsds_met,),
             )
         )
-        exposure_ticks = hi_l1c.get_de_clock_ticks_for_esa_step(ccsds_met, spin_df)
+        exposure_ticks = hi_l1c.get_de_clock_ticks_for_esa_step(
+            ccsds_met, esa_step_met, spin_df
+        )
 
         # Compare tick indices: at flight MET, comparing METs with a relative
         # tolerance would hide a whole-tick mismatch.
-        kept_idx = np.rint((exposure_ticks - start_met) / tick_s).astype(int)
+        kept_idx = np.rint((exposure_ticks - esa_step_met) / tick_s).astype(int)
         flagged = result["quality_flag"].values != 0
         flagged_idx = de_tag[flagged]
         # Every tick is either kept for exposure or has its events flagged,
@@ -1182,8 +1201,16 @@ class TestDeQualityFlag:
             result["quality_flag"].values & ImapHiL1bDeEventFlags.END_OF_ESA_STEP
         ) != 0
         # The last 30 ms (about 15 ticks) are flagged, the rest kept.
-        assert kept_idx[-1] == 60015
-        np.testing.assert_array_equal(de_tag[end_flagged], np.arange(60016, n_ticks))
+        np.testing.assert_array_equal(
+            de_tag[end_flagged],
+            de_tag[event_met >= step_end_met - HiConstants.ESA_STEP_END_EXCLUSION_S],
+        )
+        assert 14 <= end_flagged.sum() <= 16
+        if spin_offset_s == 0 and esa_step_ms == 0:
+            assert kept_idx[-1] == 60015
+            np.testing.assert_array_equal(
+                de_tag[end_flagged], np.arange(60016, n_ticks)
+            )
 
 
 class TestDeCcsdsQf:

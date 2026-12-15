@@ -1991,6 +1991,7 @@ def test_pset_exposure(
         coords={"epoch": xr.DataArray(np.arange(3), dims=["epoch"])},
         data_vars={
             "ccsds_met": xr.DataArray(np.arange(3), dims=["epoch"]),
+            "esa_step_met": xr.DataArray(np.array([10.0, 20.0, 30.0]), dims=["epoch"]),
             "esa_energy_step": xr.DataArray(np.array([1, 2, 2]), dims=["epoch"]),
         },
     )
@@ -2021,6 +2022,12 @@ def test_pset_exposure(
     exposure_dict = hi_l1c.pset_exposure(empty_pset.coords, l1b_dataset, xr.Dataset())
     # The uncorrected spin start (spin pulse) triggers the ESA step
     mock_spin_data.assert_called_once_with(use_corrected_spin_start=False)
+    # Clock ticks start at each ESA step's esa_step_met
+    assert [c.args[1] for c in mock_de_clock_ticks.call_args_list] == [
+        10.0,
+        20.0,
+        30.0,
+    ]
 
     # Based on the spin phase and clock_tick mocks, the expected clock ticks are:
     # - Repeated values of 3, 1 for the first half of the spin bins
@@ -2071,6 +2078,7 @@ def test_pset_exposure_goodtimes_filtering(
         coords={"epoch": xr.DataArray(np.arange(1), dims=["epoch"])},
         data_vars={
             "ccsds_met": xr.DataArray(np.array([150.0]), dims=["epoch"]),
+            "esa_step_met": xr.DataArray(np.array([100.0]), dims=["epoch"]),
             "esa_energy_step": xr.DataArray(np.array([1]), dims=["epoch"]),
         },
     )
@@ -2170,7 +2178,9 @@ def fake_spin_df():
     return spin_df
 
 
-def test_get_de_clock_ticks_for_esa_step(fake_spin_df):
+# esa_step_met (1 ms resolution) can be offset from the spin start (1 us).
+@pytest.mark.parametrize("esa_step_offset_s", [0.0, 0.0007, -0.0004])
+def test_get_de_clock_ticks_for_esa_step(fake_spin_df, esa_step_offset_s):
     """Test coverage for get_de_clock_ticks_for_esa_step function."""
 
     # Test nominal cases where CCSDS met falls after 8th spin start and before
@@ -2181,17 +2191,24 @@ def test_get_de_clock_ticks_for_esa_step(fake_spin_df):
             spin_row.spin_start_met + np.floor(spin_row.spin_period_sec / 2),
             10,
         ):
-            clock_tick_mets = hi_l1c.get_de_clock_ticks_for_esa_step(
-                ccsds_met, fake_spin_df
-            )
-            # The ESA flyback ticks at the start of the 8-spin group are excluded
             end_time_ind = np.flatnonzero(
                 ccsds_met + 2 >= fake_spin_df.spin_start_met.to_numpy()
             ).max()
-            start_met = fake_spin_df.spin_start_met.iloc[end_time_ind - 8]
+            esa_step_met = (
+                fake_spin_df.spin_start_met.iloc[end_time_ind - 8] + esa_step_offset_s
+            )
             end_met = fake_spin_df.spin_start_met.iloc[end_time_ind]
-            n_ticks = int(np.ceil((end_met - start_met) / HiConstants.DE_CLOCK_TICK_S))
-            all_tick_mets = start_met + np.arange(n_ticks) * HiConstants.DE_CLOCK_TICK_S
+            clock_tick_mets = hi_l1c.get_de_clock_ticks_for_esa_step(
+                ccsds_met, esa_step_met, fake_spin_df
+            )
+            # Ticks run from esa_step_met; the ESA flyback ticks at the start
+            # of the 8-spin group are excluded
+            n_ticks = int(
+                np.ceil((end_met - esa_step_met) / HiConstants.DE_CLOCK_TICK_S)
+            )
+            all_tick_mets = (
+                esa_step_met + np.arange(n_ticks) * HiConstants.DE_CLOCK_TICK_S
+            )
             # Ticks starting in the last 30 ms of the 8-spin group are excluded
             cutoff = end_met - HiConstants.ESA_STEP_END_EXCLUSION_S
             expected = all_tick_mets[HiConstants.N_FLYBACK_TICKS :]
@@ -2210,7 +2227,7 @@ def test_get_de_clock_ticks_for_esa_step(fake_spin_df):
 
 
 def test_get_de_clock_ticks_for_esa_step_flight_met():
-    """Test that clock ticks at flight-scale MET are start + index * tick."""
+    """Test that clock ticks at flight-scale MET are esa_step_met + index * tick."""
     start_met = 482372988.0
     spin_df = pd.DataFrame(
         {
@@ -2218,7 +2235,9 @@ def test_get_de_clock_ticks_for_esa_step_flight_met():
             "spin_period_sec": np.full(10, 15.0),
         }
     )
-    clock_tick_mets = hi_l1c.get_de_clock_ticks_for_esa_step(start_met + 123, spin_df)
+    clock_tick_mets = hi_l1c.get_de_clock_ticks_for_esa_step(
+        start_met + 123, start_met, spin_df
+    )
     # Bitwise equal to the L1A event_met arithmetic; the last kept tick is
     # 30.015 ms before the 120 s step's end.
     np.testing.assert_array_equal(
@@ -2237,12 +2256,16 @@ def test_get_de_clock_ticks_for_esa_step_exceptions(fake_spin_df):
         + 0.1
     )
     with pytest.raises(ValueError, match="Unable to find the 8-spin ESA step"):
-        hi_l1c.get_de_clock_ticks_for_esa_step(bad_ccsds_met, fake_spin_df)
+        hi_l1c.get_de_clock_ticks_for_esa_step(
+            bad_ccsds_met, bad_ccsds_met, fake_spin_df
+        )
 
     # Test the ccsds_met being too close to the start of the spin table
     bad_ccsds_met = fake_spin_df.iloc[7].spin_start_met
     with pytest.raises(ValueError, match="Unable to find the 8-spin ESA step"):
-        hi_l1c.get_de_clock_ticks_for_esa_step(bad_ccsds_met, fake_spin_df)
+        hi_l1c.get_de_clock_ticks_for_esa_step(
+            bad_ccsds_met, bad_ccsds_met, fake_spin_df
+        )
 
 
 class TestGoodTimeAndPhaseMask:

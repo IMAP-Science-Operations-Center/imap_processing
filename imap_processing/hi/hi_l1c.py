@@ -864,8 +864,10 @@ def pset_exposure(
     Exposure is accumulated per clock tick of each ESA step, excluding the ESA
     flyback ticks at the start of the step and the ticks in the last
     `HiConstants.ESA_STEP_END_EXCLUSION_S` seconds of the step (see
-    `get_de_clock_ticks_for_esa_step`). ESA step boundaries come from the
-    uncorrected spin table, since the spin pulse triggers the ESA step.
+    `get_de_clock_ticks_for_esa_step`). Clock ticks start at each ESA step's
+    `esa_step_met`, the origin L1A uses for direct event times; the end of the
+    ESA step comes from the uncorrected spin table, since the spin pulse
+    triggers the ESA step.
 
     Parameters
     ----------
@@ -907,7 +909,9 @@ def pset_exposure(
     # and determined to be so large that the for loop is warranted.
     for _, packet_row in data_subset.groupby("epoch"):
         clock_tick_mets = get_de_clock_ticks_for_esa_step(
-            packet_row["ccsds_met"].values, spin_df
+            packet_row["ccsds_met"].values,
+            float(packet_row["esa_step_met"].item()),
+            spin_df,
         )
 
         # Clock tick MET times are accumulation "edges". To get the mean spin-phase
@@ -997,16 +1001,18 @@ def find_last_de_packet_data(l1b_dataset: xr.Dataset) -> xr.Dataset:
 
 
 def get_de_clock_ticks_for_esa_step(
-    ccsds_met: float, spin_df: pd.DataFrame
+    ccsds_met: float, esa_step_met: float, spin_df: pd.DataFrame
 ) -> np.ndarray:
     """
     Generate an array of clock tick MET times for an 8-spin ESA step.
 
-    Find the 8-spin group that ends at the last spin start at or before the
+    Find the end of the 8-spin group as the last spin start at or before the
     packet creation time (`ccsds_met`) + 2 s (see `get_esa_step_spin_bounds`)
-    and generate an array of the MET times of the whole clock ticks in that
-    group. Two sets of clock ticks are excluded (see IMAP-Hi Algorithm Document
-    Section 2.3.5):
+    and generate an array of the MET times of the whole clock ticks from
+    `esa_step_met` to that end. Clock tick k is at
+    ``esa_step_met + k * DE_CLOCK_TICK_S``, the same time L1A assigns to a
+    direct event with ``de_tag`` k. Two sets of clock ticks are excluded (see
+    IMAP-Hi Algorithm Document Section 2.3.5):
 
     * The first `HiConstants.N_FLYBACK_TICKS` clock ticks, because the ESA
       voltages are still settling (flyback).
@@ -1017,7 +1023,12 @@ def get_de_clock_ticks_for_esa_step(
     Parameters
     ----------
     ccsds_met : float
-        The CCSDS MET of the last DE packet at an ESA step.
+        The CCSDS MET (seconds) of the last DE packet at an ESA step, used only
+        to find the end of the ESA step in the spin table.
+    esa_step_met : float
+        The MET (seconds) at which the ESA was stepped (`esa_step_seconds` +
+        `esa_step_milliseconds`), the origin of the DE clock and so the first
+        clock tick.
     spin_df : pandas.DataFrame
         Universal spin table dataframe built from the uncorrected spin start
         times, which are the spin pulses that trigger the ESA step.
@@ -1033,8 +1044,8 @@ def get_de_clock_ticks_for_esa_step(
     ValueError
         If the ESA step's 8-spin group cannot be found in the spin table.
     """
-    start_mets, end_mets = get_esa_step_spin_bounds(ccsds_met, spin_df)
-    start_met, end_met = float(start_mets.squeeze()), float(end_mets.squeeze())
+    _, end_mets = get_esa_step_spin_bounds(ccsds_met, spin_df)
+    end_met = float(end_mets.squeeze())
     if np.isnan(end_met):
         raise ValueError(
             f"Unable to find the 8-spin ESA step ending at CCSDS MET {ccsds_met} "
@@ -1042,12 +1053,12 @@ def get_de_clock_ticks_for_esa_step(
             "start, or fewer than 8 spins precede it. Check the spin table "
             "loaded for this pointing."
         )
-    # Build ticks as start + index * tick, the same arithmetic L1A uses for
-    # event_met, so ticks and events agree exactly. A float np.arange would
-    # drift by up to ~1 ms over an ESA step at flight-scale MET.
-    n_ticks = int(np.ceil((end_met - start_met) / HiConstants.DE_CLOCK_TICK_S))
+    # Same origin and arithmetic as L1A's event_met, so tick k is dropped
+    # exactly when L1B flags de_tag k. A float np.arange would drift by up to
+    # ~1 ms over an ESA step at flight-scale MET.
+    n_ticks = int(np.ceil((end_met - esa_step_met) / HiConstants.DE_CLOCK_TICK_S))
     clock_tick_mets: np.ndarray = (
-        start_met + np.arange(n_ticks) * HiConstants.DE_CLOCK_TICK_S
+        esa_step_met + np.arange(n_ticks) * HiConstants.DE_CLOCK_TICK_S
     )
     keep = clock_tick_mets < end_met - HiConstants.ESA_STEP_END_EXCLUSION_S
     keep[: HiConstants.N_FLYBACK_TICKS] = False
