@@ -130,11 +130,24 @@ def test_hi_annotate_direct_events(
     "imap_processing.hi.hi_l1b.de_gain_test_filter", side_effect=lambda ds, hk: ds
 )
 @mock.patch("imap_processing.hi.hi_l1b.de_esa_energy_step", return_value={})
-def test_annotate_direct_events_reassigns_late_events(*mocks):
-    """Late DEs are moved after PACKET_FULL is set from the telemetered packets."""
+@mock.patch("imap_processing.hi.hi_l1b.get_spin_data")
+def test_annotate_direct_events_reassigns_late_events(mock_get_spin_data, *mocks):
+    """Late DEs are moved after PACKET_FULL is set from the telemetered packets,
+    and before the end-of-ESA-step flag is set from their corrected times."""
+    # Spins of 15 s from MET 1000, so packet 0's ESA step ends at 1120, then
+    # spins of 15.1 s, so packet 1's step ends at 1240.8, not 1240. A late DE
+    # 119.99 s into the step is in the last 30 ms of its step only once moved.
+    spin_periods = np.concatenate([np.full(8, 15.0), np.full(12, 15.1)])
+    mock_get_spin_data.return_value = pd.DataFrame(
+        {
+            "spin_start_met": 1000.0
+            + np.concatenate([[0.0], np.cumsum(spin_periods[:-1])]),
+            "spin_period_sec": spin_periods,
+        }
+    )
     # Packet 0 is full; packet 1 starts the next ESA step and holds 2 DEs
     # from packet 0's step.
-    tags = np.concatenate([_ticks(np.full(664, 70.0)), _ticks([5.0, 100.0, 110.0])])
+    tags = np.concatenate([_ticks(np.full(664, 70.0)), _ticks([5.0, 100.0, 119.99])])
     ccsds_index = np.array([0] * 664 + [1] * 3, dtype=np.uint16)
     esa_step_seconds = np.array([1000, 1120], dtype=np.uint32)
     n_events = len(tags)
@@ -147,7 +160,8 @@ def test_annotate_direct_events_reassigns_late_events(*mocks):
             ),
         },
         data_vars={
-            "ccsds_met": (["epoch"], np.array([1060, 1180], dtype=np.uint32)),
+            "ccsds_met": (["epoch"], np.array([1121, 1241], dtype=np.uint32)),
+            "last_spin_num": (["epoch"], np.full(2, 8, dtype=np.uint8)),
             "src_seq_ctr": (["epoch"], np.arange(2, dtype=np.uint16)),
             "pkt_len": (["epoch"], np.zeros(2, dtype=np.uint16)),
             "spin_invalids": (["epoch"], np.zeros(2, dtype=np.uint8)),
@@ -177,8 +191,9 @@ def test_annotate_direct_events_reassigns_late_events(*mocks):
         l1b["ccsds_qf"].values, [ImapHiL1bDeFlags.PACKET_FULL, 0]
     )
     reassigned = ImapHiL1bDeEventFlags.PACKET_SHIFTED_DE
+    end = ImapHiL1bDeEventFlags.END_OF_ESA_STEP
     np.testing.assert_array_equal(
-        l1b["quality_flag"].values, [0] * 664 + [0, reassigned, reassigned]
+        l1b["quality_flag"].values, [0] * 664 + [0, reassigned, reassigned | end]
     )
 
 
@@ -1132,6 +1147,7 @@ class TestDeQualityFlag:
                     ["epoch"],
                     np.asarray(last_spin_num, dtype=np.uint8),
                 ),
+                "quality_flag": (["event_met"], np.zeros(n_events, np.uint16)),
             },
         )
 
@@ -1542,9 +1558,6 @@ class TestDeReassignLateEvents:
         np.testing.assert_array_equal(
             result["quality_flag"].values, [0, 0, 0, reassigned, 0]
         )
-        # The input dataset is left untouched
-        np.testing.assert_array_equal(ds["ccsds_index"].values, [0, 1, 2, 2, 3])
-        np.testing.assert_array_equal(ds["quality_flag"].values, 0)
 
     def test_mixed_second_packet_of_step_moved(self):
         """A mixed packet in the same ESA step moves its late DEs too."""

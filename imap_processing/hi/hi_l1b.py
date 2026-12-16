@@ -145,13 +145,23 @@ def annotate_direct_events(
     # lags real data collection by tens to over a hundred seconds on real
     # flight data and can spill a packet across a good/bad segment boundary.
     l1b_de_dataset.update(de_esa_step_met(l1b_de_dataset))
-    # Creates the per-event "quality_flag" (FLYBACK bit) that
-    # de_reassign_late_events() adds its PACKET_SHIFTED_DE bit to.
-    l1b_de_dataset.update(de_quality_flag(l1b_de_dataset))
+    # Creates the empty per-event "quality_flag" that de_reassign_late_events()
+    # and de_quality_flag() set bits on.
+    l1b_de_dataset.update(
+        create_dataset_variables(
+            ["quality_flag"],
+            l1b_de_dataset["event_met"].size,
+            att_manager_lookup_str="hi_de_{0}",
+            fill_value=ImapHiL1bDeEventFlags.NONE,
+        )
+    )
     # Moves DEs that FSW placed one packet too late. Runs after de_ccsds_qf(),
     # so PACKET_FULL reflects the packets as telemetered, and before every
     # step that reads "event_met" or "ccsds_index" per event.
     l1b_de_dataset = de_reassign_late_events(l1b_de_dataset)
+    # Sets FLYBACK and END_OF_ESA_STEP from the reassigned "event_met" and
+    # "ccsds_index".
+    l1b_de_dataset = de_quality_flag(l1b_de_dataset)
     # Modifies "esa_energy_step" and "ccsds_qf" in place, and sets the
     # pointing's HV delta global attributes.
     l1b_de_dataset = de_gain_test_filter(l1b_de_dataset, l1b_hk_dataset)
@@ -816,7 +826,7 @@ def de_reassign_late_events(dataset: xr.Dataset) -> xr.Dataset:
 
     The late DEs get the preceding packet's "ccsds_index", their "event_met"
     is recomputed from that packet's "esa_step_met", and their "quality_flag"
-    gets the PACKET_SHIFTED_DE bit.
+    gets the PACKET_SHIFTED_DE bit, set in place.
 
     The preceding packet is usable when its "esa_step_met" equals this
     packet's (same ESA step) or is one ESA step earlier: within one nominal
@@ -835,7 +845,8 @@ def de_reassign_late_events(dataset: xr.Dataset) -> xr.Dataset:
     -------
     dataset : xarray.Dataset
         The dataset with late DEs reassigned, and late DEs without a usable
-        preceding packet removed. The input dataset when nothing changes.
+        preceding packet removed. The input dataset when nothing changes. The
+        input's "quality_flag" is modified either way.
     """
     if not any_good_direct_events(dataset):
         return dataset
@@ -868,6 +879,13 @@ def de_reassign_late_events(dataset: xr.Dataset) -> xr.Dataset:
         return dataset
 
     if np.any(move):
+        dataset["quality_flag"].values[move] |= np.uint16(
+            ImapHiL1bDeEventFlags.PACKET_SHIFTED_DE
+        )
+        # "event_met" is the index coordinate, so it is replaced; modifying it
+        # in place leaves the index stale. assign_coords() returns a new
+        # dataset, so replacing "ccsds_index" below leaves the caller's alone:
+        # it comes from L1A and may share its array with the L1A dataset.
         new_index = ccsds_index - move
         new_event_met = dataset["event_met"].values.copy()
         new_event_met[move] = esa_step_met[new_index[move]] + tag_s[move]
@@ -878,13 +896,6 @@ def de_reassign_late_events(dataset: xr.Dataset) -> xr.Dataset:
             "event_met",
             new_index.astype(dataset["ccsds_index"].dtype),
             dataset["ccsds_index"].attrs,
-        )
-        quality_flag = dataset["quality_flag"].values.copy()
-        quality_flag[move] |= np.uint16(ImapHiL1bDeEventFlags.PACKET_SHIFTED_DE)
-        dataset["quality_flag"] = (
-            "event_met",
-            quality_flag,
-            dataset["quality_flag"].attrs,
         )
 
     if np.any(drop):
@@ -905,42 +916,37 @@ def de_reassign_late_events(dataset: xr.Dataset) -> xr.Dataset:
     return dataset
 
 
-def de_quality_flag(dataset: xr.Dataset) -> dict[str, xr.DataArray]:
+def de_quality_flag(dataset: xr.Dataset) -> xr.Dataset:
     """
-    Compute the per-event quality flag for each direct event.
+    Set the per-event quality flag bits for each direct event, in place.
 
     Sets the FLYBACK bit on events whose time tag (de_tag) falls in the first
     `HiConstants.N_FLYBACK_TICKS` clock ticks of the ESA step, while the ESA
     voltages are still settling, and the END_OF_ESA_STEP bit on events in the
     last `HiConstants.ESA_STEP_END_EXCLUSION_S` seconds of the ESA step. See
-    IMAP-Hi Algorithm Document Section 2.3.4.
+    IMAP-Hi Algorithm Document Section 2.3.4. Bits already set in
+    "quality_flag", such as PACKET_SHIFTED_DE, are kept.
 
     Parameters
     ----------
     dataset : xarray.Dataset
-        The L1A/B dataset containing "de_tag", "event_met", "trigger_id" and
-        "ccsds_index" for each event and "ccsds_met", "esa_step_met" and
-        "last_spin_num" for each packet. The spin table must be loaded.
+        The L1B dataset containing "de_tag", "event_met", "trigger_id",
+        "ccsds_index" and "quality_flag" for each event and "ccsds_met",
+        "esa_step_met" and "last_spin_num" for each packet. The spin table
+        must be loaded.
 
     Returns
     -------
-    new_vars : dict[str, xarray.DataArray]
-        Dictionary with the new "quality_flag" DataArray.
+    dataset : xarray.Dataset
+        The input dataset, with its "quality_flag" bits set.
     """
-    new_vars = create_dataset_variables(
-        ["quality_flag"],
-        dataset["event_met"].size,
-        att_manager_lookup_str="hi_de_{0}",
-        fill_value=ImapHiL1bDeEventFlags.NONE,
-    )
+    quality_flag = dataset["quality_flag"].values
     flyback_mask = dataset["de_tag"].values < HiConstants.N_FLYBACK_TICKS
-    new_vars["quality_flag"].values[flyback_mask] |= np.uint16(
-        ImapHiL1bDeEventFlags.FLYBACK
-    )
-    new_vars["quality_flag"].values[_end_of_esa_step_mask(dataset)] |= np.uint16(
+    quality_flag[flyback_mask] |= np.uint16(ImapHiL1bDeEventFlags.FLYBACK)
+    quality_flag[_end_of_esa_step_mask(dataset)] |= np.uint16(
         ImapHiL1bDeEventFlags.END_OF_ESA_STEP
     )
-    return new_vars
+    return dataset
 
 
 def _end_of_esa_step_mask(dataset: xr.Dataset) -> npt.NDArray[np.bool_]:
