@@ -112,6 +112,7 @@ def _download_external_data(external_test_data=EXTERNAL_TEST_DATA):
     logger = logging.getLogger(__name__)
 
     api_path = "https://api.dev.imap-mission.com/download/test_data/"
+    failed_downloads = []
     for source_filename, destination_path in external_test_data:
         source = api_path + source_filename
         destination = (
@@ -134,8 +135,16 @@ def _download_external_data(external_test_data=EXTERNAL_TEST_DATA):
                     f"Failed to download file: {source} "
                     f"with response: {response.status_code}"
                 )
+                failed_downloads.append(f"{source} ({response.status_code})")
         else:
             logger.info(f"File already exists: {destination}")
+
+    # Fail loudly so a file missing from the test data bucket is reported here
+    # instead of as a confusing FileNotFoundError in whichever test uses it.
+    if failed_downloads:
+        raise RuntimeError(
+            "Failed to download external test data:\n  " + "\n  ".join(failed_downloads)
+        )
 
 
 def pytest_collection_modifyitems(items):
