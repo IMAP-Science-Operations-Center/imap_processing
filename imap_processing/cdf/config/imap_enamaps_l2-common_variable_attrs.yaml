@@ -140,7 +140,7 @@ ena_intensity:
   DISPLAY_TYPE: map_image
   FIELDNAM: Intensity
   LABLAXIS: Intensity
-  UNITS: cm -2 s -1 sr -1 keV -1
+  UNITS: '#/(cm^2-s-sr-keV)'
   VAR_TYPE: data
 
 ena_intensity_stat_uncert:
@@ -150,7 +150,7 @@ ena_intensity_stat_uncert:
   DISPLAY_TYPE: map_image
   FIELDNAM: Intensity stat unc
   LABLAXIS: Statistical Unc
-  UNITS: cm -2 s -1 sr -1 keV -1
+  UNITS: '#/(cm^2-s-sr-keV)'
   VAR_TYPE: support_data
 
 ena_intensity_sys_err:
@@ -160,7 +160,7 @@ ena_intensity_sys_err:
   DISPLAY_TYPE: map_image
   FIELDNAM: Intensity non-stat error
   LABLAXIS: Non-statistical Error
-  UNITS: cm -2 s -1 sr -1 keV -1
+  UNITS: '#/(cm^2-s-sr-keV)'
   VAR_TYPE: support_data
 
 ena_intensity_sys_err_minus:
@@ -170,7 +170,7 @@ ena_intensity_sys_err_minus:
   DISPLAY_TYPE: map_image
   FIELDNAM: Intensity non-stat error lower
   LABLAXIS: Non-statistical Error Lower
-  UNITS: cm -2 s -1 sr -1 keV -1
+  UNITS: '#/(cm^2-s-sr-keV)'
   VAR_TYPE: support_data
 
 ena_intensity_sys_err_plus:
@@ -180,7 +180,7 @@ ena_intensity_sys_err_plus:
   DISPLAY_TYPE: map_image
   FIELDNAM: Intensity non-stat error upper
   LABLAXIS: Non-statistical Error Upper
-  UNITS: cm -2 s -1 sr -1 keV -1
+  UNITS: '#/(cm^2-s-sr-keV)'
   VAR_TYPE: support_data
 
 ena_intensity_calibration_sys_err:
@@ -190,7 +190,7 @@ ena_intensity_calibration_sys_err:
   DISPLAY_TYPE: map_image
   FIELDNAM: Intensity calibration systematic error
   LABLAXIS: Calibration Systematic Error
-  UNITS: cm -2 s -1 sr -1 keV -1
+  UNITS: '#/(cm^2-s-sr-keV)'
   VAR_TYPE: support_data
 
 ena_count_rate:
@@ -200,7 +200,7 @@ ena_count_rate:
   DISPLAY_TYPE: map_image
   FIELDNAM: Rate
   LABLAXIS: Rate
-  UNITS: counts/s
+  UNITS: '#/s'
   VAR_TYPE: data
 
 ena_count_rate_stat_uncert:
@@ -210,7 +210,7 @@ ena_count_rate_stat_uncert:
   DISPLAY_TYPE: map_image
   FIELDNAM: Rate Uncertainty
   LABLAXIS: Rate Uncertainty
-  UNITS: counts/s
+  UNITS: '#/s'
   VAR_TYPE: support_data
 
 default_bg_rate_attrs: &default_bg_rate
@@ -218,7 +218,7 @@ default_bg_rate_attrs: &default_bg_rate
   DEPEND_0: epoch
   DISPLAY_TYPE: map_image
   FORMAT: F12.1
-  UNITS: count s-1
+  UNITS: '#/s'
   VALIDMAX: 1.00E+9
   VALIDMIN: 0.0
 
@@ -267,7 +267,7 @@ default_bg_intensity_attrs: &default_bg_intensity
   DEPEND_0: epoch
   DISPLAY_TYPE: map_image
   FORMAT: F10.0
-  UNITS: cm -2 s -1 sr -1 keV -1
+  UNITS: '#/(cm^2-s-sr-keV)'
   VALIDMAX: 1.00E+9
   VALIDMIN: 0.0
 
