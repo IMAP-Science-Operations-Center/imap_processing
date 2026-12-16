@@ -8,6 +8,8 @@ import pytest
 import xarray as xr
 
 from imap_processing.cdf.utils import load_cdf, write_cdf
+from imap_processing.hi import hi_l1c
+from imap_processing.hi.hi_l1a import MILLISECOND_TO_S
 from imap_processing.hi.hi_l1b import (
     annotate_direct_events,
     any_good_direct_events,
@@ -94,6 +96,12 @@ def test_hi_annotate_direct_events(
     )
     # Process using test data
     l1a_dataset = load_cdf(l1a_test_file_path)
+    # The simulated file's last_spin_num is a running spin count; replace it
+    # with the per-ESA-step values flight data carries (two packets per step,
+    # ending on spin 4 and spin 8) so each step's end can be found.
+    l1a_dataset["last_spin_num"].values[:] = np.tile(
+        [4, 8], l1a_dataset.sizes["epoch"] // 2
+    )
 
     l1b_datasets = annotate_direct_events(l1a_dataset, xr.Dataset(), esa_energies_csv)
     assert len(l1b_datasets) == 1
@@ -105,6 +113,11 @@ def test_hi_annotate_direct_events(
         expected_hv_deltas["mcp_delta_v"]
     )
     assert len(l1b_datasets[0].data_vars) == 18
+    # Events in the last 30 ms of their ESA step are flagged
+    end_flagged = (
+        l1b_datasets[0]["quality_flag"].values & ImapHiL1bDeEventFlags.END_OF_ESA_STEP
+    ) != 0
+    assert end_flagged.sum() == 8
 
 
 @pytest.mark.parametrize(
@@ -993,26 +1006,211 @@ class TestDeEsaStepMet:
 class TestDeQualityFlag:
     """Tests for de_quality_flag function."""
 
+    # Spin table: 20 spins of 15 s starting at MET 1000. An ESA step that
+    # starts at MET 1000 ends 8 spins later, at MET 1120.
+    SPIN_DF = pd.DataFrame(
+        {
+            "spin_start_met": 1000.0 + 15.0 * np.arange(20),
+            "spin_period_sec": np.full(20, 15.0),
+        }
+    )
+
     @staticmethod
-    def _dataset(de_tag):
+    def _dataset(
+        event_met,
+        de_tag=None,
+        ccsds_index=None,
+        esa_step_met=(1000.0,),
+        ccsds_met=(1123.0,),
+        last_spin_num=None,
+        trigger_id_fill=False,
+    ):
+        n_events = len(event_met)
+        if de_tag is None:
+            de_tag = np.full(n_events, 100)
+        if ccsds_index is None:
+            ccsds_index = np.zeros(n_events)
+        if last_spin_num is None:
+            last_spin_num = np.full(len(esa_step_met), 8)
+        trigger_id = np.full(n_events, 65535 if trigger_id_fill else 1)
         return xr.Dataset(
-            coords={"event_met": np.arange(len(de_tag), dtype=np.float64)},
-            data_vars={"de_tag": (["event_met"], np.array(de_tag, dtype=np.uint16))},
+            coords={
+                "event_met": np.asarray(event_met, dtype=np.float64),
+                "epoch": np.arange(len(esa_step_met)),
+            },
+            data_vars={
+                "de_tag": (["event_met"], np.asarray(de_tag, dtype=np.uint16)),
+                "ccsds_index": (["event_met"], np.asarray(ccsds_index, dtype=np.int32)),
+                "trigger_id": xr.DataArray(
+                    trigger_id.astype(np.uint16),
+                    dims=["event_met"],
+                    attrs={"FILLVAL": 65535},
+                ),
+                "esa_step_met": (["epoch"], np.asarray(esa_step_met, dtype=float)),
+                "ccsds_met": (["epoch"], np.asarray(ccsds_met, dtype=float)),
+                "last_spin_num": (
+                    ["epoch"],
+                    np.asarray(last_spin_num, dtype=np.uint8),
+                ),
+            },
         )
+
+    @pytest.fixture(autouse=True)
+    def _spin_data(self):
+        with mock.patch(
+            "imap_processing.hi.hi_l1b.get_spin_data", return_value=self.SPIN_DF
+        ) as mock_get_spin_data:
+            self.mock_get_spin_data = mock_get_spin_data
+            yield
 
     def test_flyback_flag_set(self):
         """Test that FLYBACK is set only for events in the first ticks."""
-        result = de_quality_flag(self._dataset([0, 1, 2, 3, 4, 100]))
+        de_tag = np.array([0, 1, 2, 3, 4, 100])
+        event_met = 1000.0 + de_tag * HiConstants.DE_CLOCK_TICK_S
+        result = de_quality_flag(self._dataset(event_met, de_tag=de_tag))
         flyback = ImapHiL1bDeEventFlags.FLYBACK
         np.testing.assert_array_equal(
             result["quality_flag"].values, [flyback, flyback, flyback, 0, 0, 0]
         )
         assert result["quality_flag"].dtype == np.uint16
+        self.mock_get_spin_data.assert_called_once_with(use_corrected_spin_start=False)
 
     def test_fill_event_not_flagged(self):
         """Test that the fill event for a pointing with no events is not flagged."""
-        result = de_quality_flag(self._dataset([65535]))
+        result = de_quality_flag(
+            self._dataset([1119.999], de_tag=[65535], trigger_id_fill=True)
+        )
         np.testing.assert_array_equal(result["quality_flag"].values, [0])
+        self.mock_get_spin_data.assert_not_called()
+
+    def test_end_of_esa_step_flag_set(self):
+        """Test that END_OF_ESA_STEP is set for events in the last 30 ms."""
+        end_met = 1120.0
+        event_met = [end_met - 0.031, end_met - 0.030, end_met - 0.029, end_met - 0.001]
+        result = de_quality_flag(self._dataset(event_met))
+        end = ImapHiL1bDeEventFlags.END_OF_ESA_STEP
+        np.testing.assert_array_equal(result["quality_flag"].values, [0, end, end, end])
+
+    def test_end_of_esa_step_per_step(self):
+        """Test that each ESA step uses its own end, from its last-spin packet."""
+        # Packets 0 (spin 4) and 1 (spin 8) share the ESA step ending at 1120;
+        # packet 2 is the next ESA step, ending at 1240.
+        event_met = [1119.99, 1121.0, 1239.99]
+        result = de_quality_flag(
+            self._dataset(
+                event_met,
+                ccsds_index=[1, 2, 2],
+                esa_step_met=(1000.0, 1000.0, 1120.0),
+                ccsds_met=(1060.0, 1123.0, 1243.0),
+                last_spin_num=(4, 8, 8),
+            )
+        )
+        end = ImapHiL1bDeEventFlags.END_OF_ESA_STEP
+        np.testing.assert_array_equal(result["quality_flag"].values, [end, 0, end])
+
+    def test_end_of_esa_step_unresolvable_step(self, caplog):
+        """Test that an ESA step not covered by the spin table is left unflagged."""
+        # The packet is created less than 8 spins into the spin table
+        result = de_quality_flag(self._dataset([1049.99], ccsds_met=(1050.0,)))
+        np.testing.assert_array_equal(result["quality_flag"].values, [0])
+        assert "Unable to find the end of 1 ESA step(s)" in caplog.text
+        assert "1000.0" in caplog.text
+
+    def test_end_of_esa_step_missing_last_packet(self, caplog):
+        """Test that an ESA step with no packet from its last spin is unflagged."""
+        # Enough spin history that the spin-4 packet at 1063 resolves, to the
+        # wrong end (1060), if it is used as the anchor.
+        self.mock_get_spin_data.return_value = pd.DataFrame(
+            {
+                "spin_start_met": 880.0 + 15.0 * np.arange(30),
+                "spin_period_sec": np.full(30, 15.0),
+            }
+        )
+        event_met = [1059.99, 1119.99]
+
+        # Control: anchored on 1063, the event at 1059.99 would be flagged.
+        result = de_quality_flag(
+            self._dataset(event_met, ccsds_met=(1063.0,), last_spin_num=(8,))
+        )
+        assert result["quality_flag"].values[0] != 0
+
+        result = de_quality_flag(
+            self._dataset(event_met, ccsds_met=(1063.0,), last_spin_num=(4,))
+        )
+        np.testing.assert_array_equal(result["quality_flag"].values, [0, 0])
+        assert "Unable to find the end of 1 ESA step(s)" in caplog.text
+        assert "1000.0" in caplog.text
+
+    @pytest.mark.parametrize("start_met", [1000.0, 482372988.0])
+    @pytest.mark.parametrize(
+        "spin_offset_s, esa_step_ms, spin_period_s",
+        [
+            # esa_step_met equals the spin start
+            (0.0, 0, 15.0),
+            # esa_step_met (1 ms resolution) after the spin start
+            (0.0003, 1, 15.0),
+            # esa_step_met before the spin start
+            (0.0007, 0, 15.0002),
+        ],
+    )
+    def test_end_of_esa_step_matches_exposure_ticks(
+        self, start_met, spin_offset_s, esa_step_ms, spin_period_s
+    ):
+        """Test that flagged events and dropped exposure ticks are the same ticks."""
+        tick_s = HiConstants.DE_CLOCK_TICK_S
+        spin_start_met = start_met + spin_offset_s + spin_period_s * np.arange(20)
+        spin_df = pd.DataFrame(
+            {
+                "spin_start_met": spin_start_met,
+                "spin_period_sec": np.full(20, spin_period_s),
+            }
+        )
+        self.mock_get_spin_data.return_value = spin_df
+        # Same arithmetic L1A uses for the ESA step MET and event METs.
+        esa_step_met = np.float64(start_met) + esa_step_ms * MILLISECOND_TO_S
+        step_end_met = spin_start_met[8]
+        ccsds_met = start_met + 123.0
+        n_ticks = int(np.ceil((step_end_met - esa_step_met) / tick_s))
+        de_tag = np.arange(n_ticks)
+        event_met = esa_step_met + de_tag * tick_s
+
+        result = de_quality_flag(
+            self._dataset(
+                event_met,
+                de_tag=de_tag,
+                esa_step_met=(esa_step_met,),
+                ccsds_met=(ccsds_met,),
+            )
+        )
+        exposure_ticks = hi_l1c.get_de_clock_ticks_for_esa_step(
+            ccsds_met, esa_step_met, spin_df
+        )
+
+        # Compare tick indices: at flight MET, comparing METs with a relative
+        # tolerance would hide a whole-tick mismatch.
+        kept_idx = np.rint((exposure_ticks - esa_step_met) / tick_s).astype(int)
+        flagged = result["quality_flag"].values != 0
+        flagged_idx = de_tag[flagged]
+        # Every tick is either kept for exposure or has its events flagged,
+        # never both.
+        assert np.intersect1d(kept_idx, flagged_idx).size == 0
+        np.testing.assert_array_equal(
+            np.sort(np.concatenate([kept_idx, flagged_idx])), de_tag
+        )
+        end_flagged = (
+            result["quality_flag"].values & ImapHiL1bDeEventFlags.END_OF_ESA_STEP
+        ) != 0
+        # The last 30 ms (about 15 ticks) are flagged, the rest kept.
+        np.testing.assert_array_equal(
+            de_tag[end_flagged],
+            de_tag[event_met >= step_end_met - HiConstants.ESA_STEP_END_EXCLUSION_S],
+        )
+        assert 14 <= end_flagged.sum() <= 16
+        if spin_offset_s == 0 and esa_step_ms == 0:
+            assert kept_idx[-1] == 60015
+            np.testing.assert_array_equal(
+                de_tag[end_flagged], np.arange(60016, n_ticks)
+            )
 
 
 class TestDeCcsdsQf:
