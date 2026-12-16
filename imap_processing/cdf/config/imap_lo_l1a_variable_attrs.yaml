@@ -85,8 +85,7 @@ esa_step_label:
    VAR_TYPE: metadata
 
 esa_step_coord:
-  <<: *coord_default
-  <<: *default_uint8
+  <<: [*default_uint8, *coord_default]
   CATDESC: Energy Step
   FIELDNAM: Energy Step
   FORMAT: I1
@@ -113,16 +112,14 @@ direct_events_label:
    VAR_TYPE: metadata
 
 direct_events:
-  <<: *de_default
-  <<: *default_uint32
+  <<: [*default_uint32, *de_default]
   CATDESC: Index of number of direct events for pointing
   FIELDNAM: direct_events
   LABLAXIS: DE
 
 ## Fields
 de_time:
-  <<: *de_default
-  <<: *default_uint16
+  <<: [*default_uint16, *de_default]
   CATDESC: Time relative to spin start
   FIELDNAM: Direct Event Time
   FORMAT: I4
@@ -131,8 +128,7 @@ de_time:
   VALIDMAX: 4096
 
 esa_step:
-  <<: *de_default
-  <<: *default_uint8
+  <<: [*default_uint8, *de_default]
   CATDESC: Energy Step
   FIELDNAM: Energy Step
   FORMAT: I1
@@ -141,8 +137,7 @@ esa_step:
   VALIDMIN: 1
 
 mode:
-  <<: *de_default
-  <<: *default_uint8
+  <<: [*default_uint8, *de_default]
   CATDESC: Energy Stepping Mode
   FIELDNAM: ESA Mode
   FORMAT: I1
@@ -150,8 +145,7 @@ mode:
   VALIDMAX: 1
 
 tof0:
-  <<: *de_default
-  <<: *default_uint16
+  <<: [*default_uint16, *de_default]
   CATDESC: Time of Flight
   FIELDNAM: Time of Flight 2
   FORMAT: I4
@@ -159,8 +153,7 @@ tof0:
   VALIDMAX: 4096
 
 tof1:
-  <<: *de_default
-  <<: *default_uint16
+  <<: [*default_uint16, *de_default]
   CATDESC: Time of Flight
   FIELDNAM: Time of Flight 1
   FORMAT: I4
@@ -168,8 +161,7 @@ tof1:
   VALIDMAX: 4096
 
 tof2:
-  <<: *de_default
-  <<: *default_uint16
+  <<: [*default_uint16, *de_default]
   CATDESC: Time of Flight
   FIELDNAM: Time of Flight 2
   FORMAT: I4
@@ -177,8 +169,7 @@ tof2:
   VALIDMAX: 4096
 
 tof3:
-  <<: *de_default
-  <<: *default_uint16
+  <<: [*default_uint16, *de_default]
   CATDESC: Time of Flight
   FIELDNAM: Time of Flight 3
   FORMAT: I4
@@ -186,8 +177,7 @@ tof3:
   VALIDMAX: 4096
 
 cksm:
-  <<: *de_default
-  <<: *default_uint8
+  <<: [*default_uint8, *de_default]
   CATDESC: checksum TBD
   FIELDNAM: Checksum
   FORMAT: I2
@@ -195,8 +185,7 @@ cksm:
   VALIDMAX: 15
 
 pos:
-  <<: *de_default
-  <<: *default_uint8
+  <<: [*default_uint8, *de_default]
   CATDESC: Stop position
   FIELDNAM: Stop Position
   FORMAT: I1
@@ -204,8 +193,7 @@ pos:
   VALIDMAX: 4
 
 coincidence_type:
-  <<: *de_default
-  <<: *default_uint8
+  <<: [*default_uint8, *de_default]
   CATDESC: Direct Event Coincidence Type
   FIELDNAM: Coincidence Type
   FORMAT: I2
@@ -213,8 +201,7 @@ coincidence_type:
   VALIDMAX: 15
 
 de_count:
-  <<: *default
-  <<: *default_uint16
+  <<: [*default_uint16, *default]
   CATDESC: Direct Event Counts
   DEPEND_0: epoch
   FIELDNAM: Direct Event Count
@@ -223,8 +210,7 @@ de_count:
   VAR_TYPE: data
 
 passes:
-  <<: *default
-  <<: *default_uint16
+  <<: [*default_uint16, *default]
   CATDESC: Passes through raw data
   DEPEND_0: epoch
   FIELDNAM: Direct Event Passes
@@ -242,8 +228,7 @@ azimuth_6_label:
   VAR_TYPE: metadata
 
 azimuth_6:
-  <<: *coord_default
-  <<: *default_uint8
+  <<: [*default_uint8, *coord_default]
   CATDESC: azimuth spin bins (<num packets>, 6 degrees)
   FIELDNAM: Azimuth bins
   LABLAXIS: Az bins
@@ -257,8 +242,7 @@ azimuth_60_label:
   VAR_TYPE: metadata
 
 azimuth_60:
-  <<: *coord_default
-  <<: *default_uint8
+  <<: [*default_uint8, *coord_default]
   CATDESC: azimuth spin bins (<num packets>, 60 degrees)
   FIELDNAM: Azimuth bins
   LABLAXIS: Az bins
@@ -380,8 +364,7 @@ oxygen:
 # Star Sensor Attributes
 ## Coordinates
 star_sample:
-  <<: *coord_default
-  <<: *default_uint16
+  <<: [*default_uint16, *coord_default]
   CATDESC: indices of star sensor samples for pointing
   FIELDNAM: Star Sensor Sample Indices in Pointing
   VALIDMAX: 719
@@ -465,46 +448,39 @@ acq_end_subsec:
     VAR_TYPE: support_data
 
 start_sec_spin:
-  <<: *spin_default
-  <<: *default_uint32
+  <<: [*default_uint32, *spin_default]
   CATDESC: Spin start seconds time
   FIELDNAM: Spin start seconds time
   UNITS: s
 
 start_subsec_spin:
-  <<: *spin_default
-  <<: *default_uint32
+  <<: [*default_uint32, *spin_default]
   CATDESC: Spin start sub-seconds time
   FIELDNAM: Spin start sub-seconds time
   UNITS: ms
 
 esa_pos_dac_spin:
-  <<: *spin_default
-  <<: *default_uint32
+  <<: [*default_uint32, *spin_default]
   CATDESC: Positive ESA set point
   FIELDNAM: Positive ESA set point
 
 esa_neg_dac_spin:
-  <<: *spin_default
-  <<: *default_uint32
+  <<: [*default_uint32, *spin_default]
   CATDESC: Negative ESA set point
   FIELDNAM: Negative ESA set point
 
 valid_period_spin:
-  <<: *spin_default
-  <<: *default_uint32
+  <<: [*default_uint32, *spin_default]
   CATDESC: Valid spin period
   FIELDNAM: Valid spin period
 
 valid_phase_spin:
-  <<: *spin_default
-  <<: *default_uint32
+  <<: [*default_uint32, *spin_default]
   CATDESC: Valid spin phase
   FIELDNAM: Valid spin phase
 
 period_source_spin:
-  <<: *spin_default
-  <<: *default_uint32
+  <<: [*default_uint32, *spin_default]
   CATDESC: Spin period source
   FIELDNAM: Spin period source
 # Spin Attributes - END

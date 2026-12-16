@@ -360,8 +360,7 @@ pulse_length_std_dev:
   VALIDMIN: 0.0
 
 position_angle_offset_average:
-  <<: *support_data_defaults
-  <<: *derived_from_spice_kernels
+  <<: [*derived_from_spice_kernels, *support_data_defaults]
   CATDESC: Spin-block-averaged position-angle offset
   FIELDNAM: Average position-angle offset
   FILLVAL: 1.0E+31
@@ -372,8 +371,7 @@ position_angle_offset_average:
   VALIDMIN: 0.0
 
 position_angle_offset_std_dev:
-  <<: *support_data_defaults
-  <<: *derived_from_spice_kernels
+  <<: [*derived_from_spice_kernels, *support_data_defaults]
   CATDESC: Standard deviation of position-angle offset
   FIELDNAM: Std dev of position-angle offset
   FILLVAL: 1.0E+31
@@ -384,8 +382,7 @@ position_angle_offset_std_dev:
   VALIDMIN: 0.0
 
 spin_axis_orientation_average: # this is a two-element variable, DEPEND needed?
-  <<: *support_data_defaults
-  <<: *derived_from_spice_kernels
+  <<: [*derived_from_spice_kernels, *support_data_defaults]
   CATDESC: Spin-block-averaged spin-axis pointing (ecliptic lon and lat)
   FIELDNAM: Average spin-axis pointing
   FILLVAL: 1.0E+31
@@ -396,8 +393,7 @@ spin_axis_orientation_average: # this is a two-element variable, DEPEND needed?
   VALIDMIN: -90.0
 
 spin_axis_orientation_std_dev: # this is a two-element variable, DEPEND needed?
-  <<: *support_data_defaults
-  <<: *derived_from_spice_kernels
+  <<: [*derived_from_spice_kernels, *support_data_defaults]
   CATDESC: Standard deviation of spin axis pointing
   FIELDNAM: Std dev of spin axis pointing
   FILLVAL: 1.0E+31
@@ -408,8 +404,7 @@ spin_axis_orientation_std_dev: # this is a two-element variable, DEPEND needed?
   VALIDMIN: 0.0
 
 spacecraft_location_average:
-  <<: *support_data_defaults
-  <<: *derived_from_spice_kernels
+  <<: [*derived_from_spice_kernels, *support_data_defaults]
   CATDESC: Spin-block-averaged spacecraft location (ecliptic frame)
   DEPEND_1: ecliptic
   DISPLAY_TYPE: no_plot
@@ -422,8 +417,7 @@ spacecraft_location_average:
   VALIDMIN: -9.999999999E+8
 
 spacecraft_location_std_dev:
-  <<: *support_data_defaults
-  <<: *derived_from_spice_kernels
+  <<: [*derived_from_spice_kernels, *support_data_defaults]
   CATDESC: Standard deviation of spacecraft location
   DEPEND_1: ecliptic
   DISPLAY_TYPE: no_plot
@@ -436,8 +430,7 @@ spacecraft_location_std_dev:
   VALIDMIN: 0.0
 
 spacecraft_velocity_average:
-  <<: *support_data_defaults
-  <<: *derived_from_spice_kernels
+  <<: [*derived_from_spice_kernels, *support_data_defaults]
   CATDESC: Spin-block-averaged spacecraft velocity (ecliptic frame)
   DEPEND_1: ecliptic
   DISPLAY_TYPE: no_plot
@@ -549,8 +542,7 @@ spin_period:
 
 # TODO: Review this
 imap_spin_angle_bin_cntr:
-  <<: *support_data_defaults
-  <<: *derived_from_spice_kernels
+  <<: [*derived_from_spice_kernels, *support_data_defaults]
   CATDESC: IMAP spin angle for bin centers
   DEPEND_1: bins
   DISPLAY_TYPE: no_plot

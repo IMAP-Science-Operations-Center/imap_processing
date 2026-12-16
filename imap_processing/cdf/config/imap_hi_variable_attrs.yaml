@@ -341,8 +341,7 @@ default_esa_energy_step: &default_esa_energy_step
   VALIDMIN: 0
 
 hi_de_esa_energy_step:
-  <<: *default_uint8
-  <<: *default_esa_energy_step
+  <<: [*default_esa_energy_step, *default_uint8]
   LABLAXIS: Energy Step
 
 default_l1b_tof: &default_l1b_tof
