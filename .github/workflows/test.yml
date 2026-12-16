@@ -52,8 +52,15 @@ jobs:
           path: |
             **/data/
             **/test_data/
-          # The key changes whenever the list of downloaded files or the downloader change
-          key: test-data-${{ hashFiles('imap_processing/tests/external_test_data_config.py', 'imap_processing/tests/conftest.py') }}
+          # The key changes whenever the list of downloaded files or file downloaders change
+          key: test-data-${{ hashFiles(
+            'imap_processing/tests/external_test_data_config.py',
+            'imap_processing/tests/conftest.py',
+            'imap_processing/tests/codice/conftest.py',
+            'imap_processing/tests/ultra/unit/test_make_helio_index_maps.py',
+            'imap_processing/tests/ultra/unit/test_helio_pset.py',
+            'imap_processing/tests/ultra/unit/test_spacecraft_pset.py'
+            ) }}
 
       - name: Restore tracked files overwritten by the cache
         # The cache also contains git-tracked files under data/ and test_data/.
