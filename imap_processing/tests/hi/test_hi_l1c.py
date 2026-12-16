@@ -39,10 +39,10 @@ def _select_gain_config_df(config_df, l1b_de_dataset):
 @pytest.fixture(scope="module")
 def hi_l1b_de_dataset(hi_l1_test_data_path):
     """Load the Hi L1B DE test dataset."""
-    l1b_de_path = hi_l1_test_data_path / "imap_hi_l1b_45sensor-de_20250415_v999.cdf"
+    l1b_de_path = hi_l1_test_data_path / "imap_hi_l1b_45sensor-de_20250415_v998.cdf"
     l1b_de_dataset = load_cdf(l1b_de_path)
-    # This test file predates the per-event quality_flag and has it set to
-    # FILLVAL for every event. Clear it so no events are treated as flyback.
+    # Clear the per-event quality_flag: the expected counts in the tests that
+    # use this fixture assume no event is flagged.
     l1b_de_dataset["quality_flag"].values[:] = ImapHiL1bDeEventFlags.NONE
     return l1b_de_dataset
 
@@ -90,9 +90,8 @@ def test_generate_pset_dataset(
     """Test coverage for generate_pset_dataset function"""
     use_fake_spin_data_for_time(482372987.999)
     l1b_dataset = hi_l1b_de_dataset.copy()
-    # The real fixture CDF predates the HV delta L1B global attributes; add
-    # placeholders so add_pset_geometric_factor() and pset_counts() have
-    # something to look up.
+    # Set the HV delta L1B global attributes explicitly so the test controls
+    # whether the pointing matches a gain_config_id.
     l1b_dataset.attrs.update(NOMINAL_HV_DELTAS)
     if not gain_matched:
         # HV deltas matching no gain_config_id in the test cal-prod config
