@@ -38,7 +38,6 @@ EXTERNAL_TEST_DATA = [
     # L1A LUT
     ("imap_codice_l1a-sci-lut_20251007_v005.json", "codice/data/l1a_lut/"),
     ("imap_codice_l1a-sci-lut_20260129_v002.json", "codice/data/l1a_lut/"),
-    ("imap_codice_l1a-sci-lut_20260403_v003.json", "codice/data/l1a_lut/"),
 
     # L1A validation data
     (f"imap_codice_l1a_hi-counters-aggregated_{VALIDATION_FILE_DATE}_{VALIDATION_FILE_VERSION}.cdf", "codice/data/l1a_validation"),
@@ -78,6 +77,7 @@ EXTERNAL_TEST_DATA = [
     ("imap_codice_l2-hi-ialirt-efficiency_20251212_v003.csv", "codice/data/l2_lut/"),
     ("imap_codice_l2-lo-gfactor_20251212_v003.csv", "codice/data/l2_lut/"),
     ("imap_codice_l2-lo-efficiency_20251008_v003.csv", "codice/data/l2_lut/"),
+    ("imap_codice_l2-lo-efficiency_20251212_v003.csv", "codice/data/l2_lut/"),
     ("imap_codice_l2-hi-tof-table_20250101_v001.csv", "codice/data/l2_lut/"),
     ("imap_codice_l2-hi-energy-table_20250101_v002.csv", "codice/data/l2_lut/"),
     ("imap_codice_l2-lo-onboard-energy-bins_20250101_v001.csv", "codice/data/l2_lut/"),

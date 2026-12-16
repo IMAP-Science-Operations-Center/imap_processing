@@ -52,14 +52,19 @@ jobs:
           path: |
             **/data/
             **/test_data/
-          key: cdf-data-${{ hashFiles('**/data/*', '**/test_data/*') }}
-          restore-keys: |
-            cdf-data-
+          # The key changes whenever the list of downloaded files or file downloaders change
+          key: test-data-${{ hashFiles(
+            'imap_processing/tests/external_test_data_config.py',
+            'imap_processing/tests/conftest.py',
+            'imap_processing/tests/codice/conftest.py',
+            'imap_processing/tests/ultra/unit/test_make_helio_index_maps.py',
+            'imap_processing/tests/ultra/unit/test_helio_pset.py',
+            'imap_processing/tests/ultra/unit/test_spacecraft_pset.py'
+            ) }}
 
       - name: Restore tracked files overwritten by the cache
-        # A fallback restore via restore-keys can bring back stale copies of
-        # git-tracked files under data/ and test_data/; reset them to the
-        # checked-out versions while keeping the untracked downloaded data.
+        # The cache also contains git-tracked files under data/ and test_data/.
+        # Reset to checked-out versions, keep untracked downloaded data.
         if: env.USE_EXTERNAL_DATA == 'true'
         run: git checkout -- .
 
