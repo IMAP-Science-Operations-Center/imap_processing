@@ -828,12 +828,14 @@ def de_reassign_late_events(dataset: xr.Dataset) -> xr.Dataset:
     is recomputed from that packet's "esa_step_met", and their "quality_flag"
     gets the PACKET_SHIFTED_DE bit, set in place.
 
-    The preceding packet is usable when its "esa_step_met" equals this
-    packet's (same ESA step) or is one ESA step earlier: within one nominal
-    spin period of `HiConstants.SPINS_PER_ESA_STEP` nominal spins. When there
-    is no usable preceding packet (the first packet of the dataset, or a gap
-    such as the start of an HVSCI period), the late DEs are dropped and a
-    warning is logged.
+    Only a packet that starts an ESA step can hold late DEs; a mixed packet
+    in the same ESA step as its preceding packet is left unchanged. The
+    preceding packet is usable when it is one ESA step earlier: its
+    "esa_step_met" is within one nominal spin period of
+    `HiConstants.SPINS_PER_ESA_STEP` nominal spins before this packet's.
+    When there is no usable preceding packet (the first packet of the
+    dataset, or a gap such as the start of an HVSCI period), the late DEs are
+    dropped and a warning is logged.
 
     Parameters
     ----------
@@ -866,12 +868,12 @@ def de_reassign_late_events(dataset: xr.Dataset) -> xr.Dataset:
     # Seconds since the preceding packet's ESA step started; NaN for the first
     step_gap = np.diff(esa_step_met, prepend=np.nan)
     esa_step_duration = HiConstants.SPINS_PER_ESA_STEP * NOMINAL_SPIN_PERIOD_SEC
-    has_prev = (step_gap == 0) | (
-        np.abs(step_gap - esa_step_duration) <= NOMINAL_SPIN_PERIOD_SEC
-    )
+    has_prev = np.abs(step_gap - esa_step_duration) <= NOMINAL_SPIN_PERIOD_SEC
+    # FSW carries late DEs only into the first packet of the next ESA step
+    starts_step = step_gap != 0
 
     # Categorize events to move/drop
-    late_event = late & (has_early & has_late)[ccsds_index]
+    late_event = late & (has_early & has_late & starts_step)[ccsds_index]
     move = late_event & has_prev[ccsds_index]
     drop = late_event & ~has_prev[ccsds_index]
 

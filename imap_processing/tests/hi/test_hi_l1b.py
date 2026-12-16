@@ -261,20 +261,18 @@ def test_annotate_direct_events_with_hk(
     assert "esa_step_met" in l1b_datasets[0].data_vars
     assert "ccsds_qf" in l1b_datasets[0].data_vars
     # Packet 1 is this file's only packet with time tags both below 30 s and
-    # above 90 s; its DEs above 90 s move to packet 0. Both packets share an
-    # ESA step, so event_met is unchanged.
+    # above 90 s, but it shares an ESA step with packet 0, so no DE moves.
     tag_s = l1a_dataset["de_tag"].values * HiConstants.DE_CLOCK_TICK_S
-    moved = (l1a_dataset["ccsds_index"].values == 1) & (tag_s > 90)
-    assert moved.sum() == 12
-    expected_index = l1a_dataset["ccsds_index"].values.copy()
-    expected_index[moved] = 0
-    np.testing.assert_array_equal(l1b_datasets[0]["ccsds_index"].values, expected_index)
+    assert np.sum((l1a_dataset["ccsds_index"].values == 1) & (tag_s > 90)) == 12
+    np.testing.assert_array_equal(
+        l1b_datasets[0]["ccsds_index"].values, l1a_dataset["ccsds_index"].values
+    )
     np.testing.assert_array_equal(
         l1b_datasets[0]["event_met"].values, l1a_dataset["event_met"].values
     )
 
-    # Events with a time tag in the ESA flyback are flagged FLYBACK and the
-    # moved events PACKET_SHIFTED_DE, and only those
+    # Events with a time tag in the ESA flyback are flagged FLYBACK, and only
+    # those
     flyback_mask = l1a_dataset["de_tag"].values < HiConstants.N_FLYBACK_TICKS
     assert flyback_mask.sum() > 0
     np.testing.assert_array_equal(
@@ -282,11 +280,6 @@ def test_annotate_direct_events_with_hk(
         np.where(
             flyback_mask,
             ImapHiL1bDeEventFlags.FLYBACK,
-            ImapHiL1bDeEventFlags.NONE,
-        )
-        | np.where(
-            moved,
-            ImapHiL1bDeEventFlags.PACKET_SHIFTED_DE,
             ImapHiL1bDeEventFlags.NONE,
         ),
     )
@@ -1559,8 +1552,9 @@ class TestDeReassignLateEvents:
             result["quality_flag"].values, [0, 0, 0, reassigned, 0]
         )
 
-    def test_mixed_second_packet_of_step_moved(self):
-        """A mixed packet in the same ESA step moves its late DEs too."""
+    def test_mixed_packet_in_same_step_unchanged(self):
+        """A mixed packet in the same ESA step as its preceding packet is
+        left alone: its DEs are neither moved nor dropped."""
         ds = self._dataset(
             esa_step_met=[1000, 1000],
             ccsds_met=[1060, 1120],
@@ -1569,11 +1563,9 @@ class TestDeReassignLateEvents:
         )
         result = de_reassign_late_events(ds)
 
-        np.testing.assert_array_equal(result["ccsds_index"].values, [0, 1, 0])
-        # Both packets share esa_step_met, so event_met does not change
-        np.testing.assert_array_equal(
-            result["event_met"].values, ds["event_met"].values
-        )
+        assert result is ds
+        np.testing.assert_array_equal(result["ccsds_index"].values, [0, 1, 1])
+        np.testing.assert_array_equal(result["quality_flag"].values, 0)
 
     def test_first_packet_of_step_at_start_drops_late_events(self, caplog):
         """With no preceding packet, impossible late DEs are dropped with a warning."""
