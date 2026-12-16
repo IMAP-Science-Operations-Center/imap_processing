@@ -443,7 +443,7 @@ spacecraft_velocity_average:
   VALIDMIN: -50.0
 
 spacecraft_velocity_std_dev:
-  <<: *support_data_defaults
+  <<: [*derived_from_spice_kernels, *support_data_defaults]
   CATDESC: Standard deviation of spacecraft velocity
   DEPEND_1: ecliptic
   DISPLAY_TYPE: no_plot
