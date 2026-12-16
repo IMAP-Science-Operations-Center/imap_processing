@@ -117,9 +117,9 @@ LO_DIRECT_EVENT_SUPPORT_VARIABLES = [
 
 @pytest.fixture
 def processing_dependencies(codice_lut_path):
-    eff_file = "imap_codice_l2-lo-efficiency_20251008_v001.csv"
-    gf_file = "imap_codice_l2-lo-gfactor_20251008_v001.csv"
-    mpq_file = "imap_codice_lo-mpq-cal_20250101_v001.csv"
+    eff_file = "imap_codice_l2-lo-efficiency_20251008_v003.csv"
+    gf_file = "imap_codice_l2-lo-gfactor_20251212_v003.csv"
+    mpq_file = "imap_codice_l2-lo-onboard-mpq-cal_20250101_v001.csv"
     return ProcessingInputCollection(
         AncillaryInput(gf_file), AncillaryInput(eff_file), AncillaryInput(mpq_file)
     )
