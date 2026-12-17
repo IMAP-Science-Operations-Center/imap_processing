@@ -351,6 +351,11 @@ def _packet_quality_flags(packets: xr.Dataset) -> npt.NDArray[np.uint8]:
     """
     Set quality flags for each packet from its status bits.
 
+    swapi_flag: flagged if 1 (invalid).
+    swapi_pcem_rate_mitigation_st: flagged if 1 (active).
+    swapi_scem_rate_mitigation_st: flagged if 1 (active).
+    swapi_macro_running: flagged if not 7 (a macro is running).
+
     Parameters
     ----------
     packets : xr.Dataset
