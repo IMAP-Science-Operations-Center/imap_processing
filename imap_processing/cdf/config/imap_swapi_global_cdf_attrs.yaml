@@ -18,6 +18,10 @@ imap_swapi_l1_sci:
   Data_type: L1_SCI>Level-1 Science data
   Logical_source: imap_swapi_l1_sci
   Logical_source_description: IMAP Mission SWAPI Instrument Level-1 Science Data
+  MODS:
+    - >-
+      Major version 2, Dec. 15, 2026 - Add PCEM/SCEM rate mitigation and gain
+      test flags to "swp_l1a_flags" following a FSW update.
 
 imap_swapi_l1a_hk:
   <<: *instrument_base
@@ -36,3 +40,7 @@ imap_swapi_l2_sci:
   Data_type: L2_SCI>Level-2 Science data
   Logical_source: imap_swapi_l2_sci
   Logical_source_description: IMAP Mission SWAPI Instrument Level-2 Science Data
+  MODS:
+    - >-
+      Major version 2, Dec. 15, 2026 - Add PCEM/SCEM rate mitigation and gain
+      test flags to "swp_l1a_flags", following a FSW update.
