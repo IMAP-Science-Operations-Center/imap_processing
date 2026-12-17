@@ -197,7 +197,9 @@ def test_process_swapi_ialirt(
             record["swapi_pseudo_proton_density"],
             record["swapi_pseudo_proton_temperature"],
         ] == expected
-        # all status bits are clear; MACRO_RUNNING (0 before the FSW update) is ignored
+        # These packets are from 2026-03-31, before the 2026-07-15 FSW update,
+        # when swapi_macro_running reads 0 (not NO_MACRO = 7). The macro bit is
+        # ignored before the update, so nothing is flagged.
         assert record["swapi_quality_flags"] == SWAPIIALiRTFlags.NONE
 
 
