@@ -361,6 +361,7 @@ def _packet_quality_flags(packets: xr.Dataset) -> npt.NDArray[np.uint8]:
     quality_flags : numpy.ndarray of uint8
         Bitwise SWAPIIALiRTFlags for each packet.
     """
+    # 1 = INVALID, as defined in ialirt.xml.
     invalid = packets["swapi_flag"].values == 1
     # the other status bits were added by the 2026-07-15 FSW update
     acq_times = met_to_datetime64(packets["swapi_acq"].values.astype(float))
