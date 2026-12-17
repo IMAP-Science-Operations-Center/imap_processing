@@ -145,6 +145,9 @@ def test_lo_counters_aggregated(mock_get_file_paths, codice_lut_path):
         # TODO: ask Joey to remove reserved variables from validation files
         if variable.startswith("reserved"):
             continue
+        if variable == "data_quality":
+            # Data quality was merged with quality flags in PR #3735
+            continue
         if processed_data[variable].shape != val_data[variable].shape:
             # TODO: ask Joey to populate non-active variables in the
             # validation files instead of leaving them empty (shape (0,)).
@@ -191,6 +194,9 @@ def test_lo_counters_singles(mock_get_file_paths, codice_lut_path):
     val_data = load_cdf(val_path)
 
     for variable in val_data.data_vars:
+        if variable == "data_quality":
+            # Data quality was merged with quality flags in PR #3735
+            continue
         assert_allclose_fillaware(
             processed_data[variable],
             val_data[variable],
@@ -231,6 +237,9 @@ def test_lo_sw_priority(mock_get_file_paths, codice_lut_path):
     val_data = load_cdf(val_path)
 
     for variable in val_data.data_vars:
+        if variable == "data_quality":
+            # Data quality was merged with quality flags in PR #3735
+            continue
         assert_allclose_fillaware(
             processed_data[variable].values,
             val_data[variable],
@@ -284,6 +293,9 @@ def test_lo_nsw_priority(mock_get_file_paths, codice_lut_path):
     val_data = load_cdf(val_path)
 
     for variable in val_data.data_vars:
+        if variable == "data_quality":
+            # Data quality was merged with quality flags in PR #3735
+            continue
         assert_allclose_fillaware(
             processed_data[variable].values,
             val_data[variable],
@@ -341,8 +353,9 @@ def test_lo_sw_species(mock_get_file_paths, codice_lut_path):
     processed_data = filter_day_boundary_data(processed_data, VALIDATION_FILE_DATE)
     # Compare only the common variables
     for variable in val_data.data_vars:
-        if variable in ["ne", "unc_ne"]:
+        if variable in ["ne", "unc_ne", "data_quality"]:
             # Ne is no longer being processed.
+            # Data quality was merged with quality flags in PR #3735
             continue
         assert_allclose_fillaware(
             processed_data[variable].values,
@@ -397,6 +410,9 @@ def test_hi_counters_aggregated(mock_get_file_paths, codice_lut_path):
     )
     val_data = load_cdf(val_path)
     for variable in val_data.data_vars:
+        if variable == "data_quality":
+            # Data quality was merged with quality flags in PR #3735
+            continue
         np.testing.assert_allclose(
             processed_data[variable].values,
             val_data[variable].values,
@@ -436,6 +452,9 @@ def test_hi_counters_singles(mock_get_file_paths, codice_lut_path):
     val_data = load_cdf(val_path)
 
     for variable in val_data.data_vars:
+        if variable == "data_quality":
+            # Data quality was merged with quality flags in PR #3735
+            continue
         np.testing.assert_allclose(
             processed_data[variable].values,
             val_data[variable].values,
@@ -475,6 +494,9 @@ def test_hi_omni(mock_get_file_paths, codice_lut_path):
     )
     val_data = load_cdf(val_path)
     for variable in val_data.data_vars:
+        if variable == "data_quality":
+            # Data quality was merged with quality flags in PR #3735
+            continue
         np.testing.assert_allclose(
             processed_data[variable].values,
             val_data[variable].values,
@@ -518,6 +540,9 @@ def test_hi_sectored(mock_get_file_paths, codice_lut_path):
     processed_data = filter_day_boundary_data(processed_data, VALIDATION_FILE_DATE)
 
     for variable in val_data.data_vars:
+        if variable == "data_quality":
+            # Data quality was merged with quality flags in PR #3735
+            continue
         np.testing.assert_allclose(
             processed_data[variable].values,
             val_data[variable].values,
@@ -573,6 +598,9 @@ def test_hi_priority(mock_get_file_paths, codice_lut_path):
     val_data = load_cdf(val_path)
 
     for variable in val_data.data_vars:
+        if variable == "data_quality":
+            # Data quality was merged with quality flags in PR #3735
+            continue
         np.testing.assert_allclose(
             processed_data[variable].values,
             val_data[variable].values,
@@ -637,6 +665,10 @@ def test_lo_direct_events(mock_get_file_paths, codice_lut_path):
             assert np.array_equal(
                 processed_data[variable].values, val_data[variable].values
             ), f"Mismatch in variable '{variable}'"
+            continue
+
+        if variable == "data_quality":
+            # Data quality was merged with quality flags in PR #3735
             continue
 
         np.testing.assert_allclose(
@@ -755,6 +787,10 @@ def test_hi_direct_events(mock_get_file_paths, codice_lut_path):
             # on both sides) since the event byte payload really is unusable.
             # The CoDICE team is aware and will decide if we need to recover
             # these values before combine_sengmented_packts.
+            continue
+
+        if variable == "data_quality":
+            # Data quality was merged with quality flags in PR #3735
             continue
 
         np.testing.assert_allclose(

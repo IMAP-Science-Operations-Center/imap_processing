@@ -81,7 +81,8 @@ DIRECT_EVENT_LUTS = {
 DIRECT_EVENT_DISPLAY_TYPES = {
     "lo-direct-events": {
         "num_events": "spectrogram",
-        "data_quality": "no_plot",
+        # Data quality was merged with quality flags in PR #3735
+        "quality_flags": "no_plot",
         "gain": "no_plot",
         "multi_flag": "no_plot",
         "spin_angle": "spectrogram",
@@ -96,7 +97,8 @@ DIRECT_EVENT_DISPLAY_TYPES = {
     },
     "hi-direct-events": {
         "num_events": "spectrogram",
-        "data_quality": "no_plot",
+        # Data quality was merged with quality flags in PR #3735
+        "quality_flags": "no_plot",
         "gain": "no_plot",
         "multi_flag": "no_plot",
         "spin_angle": "spectrogram",
@@ -482,6 +484,9 @@ def test_codice_l2_sw_species_intensity(mock_get_file_paths, codice_lut_path):
         # Ne is no longer being processed.
         if variable in ["ne", "unc_ne"]:
             continue
+        if variable == "data_quality":
+            # Data quality was merged with quality flags in PR #3735
+            continue
         np.testing.assert_allclose(
             processed_l2_ds[variable].values,
             l2_val_data[variable].values,
@@ -585,6 +590,9 @@ def test_codice_l2_lo_de(mock_get_file_paths, codice_lut_path):
         if variable in ["rgfo_half_spin", "rgfo_spin_sector", "rgfo_esa_step"]:
             # Skips variables that are not needed for direct events
             continue
+        if variable == "data_quality":
+            # Data quality was merged with quality flags in PR #3735
+            continue
         if l2_val_data[variable].values.size == 0:
             continue
         if "label" in variable:
@@ -610,12 +618,14 @@ def test_codice_l2_lo_de(mock_get_file_paths, codice_lut_path):
     cdf_file = cdflib.CDF(file)
     spin_sector_info = cdf_file.varinq("spin_sector")
     spin_sector_attrs = cdf_file.varattsget("spin_sector")
-    data_quality_info = cdf_file.varinq("data_quality")
-    data_quality_attrs = cdf_file.varattsget("data_quality")
+    # Data quality was merged with quality flags in PR #3735
+    quality_flags_info = cdf_file.varinq("quality_flags")
+    quality_flags_attrs = cdf_file.varattsget("quality_flags")
     assert spin_sector_info.Data_Type_Description == "CDF_UINT1"
     assert spin_sector_attrs["FILLVAL"] == np.uint8(255)
-    assert data_quality_info.Data_Type_Description == "CDF_UINT2"
-    assert data_quality_attrs["FILLVAL"] == np.uint16(65535)
+    assert quality_flags_info.Data_Type_Description == "CDF_UINT1"
+    assert quality_flags_attrs["FILLVAL"] == np.uint8(255)
+    assert quality_flags_attrs["DEPEND_1"] == "priority"
     load_cdf(file)
     assert "quality_flags" in processed_l2_ds
 
@@ -653,6 +663,9 @@ def test_codice_l2_hi_de(mock_get_file_paths, codice_lut_path):
     )
     l2_val_data = load_cdf(l2_val_data)
     for variable in l2_val_data.data_vars:
+        if variable == "data_quality":
+            # Data quality was merged with quality flags in PR #3735
+            continue
         if "label" in variable:
             np.testing.assert_array_equal(
                 processed_l2_ds[variable].values,
@@ -690,10 +703,12 @@ def test_codice_l2_hi_de(mock_get_file_paths, codice_lut_path):
     errors = CDFValidator().validate(file)
     assert not errors
     cdf_file = cdflib.CDF(file)
-    data_quality_info = cdf_file.varinq("data_quality")
-    data_quality_attrs = cdf_file.varattsget("data_quality")
-    assert data_quality_info.Data_Type_Description == "CDF_UINT2"
-    assert data_quality_attrs["FILLVAL"] == np.uint16(65535)
+    # Data quality was merged with quality flags in PR #3735
+    quality_flags_info = cdf_file.varinq("quality_flags")
+    quality_flags_attrs = cdf_file.varattsget("quality_flags")
+    assert quality_flags_info.Data_Type_Description == "CDF_UINT1"
+    assert quality_flags_attrs["FILLVAL"] == np.uint8(255)
+    assert quality_flags_attrs["DEPEND_1"] == "priority"
     load_cdf(file)
     assert "quality_flags" in processed_l2_ds
 
