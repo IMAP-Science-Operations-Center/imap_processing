@@ -72,6 +72,7 @@ UNTUNED_MASK_DESCRIPTOR = "l060-enansnbsmsk-h-sf-nsp-full-hae-6deg-3mo"
 COMBINED_DESCRIPTOR = "ilo-enansnbs-h-sf-nsp-full-hae-6deg-3mo"
 COMBINED_RAM_DESCRIPTOR = "ilo-enansnbs-h-sf-nsp-ram-hae-6deg-3mo"
 COMBINED_MASK_DESCRIPTOR = "ilo-enansnbsmsk-h-sf-nsp-full-hae-6deg-3mo"
+COMBINED_CG_DESCRIPTOR = "ilo-enansnbs-h-hf-nsp-full-hae-6deg-3mo"
 
 HI_THR_DESCRIPTOR = "t090-enansnbs-h-sf-nsp-full-hae-6deg-3mo"
 
@@ -237,6 +238,18 @@ def identity_pointing(et, az_el, *args, **kwargs):
     is squeezed out.
     """
     return np.asarray(az_el)[:, 0, :]
+
+
+def overlapping_pointing(et, az_el, *args, **kwargs):
+    """Stand in for the SPICE DPS transform, landing every pivot on one ring.
+
+    Spin angle maps to longitude as in ``identity_pointing``, but every
+    pointing lands at the same latitude whatever its pivot angle, so that the
+    pointings of a combined map overlap on the sky, on one ring of pixels.
+    """
+    lon_lat = np.array(np.asarray(az_el)[:, 0, :], dtype=float)
+    lon_lat[:, 1] = 0.5
+    return lon_lat
 
 
 def make_pointing_set(sky_map, spin_angles, pivot=PIVOT):
@@ -496,48 +509,139 @@ class TestCombinedMap:
             combined["ena_count"].values, single_pivot["ena_count"].values, rtol=1e-5
         )
 
-    def test_the_isn_mask_reads_the_pivot_angles_off_the_pointings(
+    @staticmethod
+    def _pivot_maps(pointings, anc_dependencies, descriptor):
+        """Map each pointing on its own, named for its own pivot angle."""
+        return [
+            lo_l2(
+                as_dependencies(pointing),
+                anc_dependencies,
+                descriptor.replace(
+                    "ilo", f"l{int(pointing['goodtimes']['pivot'][0]):03d}"
+                ),
+            )[0]
+            for pointing in pointings
+        ]
+
+    def test_each_pivot_angle_is_masked_with_its_own_tuning(
         self, pointings_at_every_pivot, anc_dependencies
     ):
-        """A combined map is masked with the union of its pivots' tunings.
+        """A pixel is masked only where every pivot that saw it masked it.
 
-        The pivot 105 tuning of the test ancillary masks the top half of each
-        ESA level and the pivot 90 one the bright pixels, so a map holding both
-        is masked at least everywhere either of them would mask.
+        The pointings overlap on one ring of pixels. There the pivot 75 tuning
+        of the test ancillary masks nothing, pivot 90 the bright pixels, and
+        pivot 105 every pixel above its level's median, each on its own pivot's
+        map. A pixel one pivot masks is still reported from the pivots that did
+        not.
         """
         with patch(
             "imap_processing.lo.l1c.lo_l1c.frame_transform_az_el",
-            side_effect=identity_pointing,
+            side_effect=overlapping_pointing,
         ):
             (combined,) = lo_l2(
                 as_dependencies(*pointings_at_every_pivot),
                 anc_dependencies,
                 COMBINED_MASK_DESCRIPTOR,
             )
-            (unmasked,) = lo_l2(
+            singly = self._pivot_maps(
+                pointings_at_every_pivot, anc_dependencies, COMBINED_MASK_DESCRIPTOR
+            )
+
+        # Filled in a pivot's own map: masked by it, or never seen by it.
+        filled = np.stack(
+            [is_fill(single["ena_intensity"].values) for single in singly]
+        )
+        seen_by_all = np.all(
+            [single["exposure_factor"].values > 0 for single in singly], axis=0
+        )
+        partly = filled.any(axis=0) & ~filled.all(axis=0) & seen_by_all
+        assert partly.any(), "some pixel must be masked by some pivots but not all"
+        np.testing.assert_array_equal(
+            is_fill(combined["ena_intensity"].values), filled.all(axis=0)
+        )
+
+    @pytest.mark.parametrize(
+        "descriptor",
+        [COMBINED_DESCRIPTOR, COMBINED_MASK_DESCRIPTOR, COMBINED_CG_DESCRIPTOR],
+    )
+    def test_the_pivots_are_averaged_by_exposure(
+        self, pointings_at_every_pivot, anc_dependencies, descriptor
+    ):
+        """The combined intensity is the exposure weighted mean of the pivots'.
+
+        Each pivot is weighted by its exposure wherever it reports the pixel,
+        so a pivot that masked it takes no part. Heliospheric frame maps are
+        included, each pivot being Compton-Getting corrected on its own.
+        """
+        with patch(
+            "imap_processing.lo.l1c.lo_l1c.frame_transform_az_el",
+            side_effect=overlapping_pointing,
+        ):
+            (combined,) = lo_l2(
+                as_dependencies(*pointings_at_every_pivot),
+                anc_dependencies,
+                descriptor,
+            )
+            singly = self._pivot_maps(
+                pointings_at_every_pivot, anc_dependencies, descriptor
+            )
+
+        reported = [~is_fill(single["ena_intensity"].values) for single in singly]
+        # The pivots overlap, so that there is something to average.
+        seen = [single["exposure_factor"].values > 0 for single in singly]
+        assert (np.sum(seen, axis=0) == len(singly)).any()
+        weight = [
+            np.where(r, single["exposure_factor"].values, 0.0)
+            for r, single in zip(reported, singly, strict=True)
+        ]
+        total = sum(weight)
+        measured = total > 0
+        intensity = sum(
+            w * np.where(r, single["ena_intensity"].values, 0.0)
+            for w, r, single in zip(weight, reported, singly, strict=True)
+        )
+        counts = sum(
+            np.where(r, single["ena_count"].values, 0.0)
+            for r, single in zip(reported, singly, strict=True)
+        )
+
+        np.testing.assert_allclose(
+            combined["ena_intensity"].values[measured],
+            intensity[measured] / total[measured],
+            rtol=1e-5,
+        )
+        np.testing.assert_allclose(
+            combined["ena_count"].values[measured], counts[measured], rtol=1e-5
+        )
+        np.testing.assert_allclose(
+            combined["exposure_factor"].values[measured], total[measured], rtol=1e-5
+        )
+
+    def test_an_uncorrected_map_is_its_summed_counts_over_summed_exposure(
+        self, pointings_at_every_pivot, anc_dependencies
+    ):
+        """With no corrections, the average is Appendix A eq. 2 over all pivots."""
+        with patch(
+            "imap_processing.lo.l1c.lo_l1c.frame_transform_az_el",
+            side_effect=overlapping_pointing,
+        ):
+            (combined,) = lo_l2(
                 as_dependencies(*pointings_at_every_pivot),
                 anc_dependencies,
                 COMBINED_DESCRIPTOR,
             )
 
-        masked = is_fill(combined["ena_intensity"].values)
-        intensity = unmasked["ena_intensity"].values
-        unexposed = is_fill(intensity)
+        counts = combined["ena_count"].values
+        exposure = combined["exposure_factor"].values
+        exposed = exposure > 0
+        response = (GEO_FACTORS[0] * ESA_ENERGIES[0])[
+            np.newaxis, :, np.newaxis, np.newaxis
+        ]
+        expected = counts / np.where(exposed, exposure, 1.0) / response
 
-        # The union of the three tunings: the widest band (pivot 75's 1 degree
-        # loses to the 90 degrees of the others), the faintest brightness taken
-        # as bright, and the shortest outlier tail.
-        as_masked = np.where(unexposed, 0.0, intensity)
-        peak = np.max(as_masked, axis=(-2, -1), keepdims=True)
-        median = np.percentile(as_masked, 50, axis=(-2, -1), keepdims=True)
-        expected = (
-            (as_masked >= MASK_THRESHOLD_FRACTION * peak)
-            | (as_masked > median)
-            | unexposed
+        np.testing.assert_allclose(
+            combined["ena_intensity"].values[exposed], expected[exposed], rtol=1e-5
         )
-
-        assert expected.any(), "the tuning must mask something"
-        np.testing.assert_array_equal(masked, expected)
 
     def test_a_combined_map_of_one_pivot_angle_uses_that_pivots_tuning(
         self, one_pointing, anc_dependencies
@@ -585,7 +689,7 @@ class TestCombinedMap:
         # 60 is a nominal pivot angle, but the mask ancillary has no row for it.
         untuned = make_pointing(repointing=100, pivot=60.0)
 
-        with pytest.raises(ValueError, match=r"no mask tuning for the \[60\]"):
+        with pytest.raises(ValueError, match=r"no mask tuning for the 60 degree"):
             lo_l2(as_dependencies(untuned), anc_dependencies, COMBINED_MASK_DESCRIPTOR)
 
 
@@ -1667,7 +1771,7 @@ class TestIsnMask:
 
     def test_an_untuned_pivot_angle_is_refused(self, one_pointing, anc_dependencies):
         """A map cannot be masked at a pivot the ancillary says nothing about."""
-        with pytest.raises(ValueError, match=r"no mask tuning for the \[60\] degree"):
+        with pytest.raises(ValueError, match=r"no mask tuning for the 60 degree"):
             lo_l2(
                 as_dependencies(one_pointing),
                 anc_dependencies,
