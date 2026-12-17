@@ -328,17 +328,16 @@ def _complete_coarse_sweeps(
         .data
     )
 
+    # one flag per packet, reshaped to (sweep, packet=12)
+    packet_flags = _packet_quality_flags(complete_sweep_packets)
+    quality_flags = packet_flags.reshape(len(sweep_start_met_times), -1)
+
     return xr.Dataset(
         data_vars={
             "count_rate": (["sweep", "esa_step"], count_rates, {"units": "ct/s"}),
             "esa_voltage": (["sweep", "esa_step"], esa_voltages, {"units": "V"}),
             "spin_period": ("sweep", spin_periods, {"units": "s"}),
-            "quality_flags": (
-                ["sweep", "packet"],
-                _packet_quality_flags(complete_sweep_packets).reshape(
-                    len(sweep_start_met_times), -1
-                ),
-            ),
+            "quality_flags": (["sweep", "packet"], quality_flags),
         },
         coords={
             "sweep_start_met": ("sweep", sweep_start_met_times),
