@@ -90,6 +90,7 @@ def test_create_dataset():
             "swapi_pseudo_proton_speed": Decimal("400.0"),
             "swapi_pseudo_proton_density": Decimal("5.0"),
             "swapi_pseudo_proton_temperature": Decimal("100000.0"),
+            "swapi_quality_flags": Decimal("10"),
         },
         {
             "instrument": "swe",
@@ -163,6 +164,9 @@ def test_create_dataset():
     npt.assert_array_equal(
         dataset["codice_hi_h"].isel(codice_hi_epoch=0).values, expected_zeros
     )
+
+    assert dataset["swapi_quality_flags"].dtype == np.uint8
+    assert dataset["swapi_quality_flags"].values.tolist() == [10]
 
     assert dataset["mag_B_GSE"].dims == ("mag_epoch", "B_GSE_labels")
     assert dataset["swe_normalized_counts"].dims == ("swe_epoch", "swe_electron_energy")

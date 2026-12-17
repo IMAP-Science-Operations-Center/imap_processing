@@ -13,11 +13,13 @@ from imap_processing.ialirt.l0 import process_swapi
 from imap_processing.ialirt.l0.process_swapi import (
     _complete_coarse_sweeps,
     _fit_chunk,
+    _packet_quality_flags,
     _peak_speed,
     _to_decimal,
     _voltages_for_table,
     process_swapi_ialirt,
 )
+from imap_processing.quality_flags import SWAPIIALiRTFlags
 from imap_processing.swapi.constants import SWAPI_LIVETIME, Species
 from imap_processing.swapi.fitting.common import OneMinuteChunk
 from imap_processing.swapi.fitting.dual_maxwellian import DualNoSpinMaxwellianFit
@@ -195,6 +197,41 @@ def test_process_swapi_ialirt(
             record["swapi_pseudo_proton_density"],
             record["swapi_pseudo_proton_temperature"],
         ] == expected
+        # These packets are from 2026-03-31, before the 2026-07-15 FSW update,
+        # when swapi_macro_running reads 0 (not NO_MACRO = 7). The macro bit is
+        # ignored before the update, so nothing is flagged.
+        assert record["swapi_quality_flags"] == SWAPIIALiRTFlags.NONE
+
+
+@pytest.mark.external_test_data
+@mock.patch(
+    "imap_processing.ialirt.l0.process_swapi._fit_chunk",
+    return_value=(400.0, 5.0, 60000.0),
+)
+def test_process_swapi_ialirt_quality_flags(
+    mock_fit_chunk,
+    sample_unpacked_data,
+    esa_unit_conversion_table,
+    furnish_kernels,
+):
+    """Test that a status bit in one packet flags every window with that sweep."""
+    acq = sample_unpacked_data["swapi_acq"].values
+    first_start = acq.min()
+    modified = sample_unpacked_data.copy(deep=True)
+    # one packet in the second sweep
+    modified["swapi_flag"].values[acq == first_start + 12 + 5] = 1
+
+    with furnish_kernels(["naif0012.tls", "imap_sclk_0036.tsc"]):
+        swapi_result = process_swapi_ialirt(
+            modified,
+            calibration_lut_table=esa_unit_conversion_table,
+            response_calibration=mock.sentinel.calibration,
+        )
+
+    flags = [record["swapi_quality_flags"] for record in swapi_result]
+    # the second sweep is in the first two 5-sweep windows only
+    assert flags[:2] == [SWAPIIALiRTFlags.INVALID] * 2
+    assert flags[2:] == [SWAPIIALiRTFlags.NONE] * (len(flags) - 2)
 
 
 @pytest.mark.external_test_data
@@ -415,6 +452,78 @@ def test_complete_coarse_sweeps_drops_incomplete(
         )
         is None
     )
+
+
+# 2026-03-31, before the 2026-07-15 FSW update filled in MACRO_RUNNING
+MET_BEFORE_UPDATE = 512629392
+# ~2026-11-06, after the FSW update
+MET_AFTER_UPDATE = MET_BEFORE_UPDATE + 220 * 86400
+
+
+def _status_packets(met, n_packets=3):
+    """Packets with all status bits clear (NO_MACRO)."""
+    return xr.Dataset(
+        {
+            "swapi_acq": ("epoch", np.full(n_packets, met, np.uint32)),
+            "swapi_flag": ("epoch", np.zeros(n_packets, np.uint8)),
+            "swapi_pcem_rate_mitigation_st": ("epoch", np.zeros(n_packets, np.uint8)),
+            "swapi_scem_rate_mitigation_st": ("epoch", np.zeros(n_packets, np.uint8)),
+            "swapi_macro_running": ("epoch", np.full(n_packets, 7, np.uint8)),
+        }
+    )
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "met", "expected"),
+    [
+        # nominal: all clear
+        ("swapi_flag", 0, MET_AFTER_UPDATE, SWAPIIALiRTFlags.NONE),
+        ("swapi_flag", 1, MET_AFTER_UPDATE, SWAPIIALiRTFlags.INVALID),
+        (
+            "swapi_pcem_rate_mitigation_st",
+            1,
+            MET_AFTER_UPDATE,
+            SWAPIIALiRTFlags.PCEM_RATE_MITIGATION,
+        ),
+        (
+            "swapi_scem_rate_mitigation_st",
+            1,
+            MET_AFTER_UPDATE,
+            SWAPIIALiRTFlags.SCEM_RATE_MITIGATION,
+        ),
+        # any macro other than NO_MACRO (7), e.g. GAIN (5)
+        ("swapi_macro_running", 5, MET_AFTER_UPDATE, SWAPIIALiRTFlags.MACRO_RUNNING),
+        ("swapi_macro_running", 0, MET_AFTER_UPDATE, SWAPIIALiRTFlags.MACRO_RUNNING),
+        # before the FSW update, only SWAPI_FLAG is used
+        ("swapi_flag", 1, MET_BEFORE_UPDATE, SWAPIIALiRTFlags.INVALID),
+        ("swapi_macro_running", 0, MET_BEFORE_UPDATE, SWAPIIALiRTFlags.NONE),
+        ("swapi_pcem_rate_mitigation_st", 1, MET_BEFORE_UPDATE, SWAPIIALiRTFlags.NONE),
+        ("swapi_scem_rate_mitigation_st", 1, MET_BEFORE_UPDATE, SWAPIIALiRTFlags.NONE),
+    ],
+)
+def test_packet_quality_flags(field, value, met, expected, furnish_kernels):
+    """Test that each status bit flags only its own packet."""
+    packets = _status_packets(met)
+    packets[field].values[1] = value
+
+    with furnish_kernels(["naif0012.tls", "imap_sclk_0036.tsc"]):
+        flags = _packet_quality_flags(packets)
+
+    assert flags.dtype == np.uint8
+    np.testing.assert_array_equal(flags, [0, expected, 0])
+
+
+def test_packet_quality_flags_combined(furnish_kernels):
+    """Test that several status bits in one packet are combined."""
+    packets = _status_packets(MET_AFTER_UPDATE, n_packets=1)
+    packets["swapi_flag"].values[0] = 1
+    packets["swapi_scem_rate_mitigation_st"].values[0] = 1
+
+    with furnish_kernels(["naif0012.tls", "imap_sclk_0036.tsc"]):
+        flags = _packet_quality_flags(packets)
+
+    assert flags[0] == SWAPIIALiRTFlags.INVALID | SWAPIIALiRTFlags.SCEM_RATE_MITIGATION
+    assert SWAPIIALiRTFlags(int(flags[0])).name == "INVALID|SCEM_RATE_MITIGATION"
 
 
 @pytest.mark.parametrize(

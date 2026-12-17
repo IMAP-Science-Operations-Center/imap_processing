@@ -170,6 +170,28 @@
                     <xtce:Enumeration label="INVALID" value="1"/>
                 </xtce:EnumerationList>
             </xtce:EnumeratedParameterType>
+			<xtce:EnumeratedParameterType name="swapi_rate_mitigation_enum" signed="false">
+                <xtce:UnitSet/>
+                <xtce:IntegerDataEncoding sizeInBits="1" encoding="unsigned"/>
+                <xtce:EnumerationList>
+                    <xtce:Enumeration label="IDLE" value="0"/>
+                    <xtce:Enumeration label="ACTIVE" value="1"/>
+                </xtce:EnumerationList>
+            </xtce:EnumeratedParameterType>
+			<xtce:EnumeratedParameterType name="swapi_macro_enum" signed="false">
+                <xtce:UnitSet/>
+                <xtce:IntegerDataEncoding sizeInBits="3" encoding="unsigned"/>
+                <xtce:EnumerationList>
+                    <xtce:Enumeration label="STARTUP_0" value="0"/>
+                    <xtce:Enumeration label="SHUTDOWN" value="1"/>
+                    <xtce:Enumeration label="STARTUP_2" value="2"/>
+                    <xtce:Enumeration label="STARTUP_3" value="3"/>
+                    <xtce:Enumeration label="MACRO_4" value="4"/>
+                    <xtce:Enumeration label="GAIN" value="5"/>
+                    <xtce:Enumeration label="MACRO_6" value="6"/>
+                    <xtce:Enumeration label="NO_MACRO" value="7"/>
+                </xtce:EnumerationList>
+            </xtce:EnumeratedParameterType>
 			<xtce:EnumeratedParameterType name="catbed_enum" signed="false">
                 <xtce:UnitSet/>
                 <xtce:IntegerDataEncoding sizeInBits="1" encoding="unsigned"/>
@@ -423,13 +445,23 @@
 			</xtce:Parameter>
 			<xtce:Parameter name="SWAPI_FLAG" parameterTypeRef="swapi_validity_enum">
 				<xtce:LongDescription>
-                    Valid bit:
-                    '1' -- valid,
-                    '0' -- invalid
+                    I-ALiRT status (are we in HVSCI?):
+                    '0' -- valid,
+                    '1' -- invalid.
+                    Not affected by rate mitigation or macro status.
                 </xtce:LongDescription>
 			</xtce:Parameter>
-			<xtce:Parameter name="SWAPI_RESERVED" parameterTypeRef="uint15">
-				<xtce:LongDescription>SWAPI Instrument Reserved</xtce:LongDescription>
+			<xtce:Parameter name="SWAPI_PCEM_RATE_MITIGATION_ST" parameterTypeRef="swapi_rate_mitigation_enum">
+				<xtce:LongDescription>Status of the PCEM Countrate Mitigation Monitor</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="SWAPI_SCEM_RATE_MITIGATION_ST" parameterTypeRef="swapi_rate_mitigation_enum">
+				<xtce:LongDescription>Status of the SCEM Countrate Mitigation Monitor</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="SWAPI_MACRO_RUNNING" parameterTypeRef="swapi_macro_enum">
+				<xtce:LongDescription>Current Running Macro</xtce:LongDescription>
+			</xtce:Parameter>
+			<xtce:Parameter name="SWAPI_RESERVED" parameterTypeRef="uint10">
+				<xtce:LongDescription>Instrument Reserved Status Flags (INST_RES_ST)</xtce:LongDescription>
 			</xtce:Parameter>
 			<xtce:Parameter name="SWAPI_SEQ_NUMBER" parameterTypeRef="uint4">
 				<xtce:LongDescription>Sequence Number in Table</xtce:LongDescription>
@@ -718,6 +750,9 @@
 					<!-- SWAPI -->
 					<xtce:ParameterRefEntry parameterRef="SWAPI_ACQ"/>
 					<xtce:ParameterRefEntry parameterRef="SWAPI_FLAG"/>
+					<xtce:ParameterRefEntry parameterRef="SWAPI_PCEM_RATE_MITIGATION_ST"/>
+					<xtce:ParameterRefEntry parameterRef="SWAPI_SCEM_RATE_MITIGATION_ST"/>
+					<xtce:ParameterRefEntry parameterRef="SWAPI_MACRO_RUNNING"/>
 					<xtce:ParameterRefEntry parameterRef="SWAPI_RESERVED"/>
 					<xtce:ParameterRefEntry parameterRef="SWAPI_SEQ_NUMBER"/>
 					<xtce:ParameterRefEntry parameterRef="SWAPI_VERSION"/>
