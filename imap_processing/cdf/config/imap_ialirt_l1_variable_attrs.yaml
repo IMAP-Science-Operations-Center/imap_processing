@@ -40,7 +40,7 @@ mag_epoch:
 
 swapi_epoch:
     <<: *instrument_epoch
-    CATDESC: Time SWAPI instrument took the measurement, number of nanoseconds since J2000 with leap seconds included
+    CATDESC: Center time of the 60 s SWAPI fit window, number of nanoseconds since J2000 with leap seconds included
     FIELDNAM: SWAPI epoch
 
 swe_epoch:
@@ -709,7 +709,7 @@ swapi_pseudo_proton_density:
   UNITS: 1/cm^3
   VALIDMAX: 1000.0
   VALIDMIN: 0.0
-  VAR_NOTES: The pseudo density is derived using a simplified analytical model of solar wind proton density.
+  VAR_NOTES: From a fit to 60 s of SWAPI count rates using the instrument response model. For hot solar wind, only the core population is reported.
 
 swapi_pseudo_proton_speed:
   <<: *default_float32
@@ -720,7 +720,7 @@ swapi_pseudo_proton_speed:
   UNITS: km/sec
   VALIDMAX: 10000.0
   VALIDMIN: 0.0
-  VAR_NOTES: The pseudo speed is derived using a simplified analytical model of solar wind proton speed.
+  VAR_NOTES: From a fit to 60 s of SWAPI count rates using the instrument response model. If the fit fails, the speed is estimated from the spectrum peak.
 
 swapi_pseudo_proton_temperature:
   <<: *default_float32
@@ -732,7 +732,7 @@ swapi_pseudo_proton_temperature:
   UNITS: Kelvin
   VALIDMAX: 50000000.0
   VALIDMIN: 0.0
-  VAR_NOTES: The pseudo temperature is derived using a simplified analytical model of solar wind proton speed.
+  VAR_NOTES: From a fit to 60 s of SWAPI count rates using the instrument response model. For hot solar wind, only the core population is reported.
 
 # SWE Normalized Counts
 swe_normalized_counts:
