@@ -183,7 +183,8 @@ def process_swapi_ialirt(
                 "swapi_pseudo_proton_speed": _to_decimal(speed),
                 "swapi_pseudo_proton_density": _to_decimal(density),
                 "swapi_pseudo_proton_temperature": _to_decimal(temperature),
-                # flags set in any packet of the chunk
+                # quality_flags has dims (sweep=5, packet=12); OR all of them
+                # so the record is flagged if any packet in the 60 s is flagged
                 "swapi_quality_flags": int(
                     np.bitwise_or.reduce(chunk["quality_flags"].values, axis=None)
                 ),
