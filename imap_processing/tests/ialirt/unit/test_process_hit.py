@@ -220,10 +220,10 @@ def test_calculate_electron_intensities():
     assert set(intensities) == set(HIT_IALIRT_ELECTRON_PRODUCTS)
     # J = (counts / livetime - b) / (60 * delta_E * sigma), Table 38 (v1.11.08)
     assert float(intensities["hit_e_a_side_300_400_kev"]) == pytest.approx(
-        (120 / 0.5 - 20.75) / (60 * 0.1 * 3.11), abs=1e-3
+        (120 / 0.5 - 20.75) / (60 * 0.1 * 1.55), abs=1e-3
     )
     assert float(intensities["hit_e_b_side_gt_2000_kev"]) == pytest.approx(
-        (3 / 0.5 - 5.895) / (60 * 88.0 * 0.35), abs=1e-3
+        (3 / 0.5 - 5.895) / (60 * 88.0 * 0.20), abs=1e-3
     )
     # Counts below the background would give a negative intensity: set to 0.
     assert float(intensities["hit_e_b_side_800_1200_kev"]) == 0
@@ -235,15 +235,15 @@ def test_calculate_electron_intensities():
     "product, rate, delta_e, geometry_factor, background",
     [
         # HIT Algorithm Document v1.11.08, Sec. 8.2 and Table 38.
-        ("hit_e_a_side_300_400_kev", 2, 0.1, 3.11, 20.75),
-        ("hit_e_a_side_800_1200_kev", 4, 0.4, 3.25, 26.34),
-        ("hit_e_a_side_1200_2000_kev", 5, 0.8, 1.81, 13.4),
-        ("hit_e_a_side_gt_2000_kev", 6, 88.0, 0.35, 6.674),
-        ("hit_e_b_side_300_400_kev", 12, 0.1, 3.11, 28.5),
-        ("hit_e_b_side_400_800_kev", 13, 0.4, 3.37, 24.55),
-        ("hit_e_b_side_800_1200_kev", 14, 0.4, 3.25, 28.0),
-        ("hit_e_b_side_1200_2000_kev", 15, 0.8, 1.81, 13.85),
-        ("hit_e_b_side_gt_2000_kev", 16, 88.0, 0.35, 5.895),
+        ("hit_e_a_side_300_400_kev", 2, 0.1, 1.55, 20.75),
+        ("hit_e_a_side_800_1200_kev", 4, 0.4, 1.63, 26.34),
+        ("hit_e_a_side_1200_2000_kev", 5, 0.8, 0.90, 13.4),
+        ("hit_e_a_side_gt_2000_kev", 6, 88.0, 0.20, 6.674),
+        ("hit_e_b_side_300_400_kev", 12, 0.1, 1.55, 28.5),
+        ("hit_e_b_side_400_800_kev", 13, 0.4, 1.68, 24.55),
+        ("hit_e_b_side_800_1200_kev", 14, 0.4, 1.63, 28.0),
+        ("hit_e_b_side_1200_2000_kev", 15, 0.8, 0.90, 13.85),
+        ("hit_e_b_side_gt_2000_kev", 16, 88.0, 0.20, 5.895),
     ],
 )
 def test_calculate_electron_intensities_per_rate(
@@ -421,8 +421,8 @@ def test_process_hit_intensities_match_science(hit_ialirt_and_science_20260707):
     frame_start = science["sc_tick"].values[::20]
     science_livetime = livetime_fraction_calculation(science["livetime_counter"])
     # Table 38 (v1.11.08), Rate 12: delta E = 0.1 MeV, geometry factor =
-    # 3.11 cm^2 sr, B-side background = 28.5 counts per minute.
-    denominator = 60 * 0.1 * 3.11
+    # 1.55 cm^2 sr, B-side background = 28.5 counts per minute.
+    denominator = 60 * 0.1 * 1.55
     background = 28.5
 
     groups = find_groups(ialirt, (0, 59), "hit_subcom", "met")
