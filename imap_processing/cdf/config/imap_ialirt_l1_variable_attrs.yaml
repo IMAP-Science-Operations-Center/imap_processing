@@ -478,10 +478,10 @@ hit_e_b_side_gt_2000_kev:
 
 hit_e_a_side_low_en:
   <<: *default_float32
-  CATDESC: Count rates from HIT for electrons above 0.5 MeV, A-side aperture (anti-sunward) look direction
+  CATDESC: Counts from HIT for electrons below 400 keV, A-side aperture (sunward moving particles)
   DEPEND_0: hit_epoch
   FIELDNAM: Low energy electron count rate (A-side)
-  LABLAXIS: A-side e- >0.5 MeV
+  LABLAXIS: A-side e- <400 keV
   UNITS: counts
   VALIDMAX: 1000000000.0
   VALIDMIN: 0
@@ -489,11 +489,11 @@ hit_e_a_side_low_en:
 
 hit_e_a_side_med_en:
   <<: *default_float32
-  CATDESC: Counts from HIT for electrons below 1 MeV, A-side aperture (sunward directed particles) look direction
+  CATDESC: Counts from HIT for electrons above 1.2 MeV, A-side aperture (sunward moving particles)
   DEPEND_0: hit_epoch
   FIELDNAM: Medium energy electron count rate (A-side)
   FORMAT: F17.6
-  LABLAXIS: A-side e- <1 MeV
+  LABLAXIS: A-side e- >1.2 MeV
   UNITS: counts
   VALIDMAX: 1000000000.0
   VALIDMIN: 0
@@ -501,10 +501,10 @@ hit_e_a_side_med_en:
 
 hit_e_a_side_high_en:
   <<: *default_float32
-  CATDESC: High energy (>3 MeV) electron count rate (A-side, anti-sunward)
+  CATDESC: Counts from HIT for electrons ~1 to 10 MeV, A-side aperture (sunward moving particles)
   DEPEND_0: hit_epoch
   FIELDNAM: High energy electron count rate (A-side)
-  LABLAXIS: A-side e- >3 MeV
+  LABLAXIS: A-side e- ~1 to 10 MeV
   UNITS: counts
   VALIDMAX: 1000000000.0
   VALIDMIN: 0
@@ -512,10 +512,10 @@ hit_e_a_side_high_en:
 
 hit_e_b_side_low_en:
   <<: *default_float32
-  CATDESC: Count rates from HIT for electrons above 0.5 MeV, B-side aperture (sunward) look direction
+  CATDESC: Counts from HIT for electrons below 400 keV, B-side aperture (anti-sunward moving particles)
   DEPEND_0: hit_epoch
   FIELDNAM: Low energy electron count rate (B-side)
-  LABLAXIS: B-side e- >0.5 MeV
+  LABLAXIS: B-side e- <400 keV
   UNITS: counts
   VALIDMAX: 1000000000.0
   VALIDMIN: 0
@@ -523,11 +523,11 @@ hit_e_b_side_low_en:
 
 hit_e_b_side_med_en:
   <<: *default_float32
-  CATDESC: Counts from HIT for electrons below 1 MeV, B-side aperture (anti-sunward directed particles) look direction
+  CATDESC: Counts from HIT for electrons above 1.2 MeV, B-side aperture (anti-sunward moving particles)
   DEPEND_0: hit_epoch
   FIELDNAM: Medium energy electron count rate (B-side)
   FORMAT: F17.6
-  LABLAXIS: B-side e- <1 MeV
+  LABLAXIS: B-side e- >1.2 MeV
   UNITS: counts
   VALIDMAX: 1000000000.0
   VALIDMIN: 0
@@ -535,10 +535,10 @@ hit_e_b_side_med_en:
 
 hit_e_b_side_high_en:
   <<: *default_float32
-  CATDESC: High energy (>3 MeV) electron count rate (B-side, sunward)
+  CATDESC: Counts from HIT for electrons ~1 to 10 MeV, B-side aperture (anti-sunward moving particles)
   DEPEND_0: hit_epoch
   FIELDNAM: High energy electron count rate (B-side)
-  LABLAXIS: B-side e- >3 MeV
+  LABLAXIS: B-side e- ~1 to 10 MeV
   UNITS: counts
   VALIDMAX: 1000000000.0
   VALIDMIN: 0
@@ -570,10 +570,10 @@ hit_h_omni_med_en:
 
 hit_h_a_side_high_en:
   <<: *default_float32
-  CATDESC: High energy (>70 MeV) proton count rate (A-side, anti-sunward)
+  CATDESC: Counts from HIT for protons ~30 to 200 MeV, A-side aperture (sunward moving particles)
   DEPEND_0: hit_epoch
   FIELDNAM: Proton count rate >70 MeV (A-side)
-  LABLAXIS: A-side H >70 MeV
+  LABLAXIS: A-side H ~30 to 200 MeV
   UNITS: counts
   VALIDMAX: 1000000000.0
   VALIDMIN: 0
@@ -581,10 +581,10 @@ hit_h_a_side_high_en:
 
 hit_h_b_side_high_en:
   <<: *default_float32
-  CATDESC: High energy (>70 MeV) proton count rate (B-side, sunward)
+  CATDESC: Counts from HIT for protons ~30 to 200 MeV, B-side aperture (anti-sunward moving particles)
   DEPEND_0: hit_epoch
   FIELDNAM: Proton count rate >70 MeV (B-side)
-  LABLAXIS: B-side H >70 MeV
+  LABLAXIS: B-side H ~30 to 200 MeV
   UNITS: counts
   VALIDMAX: 1000000000.0
   VALIDMIN: 0
