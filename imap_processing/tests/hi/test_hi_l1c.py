@@ -1006,6 +1006,8 @@ def test_pset_counts_excludes_flagged_events(
     n_events = 10
     quality_flag = np.zeros(n_events, dtype=np.uint16)
     quality_flag[[0, 4, 9]] = excluded_flag
+    # PACKET_SHIFTED_DE alone does not exclude an event
+    quality_flag[[2, 9]] |= np.uint16(ImapHiL1bDeEventFlags.PACKET_SHIFTED_DE)
 
     l1b_dataset = _synthetic_l1b_de(quality_flag)
 
@@ -1023,7 +1025,8 @@ def test_pset_counts_excludes_flagged_events(
     mock_config_row.Index = (0, 1)  # (calibration_prod, esa_energy_step)
 
     def mock_iter(de_ds, gain_config_df, esa_energy_steps):
-        # Only the unflagged events should reach the config iterator
+        # Only the non-flyback events should reach the config iterator,
+        # including the reassigned one at 102
         np.testing.assert_array_equal(
             de_ds["event_met"].values, [101, 102, 103, 105, 106, 107, 108]
         )
