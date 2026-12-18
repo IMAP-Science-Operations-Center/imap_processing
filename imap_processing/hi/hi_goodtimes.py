@@ -1441,9 +1441,9 @@ def mark_overflow_packets(
     # each packet was telemetered with. Counting events per ccsds_index here
     # would not find them: L1B moves DEs that arrived one packet late to the
     # packet they belong to.
-    full_packet_indices = np.nonzero(
+    full_packet_indices = np.flatnonzero(
         (l1b_de["ccsds_qf"].values & ImapHiL1bDeFlags.PACKET_FULL) != 0
-    )[0]
+    )
 
     if len(full_packet_indices) == 0:
         logger.info("No full packets found")
