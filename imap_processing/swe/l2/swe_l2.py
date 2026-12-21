@@ -493,17 +493,17 @@ def swe_l2(l1b_dataset: xr.Dataset) -> xr.Dataset:
     # Calculate flux and phase space density of uncertainty data.
     # Put uncertainty data in its angle bins.
     #######################################################
-    
+
     # Calculate phase space density for uncertainty data.
     phase_space_density_uncert = calculate_phase_space_density(
         l1b_dataset["counts_stat_uncert"].data, l1b_dataset["esa_energy"].data
     )
-    
+
     # Put uncertainty data into its spin angle bins and calculate new uncertainty
     phase_space_density_uncert_binned = put_uncertainty_into_angle_bins(
         phase_space_density_uncert, spin_angle_bins_indices
     )
-    
+
     # Save phase space density uncertainty in dataset
     dataset["psd_stat_uncert"] = xr.DataArray(
         phase_space_density_uncert_binned,
@@ -511,19 +511,16 @@ def swe_l2(l1b_dataset: xr.Dataset) -> xr.Dataset:
         dims=["epoch", "esa_step", "spin_sector", "cem_id"],
         attrs=cdf_attributes.get_variable_attributes("psd_stat_uncert"),
     )
-    
-    
+
     # Calculate flux for uncertainty data.
     flux_uncert = calculate_flux(
-        phase_space_density_uncert, 
-        l1b_dataset["esa_energy"].data
+        phase_space_density_uncert, l1b_dataset["esa_energy"].data
     )
-    
+
     flux_uncert_binned = put_uncertainty_into_angle_bins(
-        flux_uncert,
-        spin_angle_bins_indices
+        flux_uncert, spin_angle_bins_indices
     )
-    
+
     dataset["flux_stat_uncert"] = xr.DataArray(
         flux_uncert_binned,
         name="flux_stat_uncert",
