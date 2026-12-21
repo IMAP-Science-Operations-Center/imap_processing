@@ -270,16 +270,14 @@ shcoarse:
   <<: *trigger_base
   CATDESC: Time of packet generation (not data acquisition), as integer seconds since epoch
   FIELDNAM: Secondary header coarse time
-  FILLVAL: 4294967295
-  LABLAXIS: Packet Generation Time (Coarse)
+  LABLAXIS: Pkt Time Coarse
   UNITS: seconds
 
 shfine:
   <<: *trigger_base
   CATDESC: Time of packet generation, each DN represents 20usec within current second
   FIELDNAM: Secondary header fine time
-  FILLVAL: 65535
-  LABLAXIS: Packet Generation Time (Fine)
+  LABLAXIS: Pkt Time Fine
   UNITS: microseconds
   VALIDMAX: *max_uint16
 
