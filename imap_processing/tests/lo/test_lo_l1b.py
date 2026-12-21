@@ -23,6 +23,7 @@ from imap_processing.lo.l1b.lo_l1b import (
     convert_tofs_to_eu,
     create_badtimes_dataset,
     create_datasets,
+    filter_events_to_pointing,
     filter_valid_star_records,
     get_avg_spin_durations_per_cycle,
     get_lo_spin_start_phase_offset,
@@ -245,7 +246,8 @@ def test_lo_l1b_de(
     # Create a DataFrame covering the time range of the test data
     mock_spin_df = pd.DataFrame(
         {
-            "spin_start_met": np.ones([1]),
+            # Inside the mocked pointing, so no events are filtered out
+            "spin_start_met": [473389200.0],
         }
     )
     mock_interpolate_spin_data.return_value = mock_spin_df
@@ -595,6 +597,33 @@ def test_set_event_met(mock_interpolate_spin_data):
         expected_event_met,
         atol=1e-4,
     )
+
+
+def test_filter_events_to_pointing():
+    # Arrange: the first event is before the pointing, the last two are at or
+    # after its end (e.g. during the next repoint maneuver)
+    l1b_de = xr.Dataset(
+        {
+            "event_met": ("epoch", [4.0, 5.0, 20.0, 40.0, 50.0]),
+            "spin_cycle": ("epoch", [7, 7, 9, 11, 13]),
+            "pivot_angle": ("pivot_angle", [90.0]),
+        },
+        coords={"epoch": [0, 1, 2, 3, 4]},
+    )
+
+    # Act
+    filtered = filter_events_to_pointing(l1b_de, 5, 40)
+
+    # Assert: the interval is [start, end), and only epoch variables shrink
+    np.testing.assert_array_equal(filtered["event_met"].values, [5.0, 20.0])
+    np.testing.assert_array_equal(filtered["spin_cycle"].values, [7, 9])
+    np.testing.assert_array_equal(filtered["epoch"].values, [1, 2])
+    np.testing.assert_array_equal(filtered["pivot_angle"].values, [90.0])
+
+
+def test_filter_events_to_pointing_all_inside():
+    l1b_de = xr.Dataset({"event_met": ("epoch", [10.0, 20.0])})
+    assert filter_events_to_pointing(l1b_de, 5, 100) is l1b_de
 
 
 def test_set_each_event_epoch():
