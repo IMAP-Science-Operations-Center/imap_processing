@@ -327,7 +327,6 @@ def add_quality_flags_to_science_datasets(
         else:
             # Flag all events if no hk dataset.
             sci_quality_flags |= ImapCodiceL1aFlags.MISSING_HK.value
-
         dataset["quality_flags"] = xr.DataArray(
             data=sci_quality_flags,
             name="quality_flags",
