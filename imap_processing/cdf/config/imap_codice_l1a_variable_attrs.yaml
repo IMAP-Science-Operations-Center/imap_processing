@@ -227,8 +227,8 @@ quality_flags: &quality_flags
 quality_flags_2d:
     <<: *quality_flags
     DEPEND_1: priority
-    LABL_PTR_1: priority_label
     DISPLAY_TYPE: no_plot
+    LABL_PTR_1: priority_label
 
 packet_version:
     CATDESC: Packet version. Incremented each time the format of the packet changes.

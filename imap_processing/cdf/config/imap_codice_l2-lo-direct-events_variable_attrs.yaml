@@ -94,8 +94,8 @@ quality_flags:
     FIELDNAM: Quality Flags
     FILLVAL: 255
     FORMAT: I3
-    LABL_PTR_1: priority_label
     LABLAXIS: Quality Flags
+    LABL_PTR_1: priority_label
     SCALETYP: linear
     UNITS: " "
     VALIDMAX: 254

@@ -121,8 +121,6 @@ def test_l2_hi_omni(mock_get_file_paths):
     )
     assert_l2_epoch_delta_cdf_metadata(omni_cdf_file)
     with cdflib.CDF(omni_cdf_file) as cdf_file:
-        data_quality_attrs = cdf_file.varattsget("data_quality")
-        assert data_quality_attrs["VAR_TYPE"] == "data"
         assert cdf_file.varattsget("energy_h")["FORMAT"] == "F12.6"
         assert cdf_file.varattsget("energy_h_minus")["FORMAT"] == "F12.6"
         assert cdf_file.varattsget("energy_h_plus")["FORMAT"] == "F12.6"
@@ -276,9 +274,6 @@ def test_l2_hi_sectored(mock_get_file_paths):
     )
     assert_l2_epoch_delta_cdf_metadata(sectored_cdf_file)
     with cdflib.CDF(sectored_cdf_file) as cdf_file:
-        data_quality_attrs = cdf_file.varattsget("data_quality")
-        assert data_quality_attrs["VAR_TYPE"] == "data"
-        assert data_quality_attrs["FORMAT"] == "I3"
         spin_sector_attrs = cdf_file.varattsget("spin_sector")
         assert spin_sector_attrs["FORMAT"] == "I3"
         spin_angle_attrs = cdf_file.varattsget("spin_angle")

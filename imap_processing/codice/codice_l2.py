@@ -1128,11 +1128,6 @@ def process_hi_sectored(dependencies: ProcessingInputCollection) -> xr.Dataset:
                 dims=(f"energy_{variable.split('_')[1]}",),
                 attrs=cdf_attrs.get_variable_attributes(variable, check_schema=False),
             )
-        elif variable == "data_quality":
-            l2_dataset[variable] = l1b_dataset[variable]
-            l2_dataset[variable].attrs.update(
-                cdf_attrs.get_variable_attributes(variable, check_schema=False)
-            )
 
     l2_dataset["epoch"].attrs.update(
         cdf_attrs.get_variable_attributes("epoch", check_schema=False)

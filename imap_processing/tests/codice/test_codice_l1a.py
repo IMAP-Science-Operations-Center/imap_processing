@@ -145,9 +145,6 @@ def test_lo_counters_aggregated(mock_get_file_paths, codice_lut_path):
         # TODO: ask Joey to remove reserved variables from validation files
         if variable.startswith("reserved"):
             continue
-        if variable == "data_quality":
-            # Data quality was merged with quality flags in PR #3735
-            continue
         if processed_data[variable].shape != val_data[variable].shape:
             # TODO: ask Joey to populate non-active variables in the
             # validation files instead of leaving them empty (shape (0,)).
@@ -170,6 +167,7 @@ def test_lo_counters_aggregated(mock_get_file_paths, codice_lut_path):
         == f"imap_codice_l1a_lo-counters-aggregated_{VALIDATION_FILE_DATE}_v001.cdf"
     )
     assert "quality_flags" in processed_data
+    assert "suspect" not in processed_data
 
 
 @patch("imap_data_access.processing_input.ProcessingInputCollection.get_file_paths")
@@ -194,9 +192,6 @@ def test_lo_counters_singles(mock_get_file_paths, codice_lut_path):
     val_data = load_cdf(val_path)
 
     for variable in val_data.data_vars:
-        if variable == "data_quality":
-            # Data quality was merged with quality flags in PR #3735
-            continue
         assert_allclose_fillaware(
             processed_data[variable],
             val_data[variable],
@@ -211,6 +206,7 @@ def test_lo_counters_singles(mock_get_file_paths, codice_lut_path):
         == f"imap_codice_l1a_lo-counters-singles_{VALIDATION_FILE_DATE}_v001.cdf"
     )
     assert "quality_flags" in processed_data
+    assert "suspect" not in processed_data
 
 
 @patch("imap_data_access.processing_input.ProcessingInputCollection.get_file_paths")
@@ -237,9 +233,6 @@ def test_lo_sw_priority(mock_get_file_paths, codice_lut_path):
     val_data = load_cdf(val_path)
 
     for variable in val_data.data_vars:
-        if variable == "data_quality":
-            # Data quality was merged with quality flags in PR #3735
-            continue
         assert_allclose_fillaware(
             processed_data[variable].values,
             val_data[variable],
@@ -268,6 +261,7 @@ def test_lo_sw_priority(mock_get_file_paths, codice_lut_path):
         == f"imap_codice_l1a_lo-sw-priority_{VALIDATION_FILE_DATE}_v001.cdf"
     )
     assert "quality_flags" in processed_data
+    assert "suspect" not in processed_data
 
 
 @patch("imap_data_access.processing_input.ProcessingInputCollection.get_file_paths")
@@ -293,9 +287,6 @@ def test_lo_nsw_priority(mock_get_file_paths, codice_lut_path):
     val_data = load_cdf(val_path)
 
     for variable in val_data.data_vars:
-        if variable == "data_quality":
-            # Data quality was merged with quality flags in PR #3735
-            continue
         assert_allclose_fillaware(
             processed_data[variable].values,
             val_data[variable],
@@ -325,6 +316,7 @@ def test_lo_nsw_priority(mock_get_file_paths, codice_lut_path):
         == f"imap_codice_l1a_lo-nsw-priority_{VALIDATION_FILE_DATE}_v001.cdf"
     )
     assert "quality_flags" in processed_data
+    assert "suspect" not in processed_data
 
 
 @patch("imap_data_access.processing_input.ProcessingInputCollection.get_file_paths")
@@ -353,9 +345,8 @@ def test_lo_sw_species(mock_get_file_paths, codice_lut_path):
     processed_data = filter_day_boundary_data(processed_data, VALIDATION_FILE_DATE)
     # Compare only the common variables
     for variable in val_data.data_vars:
-        if variable in ["ne", "unc_ne", "data_quality"]:
+        if variable in ["ne", "unc_ne"]:
             # Ne is no longer being processed.
-            # Data quality was merged with quality flags in PR #3735
             continue
         assert_allclose_fillaware(
             processed_data[variable].values,
@@ -387,6 +378,7 @@ def test_lo_sw_species(mock_get_file_paths, codice_lut_path):
         == f"imap_codice_l1a_lo-sw-species_{VALIDATION_FILE_DATE}_v002.cdf"
     )
     assert "quality_flags" in processed_data
+    assert "suspect" not in processed_data
 
 
 @patch("imap_data_access.processing_input.ProcessingInputCollection.get_file_paths")
@@ -410,9 +402,6 @@ def test_hi_counters_aggregated(mock_get_file_paths, codice_lut_path):
     )
     val_data = load_cdf(val_path)
     for variable in val_data.data_vars:
-        if variable == "data_quality":
-            # Data quality was merged with quality flags in PR #3735
-            continue
         np.testing.assert_allclose(
             processed_data[variable].values,
             val_data[variable].values,
@@ -427,6 +416,7 @@ def test_hi_counters_aggregated(mock_get_file_paths, codice_lut_path):
         == f"imap_codice_l1a_hi-counters-aggregated_{VALIDATION_FILE_DATE}_v001.cdf"
     )
     assert "quality_flags" in processed_data
+    assert "suspect" not in processed_data
 
 
 @patch("imap_data_access.processing_input.ProcessingInputCollection.get_file_paths")
@@ -452,9 +442,6 @@ def test_hi_counters_singles(mock_get_file_paths, codice_lut_path):
     val_data = load_cdf(val_path)
 
     for variable in val_data.data_vars:
-        if variable == "data_quality":
-            # Data quality was merged with quality flags in PR #3735
-            continue
         np.testing.assert_allclose(
             processed_data[variable].values,
             val_data[variable].values,
@@ -469,6 +456,7 @@ def test_hi_counters_singles(mock_get_file_paths, codice_lut_path):
         == f"imap_codice_l1a_hi-counters-singles_{VALIDATION_FILE_DATE}_v001.cdf"
     )
     assert "quality_flags" in processed_data
+    assert "suspect" not in processed_data
 
 
 @patch("imap_data_access.processing_input.ProcessingInputCollection.get_file_paths")
@@ -494,9 +482,6 @@ def test_hi_omni(mock_get_file_paths, codice_lut_path):
     )
     val_data = load_cdf(val_path)
     for variable in val_data.data_vars:
-        if variable == "data_quality":
-            # Data quality was merged with quality flags in PR #3735
-            continue
         np.testing.assert_allclose(
             processed_data[variable].values,
             val_data[variable].values,
@@ -516,6 +501,7 @@ def test_hi_omni(mock_get_file_paths, codice_lut_path):
     assert cdf_file.name == f"imap_codice_l1a_hi-omni_{VALIDATION_FILE_DATE}_v001.cdf"
     assert_epoch_delta_cdf_metadata(cdf_file)
     assert "quality_flags" in processed_data
+    assert "suspect" not in processed_data
 
 
 @patch("imap_data_access.processing_input.ProcessingInputCollection.get_file_paths")
@@ -540,9 +526,6 @@ def test_hi_sectored(mock_get_file_paths, codice_lut_path):
     processed_data = filter_day_boundary_data(processed_data, VALIDATION_FILE_DATE)
 
     for variable in val_data.data_vars:
-        if variable == "data_quality":
-            # Data quality was merged with quality flags in PR #3735
-            continue
         np.testing.assert_allclose(
             processed_data[variable].values,
             val_data[variable].values,
@@ -571,6 +554,7 @@ def test_hi_sectored(mock_get_file_paths, codice_lut_path):
         cdf_file.name == f"imap_codice_l1a_hi-sectored_{VALIDATION_FILE_DATE}_v001.cdf"
     )
     assert "quality_flags" in processed_data
+    assert "suspect" not in processed_data
 
 
 @patch("imap_data_access.processing_input.ProcessingInputCollection.get_file_paths")
@@ -598,9 +582,6 @@ def test_hi_priority(mock_get_file_paths, codice_lut_path):
     val_data = load_cdf(val_path)
 
     for variable in val_data.data_vars:
-        if variable == "data_quality":
-            # Data quality was merged with quality flags in PR #3735
-            continue
         np.testing.assert_allclose(
             processed_data[variable].values,
             val_data[variable].values,
@@ -628,6 +609,7 @@ def test_hi_priority(mock_get_file_paths, codice_lut_path):
     )
 
     assert "quality_flags" in processed_data
+    assert "suspect" not in processed_data
 
 
 @patch("imap_data_access.processing_input.ProcessingInputCollection.get_file_paths")
@@ -667,10 +649,6 @@ def test_lo_direct_events(mock_get_file_paths, codice_lut_path):
             ), f"Mismatch in variable '{variable}'"
             continue
 
-        if variable == "data_quality":
-            # Data quality was merged with quality flags in PR #3735
-            continue
-
         np.testing.assert_allclose(
             processed_data[variable].values,
             val_data[variable].values,
@@ -696,6 +674,7 @@ def test_lo_direct_events(mock_get_file_paths, codice_lut_path):
             attrs = cdf.varattsget(variable)
             assert attrs["VAR_TYPE"] == "support_data"
     assert "quality_flags" in processed_data
+    assert "suspect" not in processed_data
 
 
 def test_direct_events_incomplete_groups(codice_lut_path, caplog):
@@ -789,10 +768,6 @@ def test_hi_direct_events(mock_get_file_paths, codice_lut_path):
             # these values before combine_sengmented_packts.
             continue
 
-        if variable == "data_quality":
-            # Data quality was merged with quality flags in PR #3735
-            continue
-
         np.testing.assert_allclose(
             processed_data[variable].values,
             val_data[variable].values,
@@ -815,6 +790,7 @@ def test_hi_direct_events(mock_get_file_paths, codice_lut_path):
     )
     assert_epoch_delta_cdf_metadata(cdf_file)
     assert "quality_flags" in processed_data
+    assert "suspect" not in processed_data
 
 
 @patch("imap_processing.codice.codice_l1a.add_quality_flags_to_science_datasets")
