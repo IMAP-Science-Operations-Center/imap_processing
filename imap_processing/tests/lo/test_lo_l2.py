@@ -573,6 +573,10 @@ class TestCombinedMap:
         so a pivot that masked it takes no part. Heliospheric frame maps are
         included, each pivot being Compton-Getting corrected on its own.
         """
+        # Give the pivots different exposures, or an unweighted mean would pass.
+        for scale, pointing in enumerate(pointings_at_every_pivot, start=1):
+            pointing["histrates"]["exposure_time_6deg"] *= scale
+
         with patch(
             "imap_processing.lo.l1c.lo_l1c.frame_transform_az_el",
             side_effect=overlapping_pointing,
