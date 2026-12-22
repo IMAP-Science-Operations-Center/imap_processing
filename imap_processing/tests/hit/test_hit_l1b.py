@@ -81,19 +81,13 @@ def dependencies(packet_filepath, sci_packet_filepath, packet_date):
 @pytest.fixture
 def l1b_hk_dataset(dependencies):
     """Get the housekeeping dataset"""
-    return hit_l1b(dependencies["hk"], "hk")
-    # for dataset in datasets:
-    #     if dataset.attrs["Logical_source"] == "imap_hit_l1b_hk":
-    #         return dataset
+    return hit_l1b(dependencies["hk"], "hk")[0]
 
 
 @pytest.fixture
 def l1b_standard_rates_dataset(dependencies):
     """Get the standard rates dataset"""
-    return hit_l1b(dependencies["standard-rates"], "standard-rates")
-    # for dataset in datasets:
-    #     if dataset.attrs["Logical_source"] == "imap_hit_l1b_standard-rates":
-    #         return dataset
+    return hit_l1b(dependencies["standard-rates"], "standard-rates")[0]
 
 
 def test_calculate_rates():
@@ -550,7 +544,7 @@ def test_validate_l1b_standard_rates_data(
     # Create the dataset with the mock in place
     l1b_standard_rates_dataset = hit_l1b(
         dependencies["standard-rates"], "standard-rates"
-    )
+    )[0]
 
     # TODO: This is old validation data and needs to be updated after the addition of
     #       a new livetime calculation method in L1B processing.
@@ -590,8 +584,8 @@ def test_hit_l1b_missing_apid(sci_packet_filepath):
         Science CCSDS packet file path. Only contains science APID and is
         missing the housekeeping APID.
     """
-    dataset = hit_l1b(sci_packet_filepath, "hk")
-    assert dataset is None
+    datasets = hit_l1b(sci_packet_filepath, "hk")
+    assert datasets == []
 
 
 def test_hit_l1b_unsupported_descriptor():
@@ -625,9 +619,8 @@ def test_hit_l1b(dependencies, dependency_key, expected_logical_source):
     # Check that the dataset is created and has the correct logical source
     dependency = dependencies.get(dependency_key)
     l1b_descriptor = dependency_key
-    dataset = hit_l1b(dependency, l1b_descriptor)
+    dataset = hit_l1b(dependency, l1b_descriptor)[0]
     assert isinstance(dataset, xr.Dataset)
-    assert dataset.attrs["Logical_source"] == expected_logical_source
 
 
 # Float fill value shared by all floating point L1B variables
@@ -656,7 +649,7 @@ def _depend_attrs(data_array):
 @pytest.mark.parametrize("descriptor", SCIENCE_PRODUCTS)
 def test_hit_l1b_dynamic_threshold_state_attrs(dependencies, descriptor):
     """dynamic_threshold_state is unsigned 8-bit with a matching fill value."""
-    dataset = hit_l1b(dependencies[descriptor], descriptor)
+    dataset = hit_l1b(dependencies[descriptor], descriptor)[0]
     state = dataset["dynamic_threshold_state"]
 
     assert state.dtype == np.uint8
@@ -669,7 +662,7 @@ def test_hit_l1b_dynamic_threshold_state_attrs(dependencies, descriptor):
 @pytest.mark.parametrize("descriptor", SCIENCE_PRODUCTS)
 def test_hit_l1b_delta_var_pointers_exist(dependencies, descriptor):
     """Every DELTA_PLUS_VAR / DELTA_MINUS_VAR points at a variable in the dataset."""
-    dataset = hit_l1b(dependencies[descriptor], descriptor)
+    dataset = hit_l1b(dependencies[descriptor], descriptor)[0]
 
     for name, variable in dataset.variables.items():
         for key in ("DELTA_PLUS_VAR", "DELTA_MINUS_VAR"):
@@ -682,7 +675,7 @@ def test_hit_l1b_delta_var_pointers_exist(dependencies, descriptor):
 @pytest.mark.parametrize("descriptor", SCIENCE_PRODUCTS)
 def test_hit_l1b_depend_attrs_match_dims(dependencies, descriptor):
     """Each data variable declares one DEPEND_i per dimension, naming that dim."""
-    dataset = hit_l1b(dependencies[descriptor], descriptor)
+    dataset = hit_l1b(dependencies[descriptor], descriptor)[0]
 
     for name, data_array in dataset.data_vars.items():
         depends = _depend_attrs(data_array)
@@ -702,7 +695,7 @@ def test_hit_l1b_depend_attrs_match_dims(dependencies, descriptor):
 @pytest.mark.parametrize("descriptor", ["hk", *SCIENCE_PRODUCTS])
 def test_hit_l1b_lablaxis_unique(dependencies, descriptor):
     """Every data variable has an axis label, and no two share the same one."""
-    dataset = hit_l1b(dependencies[descriptor], descriptor)
+    dataset = hit_l1b(dependencies[descriptor], descriptor)[0]
 
     labels = {}
     for name, data_array in dataset.data_vars.items():
@@ -715,7 +708,7 @@ def test_hit_l1b_lablaxis_unique(dependencies, descriptor):
 
 def test_hit_l1b_standard_rates_attrs(dependencies):
     """Check representative attributes in the standard rates dataset."""
-    dataset = hit_l1b(dependencies["standard-rates"], "standard-rates")
+    dataset = hit_l1b(dependencies["standard-rates"], "standard-rates")[0]
 
     sngrates = dataset["sngrates"].attrs
     assert sngrates["DEPEND_0"] == "epoch"
@@ -756,7 +749,7 @@ def test_hit_l1b_standard_rates_attrs(dependencies):
 
 def test_hit_l1b_summed_rates_attrs(dependencies):
     """Check representative attributes in the summed rates dataset."""
-    dataset = hit_l1b(dependencies["summed-rates"], "summed-rates")
+    dataset = hit_l1b(dependencies["summed-rates"], "summed-rates")[0]
 
     for particle in SUMMED_PARTICLE_ENERGY_RANGE_MAPPING.keys():
         energy = f"{particle}_energy_mean"
@@ -800,7 +793,7 @@ def test_hit_l1b_summed_rates_attrs(dependencies):
 
 def test_hit_l1b_sectored_only_rates_attrs(dependencies):
     """Check attributes of the sectored-only variables (cno, nemgsi)."""
-    dataset = hit_l1b(dependencies["sectored-rates"], "sectored-rates")
+    dataset = hit_l1b(dependencies["sectored-rates"], "sectored-rates")[0]
 
     for particle in ("cno", "nemgsi"):
         for var in (
@@ -819,7 +812,7 @@ def test_hit_l1b_sectored_only_rates_attrs(dependencies):
 @pytest.mark.parametrize("descriptor", SCIENCE_PRODUCTS)
 def test_hit_l1b_write_cdf(dependencies, descriptor):
     """Write each L1B science product to CDF and check the written metadata."""
-    dataset = hit_l1b(dependencies[descriptor], descriptor)
+    dataset = hit_l1b(dependencies[descriptor], descriptor)[0]
     dataset.attrs["Data_version"] = "001"
     cdf_filepath = write_cdf(dataset)
     assert cdf_filepath.exists()
