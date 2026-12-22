@@ -58,7 +58,6 @@ def get_datasets_by_apid(
     packet_definition = (
         imap_module_directory / "hit/packet_definitions/hit_packet_definitions.xml"
     )
-
     datasets_by_apid: dict[int, xr.Dataset] = packet_file_to_datasets(
         packet_file=packet_file,
         xtce_packet_definition=packet_definition,

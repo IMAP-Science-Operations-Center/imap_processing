@@ -621,6 +621,7 @@ def test_hit_l1b(dependencies, dependency_key, expected_logical_source):
     l1b_descriptor = dependency_key
     dataset = hit_l1b(dependency, l1b_descriptor)[0]
     assert isinstance(dataset, xr.Dataset)
+    assert dataset.attrs["Logical_source"] == expected_logical_source
 
 
 # Float fill value shared by all floating point L1B variables
