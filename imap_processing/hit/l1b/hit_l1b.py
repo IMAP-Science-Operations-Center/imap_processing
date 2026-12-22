@@ -60,6 +60,7 @@ def hit_l1b(dependency: str | xr.Dataset, l1b_descriptor: str) -> list[xr.Datase
             l1b_dataset = process_housekeeping_data(
                 datasets_by_apid[HitAPID.HIT_HSKP], attr_mgr, "imap_hit_l1b_hk"
             )
+            logger.info("HIT L1B housekeeping dataset created")
         else:
             logger.info("No HK packets found, skipping L1B hk product.")
     elif l1b_descriptor in ["standard-rates", "summed-rates", "sectored-rates"]:
