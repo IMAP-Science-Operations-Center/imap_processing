@@ -341,7 +341,7 @@ exposure_factor: &exposure_factor
   FORMAT: F10.0
   LABLAXIS: Exposure
   UNITS: s
-  VALIDMAX: 1e9
+  VALIDMAX: 1.00E+9
   VALIDMIN: 0
   VAR_NOTES: Exact or approximate exposure time over which counts in a pixel are accumulated.  Used as a weighting factor for combining data quantities sensibly.
   VAR_TYPE: data
