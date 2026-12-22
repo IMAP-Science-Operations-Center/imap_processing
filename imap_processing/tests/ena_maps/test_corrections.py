@@ -464,7 +464,7 @@ class TestPowerLawFluxCorrector:
 @pytest.fixture
 def hi_pset_cdf_path(imap_tests_path):
     """Path to test Hi PSET CDF file."""
-    return imap_tests_path / "hi/data/l1/imap_hi_l1c_45sensor-pset_20250415_v999.cdf"
+    return imap_tests_path / "hi/data/l1/imap_hi_l1c_45sensor-pset_20250415_v998.cdf"
 
 
 @pytest.fixture

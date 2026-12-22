@@ -173,7 +173,7 @@ class TestUltraPointingSet:
 
 @pytest.fixture(scope="module")
 def hi_pset_cdf_path(imap_tests_path):
-    return imap_tests_path / "hi/data/l1/imap_hi_l1c_45sensor-pset_20250415_v999.cdf"
+    return imap_tests_path / "hi/data/l1/imap_hi_l1c_45sensor-pset_20250415_v998.cdf"
 
 
 @pytest.mark.external_test_data
@@ -289,7 +289,7 @@ def lo_pset_ds():
 
 @pytest.fixture(scope="module")
 def lo_pset_cdf_path(imap_tests_path):
-    return imap_tests_path / "hi/data/l1/imap_hi_l1c_45sensor-pset_20250415_v999.cdf"
+    return imap_tests_path / "hi/data/l1/imap_hi_l1c_45sensor-pset_20250415_v998.cdf"
 
 
 @pytest.mark.external_kernel

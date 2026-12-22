@@ -39,6 +39,7 @@ from imap_processing.spice.geometry import SpiceFrame
 GAIN_CONFIG_VARS = (
     "ena_count",
     "exposure_factor",
+    "geometric_factor",
     "ena_signal_rates",
     "ena_signal_rate_stat_unc",
     "ena_intensity",
@@ -80,6 +81,12 @@ def empty_rectangular_map_dataset() -> xr.Dataset:
         },
     )
     return map_ds
+
+
+@pytest.fixture
+def l1c_pset_path(hi_l1_test_data_path):
+    """Path to the L1C PSET test file, which is external test data."""
+    return hi_l1_test_data_path / "imap_hi_l1c_45sensor-pset_20250415_v998.cdf"
 
 
 @pytest.fixture
@@ -194,15 +201,13 @@ def sample_map_dataset():
 @pytest.mark.external_kernel
 def test_hi_l2(
     descriptor_str,
-    hi_l1_test_data_path,
+    l1c_pset_path,
     anc_path_dict,
     imap_ena_sim_metakernel,
 ):
     """Integration type test for hi_l2()"""
-    pset_path = hi_l1_test_data_path / "imap_hi_l1c_45sensor-pset_20250415_v999.cdf"
-
     l2_dataset = hi_l2(
-        [pset_path],
+        [l1c_pset_path],
         anc_path_dict,
         descriptor_str,
     )[0]
@@ -279,7 +284,7 @@ def test_hi_l2_uses_descriptor_to_setup_map(
 )
 @pytest.mark.external_test_data
 def test_create_sky_map_from_psets(
-    hi_l1_test_data_path,
+    l1c_pset_path,
     anc_path_dict,
     furnish_kernels,
     descriptor_str,
@@ -294,11 +299,9 @@ def test_create_sky_map_from_psets(
         "de440s.bsp",
     ]
     with furnish_kernels(kernels):
-        pset_path = hi_l1_test_data_path / "imap_hi_l1c_45sensor-pset_20250415_v999.cdf"
-
         map_descriptor = MapDescriptor.from_string(descriptor_str)
         sky_maps = create_sky_map_from_psets(
-            [pset_path],
+            [l1c_pset_path],
             anc_path_dict,
             map_descriptor,
         )
@@ -332,7 +335,7 @@ def test_create_sky_map_from_psets(
     # to the PSET midpoint. Convert to seconds to set reasonable comparison
     # tolerance.
     first_map = next(iter(sky_maps.values()))
-    pset = load_cdf(pset_path)
+    pset = load_cdf(l1c_pset_path)
     pset_midpoint = (pset["epoch"].values[0] + pset["epoch_delta"].values[0] / 2) / 1e9
     np.testing.assert_allclose(
         np.nanmax(first_map.data_1d["obs_date"].data) / 1e9,
@@ -441,6 +444,10 @@ def ena_intensity_map_ds(empty_rectangular_map_dataset):
                 dims=list(map_ds.sizes.keys()),
             ),
         }
+    )
+
+    map_ds["geometric_factor"] = xr.full_like(
+        map_ds["bg_rate_sys_err"], 1e-3, dtype=float
     )
 
     # Add required background data
@@ -1010,6 +1017,10 @@ def mock_pset_dataset():
                 np.ones(full_shape) * 50.0,
                 dims=["epoch", "esa_energy_step", "calibration_prod", "spin_angle_bin"],
             ),
+            "geometric_factor": xr.DataArray(
+                np.ones((1, n_energy, n_cal_prod)) * 2.0,
+                dims=["epoch", "esa_energy_step", "calibration_prod"],
+            ),
             "epoch_delta": xr.DataArray([1000000000], dims=["epoch"]),  # 1 second in ns
             "hae_latitude": xr.DataArray(
                 np.zeros((1, n_spin_bins)), dims=["epoch", "spin_angle_bin"]
@@ -1054,9 +1065,9 @@ def test_process_single_pset_renames_variables(
     assert "ena_count" in result
     # esa_energy_step_label isn't used in L2
     assert "esa_energy_step_label" not in result
-    # Counts and exposure are labeled with the PSET's gain_config_id;
+    # Gain-dependent variables are labeled with the PSET's gain_config_id;
     # gain-independent backgrounds are not
-    for var in ["ena_count", "exposure_factor"]:
+    for var in ["ena_count", "exposure_factor", "geometric_factor"]:
         np.testing.assert_array_equal(result[var]["gain_config_id"], [0])
     assert "gain_config_id" not in result["bg_rate"].dims
     # Original names should not exist
@@ -1121,6 +1132,9 @@ def test_process_single_pset_exposure_time_weighting(
 
     # bg_rate was 5.0, exposure_factor is 100.0, so result should be 500.0
     assert np.allclose(result["bg_rate"].values, 500.0)
+    # geometric_factor (2.0) is always weighted, and gains a spin_angle_bin dim
+    assert "spin_angle_bin" in result["geometric_factor"].dims
+    assert np.allclose(result["geometric_factor"].values, 200.0)
 
 
 @mock.patch("imap_processing.hi.hi_l2.calculate_ram_mask")
@@ -1256,6 +1270,9 @@ def mock_map_dataset_for_rates():
             "bg_rate": xr.DataArray(np.ones(shape) * 2.0, dims=list(coords.keys())[:5]),
             "bg_rate_sys_err": xr.DataArray(
                 np.ones(shape) * 0.5, dims=list(coords.keys())[:5]
+            ),
+            "geometric_factor": xr.DataArray(
+                np.ones(shape) * 1e-3, dims=list(coords.keys())[:5]
             ),
             "obs_date": xr.DataArray(
                 np.ones(exposure_shape) * 1e18,
@@ -1406,6 +1423,7 @@ def test_cleanup_intermediate_variables():
             "bg_rate": xr.DataArray([1, 2, 3], dims=["x"]),
             "bg_rate_sys_err": xr.DataArray([0.1, 0.2, 0.3], dims=["x"]),
             "energy_sc": xr.DataArray([4, 5, 6], dims=["x"]),
+            "geometric_factor": xr.DataArray([1, 1, 1], dims=["x"]),
             "ena_signal_rates": xr.DataArray([7, 8, 9], dims=["x"]),
             "ena_signal_rate_stat_unc": xr.DataArray([0.1, 0.2, 0.3], dims=["x"]),
             "ena_intensity": xr.DataArray([10, 20, 30], dims=["x"]),
@@ -1417,6 +1435,7 @@ def test_cleanup_intermediate_variables():
 
     # Intermediate variables should be removed
     assert "energy_sc" not in result
+    assert "geometric_factor" not in result
     assert "ena_signal_rates" not in result
     assert "ena_signal_rate_stat_unc" not in result
 
@@ -2055,11 +2074,13 @@ def make_synthetic_pset(
     bg_rate=0.05,
     seed=None,
     esa_steps=None,
+    gf_scale=1.0,
 ):
     """Make an L1C-like PSET observing a uniform ENA intensity.
 
     Counts are (intensity * gf * E + bg_rate) * exposure, with Poisson noise
-    if seed is given. Spin angle bins outside lon_range get zero exposure.
+    if seed is given. gf is the cal-prod geometric factor times gf_scale. Spin
+    angle bins outside lon_range get zero exposure.
     ESA energy steps outside the cal-prod config get a geometric factor of 1.
     """
     n_spin_bins = 360
@@ -2074,8 +2095,9 @@ def make_synthetic_pset(
     unmatched = np.isnan(gain_config_id)
     if unmatched:
         rate = np.zeros((1, len(esa_steps), len(cal_prods), 1))
+        gf = np.full((len(esa_steps), len(cal_prods)), np.nan)
     else:
-        gf = (
+        gf = gf_scale * (
             CalibrationProductConfig.from_csv(anc_path_dict["cal-prod"])
             .loc[gain_config_id]["geometric_factor"]
             .to_xarray()
@@ -2105,6 +2127,7 @@ def make_synthetic_pset(
                 exposure_times,
             ),
             "counts": (full_dims, counts),
+            "geometric_factor": (full_dims[:3], gf[np.newaxis]),
             "background_rates": (
                 full_dims,
                 np.full(bg_shape, np.nan if unmatched else bg_rate),
@@ -2220,8 +2243,8 @@ def test_validate_pset_products(two_gain_config_anc_path_dict):
 
 
 def test_add_gain_config_dim(two_gain_config_anc_path_dict):
-    """Counts and exposure get a length-1 gain_config_id dim after epoch;
-    backgrounds don't."""
+    """Counts, exposure, and geometric factor get a length-1 gain_config_id dim
+    after epoch; backgrounds don't."""
     pset = make_synthetic_pset(1, [0, 1], two_gain_config_anc_path_dict)
     pset = pset.rename(HiPointingSet.l1c_to_l2_var_mapping)
 
@@ -2240,7 +2263,7 @@ def test_add_gain_config_dim(two_gain_config_anc_path_dict):
         "esa_energy_step",
         "spin_angle_bin",
     )
-    for var in ["ena_count", "exposure_factor"]:
+    for var in ["ena_count", "exposure_factor", "geometric_factor"]:
         np.testing.assert_array_equal(result[var]["gain_config_id"], [1])
         xr.testing.assert_equal(
             result[var].sel(gain_config_id=1, drop=True).transpose(*pset[var].dims),
@@ -2338,6 +2361,83 @@ def test_gain_configs_combine_to_true_intensity(
         assert dim not in map_ds["exposure_factor"].dims
     # bg_rate is averaged over all pointings (backgrounds are gain-independent)
     np.testing.assert_allclose(map_ds["bg_rate"].values[observed], 0.05)
+
+
+def test_time_varying_geometric_factor_recovers_true_intensity(
+    anc_path_dict, make_synthetic_map
+):
+    """PSETs of one gain config with different geometric factors give the true
+    intensity in pixels that one or both of them observed.
+
+    make_synthetic_pset computes each PSET's counts from the true intensity and
+    that PSET's geometric factor. L2 only recovers the true intensity if the
+    factor it divides by is the exposure-weighted mean of the factors that
+    produced a pixel's counts. Relative to the cal-prod value, that is 1.0 where
+    only the first PSET observed, 1.7 where only the second did, and
+    (50 * 1.0 + 20 * 1.7) / 70 = 1.2 where both did.
+    """
+    true_intensity = 100.0
+    psets = [
+        make_synthetic_pset(
+            0, [0, 1], anc_path_dict, true_intensity, (0, 180), exposure=50.0
+        ),
+        make_synthetic_pset(
+            0,
+            [0, 1],
+            anc_path_dict,
+            true_intensity,
+            (90, 270),
+            exposure=20.0,
+            gf_scale=1.7,
+        ),
+    ]
+    map_ds = make_synthetic_map(psets, anc_path_dict)
+
+    lon = map_ds["pixel_lon"]
+    observed = map_ds["exposure_factor"] > 0
+    for region in [
+        lon < 90,  # first PSET only
+        (lon > 90) & (lon < 180),  # both PSETs
+        (lon > 180) & (lon < 270),  # second PSET only
+    ]:
+        intensity = map_ds["ena_intensity"].values[(observed & region).values]
+        assert intensity.size > 0
+        np.testing.assert_allclose(intensity, true_intensity, rtol=1e-10)
+    assert np.all(np.isnan(map_ds["ena_intensity"].values[~observed.values]))
+
+
+@pytest.mark.parametrize("has_gain_config_id", [True, False])
+def test_pset_without_geometric_factor_raises(
+    two_gain_config_anc_path_dict, make_synthetic_map, has_gain_config_id
+):
+    """A PSET with no geometric_factor variable raises an error naming it."""
+    anc = two_gain_config_anc_path_dict
+    psets = [make_synthetic_pset(0, [0, 1], anc) for _ in range(2)]
+    psets[1] = psets[1].drop_vars("geometric_factor")
+    if not has_gain_config_id:
+        del psets[1].attrs["gain_config_id"]
+    with pytest.raises(ValueError, match=r"pset_1\.cdf is missing required geometric"):
+        make_synthetic_map(psets, anc)
+
+
+def test_pset_with_all_fill_geometric_factor_is_skipped(
+    anc_path_dict, make_synthetic_map, caplog
+):
+    """A PSET with no gain_config_id attribute and only fill geometric factors
+    is skipped as unmatched and changes nothing in the map. A PSET with only
+    some fill geometric factors is not skipped."""
+    good_pset = make_synthetic_pset(0, [0, 1], anc_path_dict, seed=7)
+    good_pset["geometric_factor"][0, 0, 1] = np.nan
+    fill_pset = make_synthetic_pset(0, [0, 1], anc_path_dict, intensity=0, bg_rate=0)
+    fill_pset["geometric_factor"][:] = np.nan
+    del fill_pset.attrs["gain_config_id"]
+
+    result = make_synthetic_map([good_pset, fill_pset], anc_path_dict)
+    assert "Skipped 1 PSETs" in caplog.text
+    assert "pset_1.cdf" in caplog.text
+
+    expected = make_synthetic_map([good_pset], anc_path_dict)
+    xr.testing.assert_allclose(result, expected, rtol=1e-12)
 
 
 def test_single_gain_config_pixels_match_single_config_map(
