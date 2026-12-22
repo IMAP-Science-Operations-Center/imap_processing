@@ -31,6 +31,7 @@ SC_FRAME_VARS_TO_PROJECT = {
     "bg_rate",
     "bg_rate_sys_err",
     "obs_date",
+    "geometric_factor",
 }
 HELIO_FRAME_VARS_TO_PROJECT = SC_FRAME_VARS_TO_PROJECT | {"energy_sc"}
 # TODO: is an exposure time weighted average for obs_date appropriate?
@@ -86,7 +87,8 @@ def hi_l2(
     Raises
     ------
     ValueError
-        If map_descriptor sensor attribute is invalid.
+        If map_descriptor sensor attribute is invalid, or if a PSET is invalid
+        (see create_sky_map_from_psets()).
     NotImplementedError
         If HEALPix map output is requested (only rectangular maps supported).
     """
@@ -137,7 +139,7 @@ def hi_l2(
 # =============================================================================
 
 
-def create_sky_map_from_psets(
+def create_sky_map_from_psets(  # noqa: PLR0912
     psets: list[str | Path],
     l2_ancillary_path_dict: dict[str, Path],
     descriptor: MapDescriptor,
@@ -165,6 +167,16 @@ def create_sky_map_from_psets(
         variables from ESA energy calibration data. For helioframe full-spin
         maps, contains "ram" and "anti" keys; otherwise contains a single key
         matching the descriptor's spin_phase.
+
+    Raises
+    ------
+    ValueError
+        If no PSETs are provided, if a PSET has no geometric_factor variable, if
+        a PSET's gain_config_id, calibration products, or ESA energy steps are
+        inconsistent with the cal-prod config, or if every PSET's pointing
+        matched no gain configuration.
+    NotImplementedError
+        If the descriptor is for a HEALPix map.
     """
     if len(psets) == 0:
         raise ValueError("No PSETs provided for map creation")
@@ -216,10 +228,17 @@ def create_sky_map_from_psets(
         logger.debug(f"Processing {pset_path}")
         pset_ds = load_cdf(pset_path)
 
+        if "geometric_factor" not in pset_ds:
+            raise ValueError(
+                f"PSET {pset_path} is missing required geometric_factor variable."
+            )
+
         gain_config_id = get_pset_gain_config_id(
             pset_ds, cal_prod_config.gain_config_ids
         )
-        if gain_config_id is None:
+        # A PSET without the gain_config_id attribute whose pointing matched no
+        # gain configuration has only fill values (NaN) for geometric_factor.
+        if gain_config_id is None or pset_ds["geometric_factor"].isnull().all():
             unmatched_psets.append(pset_path)
             continue
 
@@ -265,6 +284,11 @@ def create_sky_map_from_psets(
         with np.errstate(divide="ignore", invalid="ignore"):
             for var in vars_to_exposure_time_average:
                 map.data_1d[var] = map.data_1d[var] / total_exposure
+            # The geometric factor differs between gain configurations, so each
+            # is averaged over its own exposure time.
+            map.data_1d["geometric_factor"] = (
+                map.data_1d["geometric_factor"] / map.data_1d["exposure_factor"]
+            )
 
         # Add ESA energy data to the map dataset for use in rate/intensity calculations
         energy_delta = esa_ds["bandpass_fwhm"] / 2
@@ -342,9 +366,13 @@ def process_single_pset(
     for var in vars_to_exposure_time_average:
         if var in pset_processed:
             pset_processed[var] *= pset_processed["exposure_factor"]
+    # geometric_factor has no spin_angle_bin dim, so it can't be weighted in place
+    pset_processed["geometric_factor"] = (
+        pset_processed["geometric_factor"] * pset_processed["exposure_factor"]
+    )
 
-    # Step 7: Label counts and exposure with the PSET's gain_config_id. This
-    # comes after step 6 so the gain-independent variables weighted by
+    # Step 7: Label the gain-dependent variables with the PSET's gain_config_id.
+    # This comes after step 6 so the gain-independent variables weighted by
     # exposure_factor don't pick up a gain_config_id dim.
     pset_processed = add_gain_config_dim(pset_processed, gain_config_id)
 
@@ -449,14 +477,14 @@ def validate_pset_products(
 
 def add_gain_config_dim(pset: xr.Dataset, gain_config_id: int) -> xr.Dataset:
     """
-    Label a processed PSET's counts and exposure with its gain_config_id.
+    Label a processed PSET's gain-dependent variables with its gain_config_id.
 
     Each (gain_config_id, calibration_prod) pair is treated as a separate
-    calibration product in the map. Giving ena_count and exposure_factor a
-    length-1 gain_config_id dim lets map projection add them into the map
-    slot for this PSET's gain configuration by label. Backgrounds and other
-    exposure-time averaged variables are independent of gain configuration,
-    so they are left unchanged.
+    calibration product in the map. Giving ena_count, exposure_factor, and
+    geometric_factor a length-1 gain_config_id dim lets map projection add them
+    into the map slot for this PSET's gain configuration by label. Backgrounds
+    and other exposure-time averaged variables are independent of gain
+    configuration, so they are left unchanged.
 
     Parameters
     ----------
@@ -468,11 +496,11 @@ def add_gain_config_dim(pset: xr.Dataset, gain_config_id: int) -> xr.Dataset:
     Returns
     -------
     xarray.Dataset
-        The PSET with ena_count and exposure_factor given a length-1
-        gain_config_id dim, placed after epoch.
+        The PSET with ena_count, exposure_factor, and geometric_factor given a
+        length-1 gain_config_id dim, placed after epoch.
     """
     pset = pset.copy()
-    for var in ["ena_count", "exposure_factor"]:
+    for var in ["ena_count", "exposure_factor", "geometric_factor"]:
         pset[var] = (
             pset[var]
             .expand_dims(gain_config_id=[gain_config_id])
@@ -501,12 +529,13 @@ def calculate_all_rates_and_intensities(
     Parameters
     ----------
     map_ds : xarray.Dataset
-        Map dataset with projected PSET data (ena_count, exposure_factor, bg_rate,
-        energy_delta_minus, energy_delta_plus, etc.) and an `energy` coordinate
-        containing the ESA nominal central energies in keV.
+        Map dataset with projected PSET data (ena_count, exposure_factor,
+        geometric_factor, bg_rate, energy_delta_minus, energy_delta_plus, etc.)
+        and an `energy` coordinate containing the ESA nominal central energies in
+        keV.
     l2_ancillary_path_dict : dict[str, pathlib.Path]
         Mapping containing ancillary file descriptors as keys and file paths as
-        values. Required keys are: ["cal-prod", "esa-energies", "esa-eta-fit-factors"].
+        values. Required keys are: ["esa-energies", "esa-eta-fit-factors"].
     descriptor : imap_processing.ena_maps.utils.naming.MapDescriptor
         Map descriptor containing processing configuration.
 
@@ -630,10 +659,11 @@ def calculate_ena_intensity(
     Parameters
     ----------
     map_ds : xarray.Dataset
-        Map dataset that has ena_signal_rate fields calculated.
+        Map dataset that has ena_signal_rate fields calculated, and the
+        exposure-time averaged geometric_factor of each calibration product.
     l2_ancillary_path_dict : dict[str, pathlib.Path]
         Mapping containing ancillary file descriptors as keys and file paths as
-        values. Require keys are: ["cal-prod", "esa-energies", "esa-eta-fit-factors"].
+        values. Required keys are: ["esa-energies", "esa-eta-fit-factors"].
     descriptor : imap_processing.ena_maps.utils.naming.MapDescriptor
         Output filename descriptor. Contains full configuration for the options
         of how to generate the map. For this function, the principal data string
@@ -645,14 +675,7 @@ def calculate_ena_intensity(
         Map dataset with new variables: ena_intensity, ena_intensity_stat_uncert,
         bg_intensity_sys_err.
     """
-    # read calibration product configuration file
-    cal_prod_df = CalibrationProductConfig.from_csv(l2_ancillary_path_dict["cal-prod"])
-    # reindex_like removes esa_energy_steps and calibration products not in the
-    # map_ds esa_energy_step and calibration_product coordinates
-    geometric_factor = cal_prod_df.to_xarray().reindex_like(map_ds)["geometric_factor"]
-    geometric_factor = geometric_factor.transpose(
-        *[coord for coord in map_ds.coords if coord in geometric_factor.coords]
-    )
+    geometric_factor = map_ds["geometric_factor"]
     energy_df = esa_energy_df(
         l2_ancillary_path_dict["esa-energies"], map_ds["esa_energy_step"].data
     )
@@ -720,10 +743,12 @@ def combine_calibration_products(
     ----------
     map_ds : xarray.Dataset
         Map dataset that has preliminary intensity variables computed for each
-        calibration product. Product variables, including exposure_factor,
-        must have gain_config_id and calibration_prod dims.
+        calibration product. Product variables must have gain_config_id and
+        calibration_prod dims, except exposure_factor, which has only
+        gain_config_id.
     geometric_factors : xarray.DataArray
-        Geometric factors for each calibration product and energy step.
+        Geometric factors for each calibration product and energy step. May vary
+        by pixel, with NaN where a gain configuration has no exposure time.
     esa_energies : xarray.DataArray
         Central energies for each energy step.
 
@@ -984,7 +1009,8 @@ def _calculate_improved_stat_variance(
     map_ds : xarray.Dataset
         Map dataset.
     geometric_factors : xr.DataArray
-        Geometric factors for each calibration product.
+        Geometric factors for each calibration product. May vary by pixel, with
+        NaN where a gain configuration has no exposure time.
     esa_energies : xarray.DataArray
         Central energies for each energy step.
 
@@ -1063,6 +1089,7 @@ def cleanup_intermediate_variables(dataset: xr.Dataset) -> xr.Dataset:
     # Remove the intermediate variables from the map
     potential_vars = [
         "energy_sc",
+        "geometric_factor",
         "ena_signal_rates",
         "ena_signal_rate_stat_unc",
     ]
