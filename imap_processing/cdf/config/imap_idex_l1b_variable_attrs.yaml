@@ -145,7 +145,7 @@ trigger_mode_lg:
   <<: *string_base
   CATDESC: Low Gain Trigger Mode.
   FIELDNAM: Low Gain Trigger Mode
-  FORMAT: A11
+  FORMAT: A13
 
 trigger_level_lg:
   <<: *trigger_base
@@ -158,7 +158,7 @@ trigger_mode_mg:
   <<: *string_base
   CATDESC: Mid Gain Trigger Mode.
   FIELDNAM: Mid Gain Trigger Mode
-  FORMAT: A11
+  FORMAT: A13
 
 trigger_level_mg:
   <<: *trigger_base
@@ -172,7 +172,7 @@ trigger_mode_hg:
   <<: *string_base
   CATDESC: High Gain Trigger Mode.
   FIELDNAM: High Gain Trigger Mode
-  FORMAT: A11
+  FORMAT: A13
 
 trigger_level_hg:
   <<: *trigger_base
@@ -185,7 +185,7 @@ trigger_origin:
   <<: *string_base
   CATDESC: Trigger Origin of the event.
   FIELDNAM: Trigger Origin
-  FORMAT: A30
+  FORMAT: A150
 
 pulser_on:
   <<: *trigger_base
@@ -242,6 +242,7 @@ target_low:
   CATDESC: Target low charge sensitive amplifier waveform
   FIELDNAM: Low Target Signal
   LABLAXIS: Low Target Ampl
+  VALIDMAX: *max_uint32
   VAR_NOTES: Low gain channel of IDEX's target signal.
         Sampled at 3.75 Msps with 12-bit resolution.
         Data is used to quantify dust charge.
@@ -628,6 +629,8 @@ ephemeris_position_z:
   FIELDNAM: Position Z
   LABLAXIS: Position Z
   UNITS: km
+  VALIDMAX: *max_uint32
+  VALIDMIN: *neg_max_uint32
 
 ephemeris_velocity_x:
   <<: *spice_base
