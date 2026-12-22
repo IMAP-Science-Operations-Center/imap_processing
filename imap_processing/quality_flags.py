@@ -155,6 +155,16 @@ class SWAPIFlags(
     # are varying and not optimized
 
 
+class SWAPIIALiRTFlags(FlagNameMixin):
+    """SWAPI I-ALiRT quality flags, from the SWP_IAL packet status bits."""
+
+    NONE = CommonFlags.NONE
+    INVALID = 2**0  # bit 0, I_ALIRT_STATUS is INVALID (not in HVSCI)
+    PCEM_RATE_MITIGATION = 2**1  # bit 1, PCEM countrate mitigation monitor ACTIVE
+    SCEM_RATE_MITIGATION = 2**2  # bit 2, SCEM countrate mitigation monitor ACTIVE
+    MACRO_RUNNING = 2**3  # bit 3, current running macro is not NO_MACRO
+
+
 class GLOWSL1bFlags(FlagNameMixin):
     """Glows L1b flags."""
 

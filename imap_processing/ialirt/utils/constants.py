@@ -80,6 +80,8 @@ IALIRT_DIMS = {
     "swapi_pseudo_proton_speed": ["swapi_epoch"],
     # Pseudo temperature of solar wind protons in plasma frame
     "swapi_pseudo_proton_temperature": ["swapi_epoch"],
+    # SWAPI quality flags (SWAPIIALiRTFlags)
+    "swapi_quality_flags": ["swapi_epoch"],
     # SWE Normalized Counts
     "swe_normalized_counts": ["swe_epoch", "swe_electron_energy"],
     # SWE Counterstreaming flag
@@ -134,6 +136,7 @@ IALIRT_DTYPES = {
     "swapi_pseudo_proton_density": np.float32,
     "swapi_pseudo_proton_speed": np.float32,
     "swapi_pseudo_proton_temperature": np.float32,
+    "swapi_quality_flags": np.uint8,
     # SWE
     "swe_normalized_counts": np.int64,
     "swe_counterstreaming_electrons": np.uint8,
@@ -195,6 +198,14 @@ HIT_IALIRT_ELECTRON_PRODUCTS = {
 # intentionally excluded; the first full valid day is 2026-05-19, which also
 # matches the end of SECTORED_UNAVAILABLE_DATE_RANGE in hit_l1a.py.
 HIT_IALIRT_ELECTRON_START_DATE = "20260519"
+
+# SWAPI MACRO_RUNNING value meaning that no macro is running.
+SWAPI_NO_MACRO = 7
+
+# A 2026-07-15 SWAPI FSW update added flag-related information in the spare
+# bits of the SWP_IAL packet (rate mitigation and macro status). Before that,
+# only SWAPI_FLAG is used, so the other flags are only applied from the next day.
+SWAPI_STATUS_BITS_START_DATE = np.datetime64("2026-07-16")
 
 codice_hi_energy_center = [
     0.02378414,
