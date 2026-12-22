@@ -43,7 +43,7 @@ def hit_l1b(dependency: str | xr.Dataset, l1b_descriptor: str) -> list[xr.Datase
     Returns
     -------
     l1b_datasets : list[xr.Dataset]
-        The processed L1B datasets.
+        Either an empty list or a list of one l1b dataset.
     """
     # Create the attribute manager for this data level
     attr_mgr = get_attribute_manager("l1b")
