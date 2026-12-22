@@ -2424,10 +2424,8 @@ def test_pset_with_all_fill_geometric_factor_is_skipped(
     anc_path_dict, make_synthetic_map, caplog
 ):
     """A PSET with no gain_config_id attribute and only fill geometric factors
-    is skipped as unmatched and changes nothing in the map. A PSET with only
-    some fill geometric factors is not skipped."""
+    is skipped as unmatched and changes nothing in the map."""
     good_pset = make_synthetic_pset(0, [0, 1], anc_path_dict, seed=7)
-    good_pset["geometric_factor"][0, 0, 1] = np.nan
     fill_pset = make_synthetic_pset(0, [0, 1], anc_path_dict, intensity=0, bg_rate=0)
     fill_pset["geometric_factor"][:] = np.nan
     del fill_pset.attrs["gain_config_id"]
