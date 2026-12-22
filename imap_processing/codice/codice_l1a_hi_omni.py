@@ -263,10 +263,9 @@ def l1a_hi_omni(
         dims=("epoch",),
         attrs=cdf_attrs.get_variable_attributes("spin_period"),
     )
-    l1a_dataset["data_quality"] = xr.DataArray(
+    l1a_dataset["suspect"] = xr.DataArray(
         np.repeat(group_ds["suspect"].values, n_spins),
         dims=("epoch",),
-        attrs=cdf_attrs.get_variable_attributes("data_quality"),
     )
 
     return l1a_dataset

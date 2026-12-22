@@ -167,6 +167,7 @@ def test_lo_counters_aggregated(mock_get_file_paths, codice_lut_path):
         == f"imap_codice_l1a_lo-counters-aggregated_{VALIDATION_FILE_DATE}_v001.cdf"
     )
     assert "quality_flags" in processed_data
+    assert "suspect" not in processed_data
 
 
 @patch("imap_data_access.processing_input.ProcessingInputCollection.get_file_paths")
@@ -205,6 +206,7 @@ def test_lo_counters_singles(mock_get_file_paths, codice_lut_path):
         == f"imap_codice_l1a_lo-counters-singles_{VALIDATION_FILE_DATE}_v001.cdf"
     )
     assert "quality_flags" in processed_data
+    assert "suspect" not in processed_data
 
 
 @patch("imap_data_access.processing_input.ProcessingInputCollection.get_file_paths")
@@ -259,6 +261,7 @@ def test_lo_sw_priority(mock_get_file_paths, codice_lut_path):
         == f"imap_codice_l1a_lo-sw-priority_{VALIDATION_FILE_DATE}_v001.cdf"
     )
     assert "quality_flags" in processed_data
+    assert "suspect" not in processed_data
 
 
 @patch("imap_data_access.processing_input.ProcessingInputCollection.get_file_paths")
@@ -313,6 +316,7 @@ def test_lo_nsw_priority(mock_get_file_paths, codice_lut_path):
         == f"imap_codice_l1a_lo-nsw-priority_{VALIDATION_FILE_DATE}_v001.cdf"
     )
     assert "quality_flags" in processed_data
+    assert "suspect" not in processed_data
 
 
 @patch("imap_data_access.processing_input.ProcessingInputCollection.get_file_paths")
@@ -374,6 +378,7 @@ def test_lo_sw_species(mock_get_file_paths, codice_lut_path):
         == f"imap_codice_l1a_lo-sw-species_{VALIDATION_FILE_DATE}_v002.cdf"
     )
     assert "quality_flags" in processed_data
+    assert "suspect" not in processed_data
 
 
 @patch("imap_data_access.processing_input.ProcessingInputCollection.get_file_paths")
@@ -411,6 +416,7 @@ def test_hi_counters_aggregated(mock_get_file_paths, codice_lut_path):
         == f"imap_codice_l1a_hi-counters-aggregated_{VALIDATION_FILE_DATE}_v001.cdf"
     )
     assert "quality_flags" in processed_data
+    assert "suspect" not in processed_data
 
 
 @patch("imap_data_access.processing_input.ProcessingInputCollection.get_file_paths")
@@ -450,6 +456,7 @@ def test_hi_counters_singles(mock_get_file_paths, codice_lut_path):
         == f"imap_codice_l1a_hi-counters-singles_{VALIDATION_FILE_DATE}_v001.cdf"
     )
     assert "quality_flags" in processed_data
+    assert "suspect" not in processed_data
 
 
 @patch("imap_data_access.processing_input.ProcessingInputCollection.get_file_paths")
@@ -494,6 +501,7 @@ def test_hi_omni(mock_get_file_paths, codice_lut_path):
     assert cdf_file.name == f"imap_codice_l1a_hi-omni_{VALIDATION_FILE_DATE}_v001.cdf"
     assert_epoch_delta_cdf_metadata(cdf_file)
     assert "quality_flags" in processed_data
+    assert "suspect" not in processed_data
 
 
 @patch("imap_data_access.processing_input.ProcessingInputCollection.get_file_paths")
@@ -546,6 +554,7 @@ def test_hi_sectored(mock_get_file_paths, codice_lut_path):
         cdf_file.name == f"imap_codice_l1a_hi-sectored_{VALIDATION_FILE_DATE}_v001.cdf"
     )
     assert "quality_flags" in processed_data
+    assert "suspect" not in processed_data
 
 
 @patch("imap_data_access.processing_input.ProcessingInputCollection.get_file_paths")
@@ -600,6 +609,7 @@ def test_hi_priority(mock_get_file_paths, codice_lut_path):
     )
 
     assert "quality_flags" in processed_data
+    assert "suspect" not in processed_data
 
 
 @patch("imap_data_access.processing_input.ProcessingInputCollection.get_file_paths")
@@ -664,6 +674,7 @@ def test_lo_direct_events(mock_get_file_paths, codice_lut_path):
             attrs = cdf.varattsget(variable)
             assert attrs["VAR_TYPE"] == "support_data"
     assert "quality_flags" in processed_data
+    assert "suspect" not in processed_data
 
 
 def test_direct_events_incomplete_groups(codice_lut_path, caplog):
@@ -779,6 +790,7 @@ def test_hi_direct_events(mock_get_file_paths, codice_lut_path):
     )
     assert_epoch_delta_cdf_metadata(cdf_file)
     assert "quality_flags" in processed_data
+    assert "suspect" not in processed_data
 
 
 @patch("imap_processing.codice.codice_l1a.add_quality_flags_to_science_datasets")

@@ -155,10 +155,9 @@ def l1a_hi_counters_singles(
         dims=("epoch",),
         attrs=cdf_attrs.get_variable_attributes("spin_period"),
     )
-    l1a_dataset["data_quality"] = xr.DataArray(
+    l1a_dataset["suspect"] = xr.DataArray(
         group_ds["suspect"].values,
         dims=("epoch",),
-        attrs=cdf_attrs.get_variable_attributes("data_quality"),
     )
 
     # Finally, add species data variables and their uncertainties

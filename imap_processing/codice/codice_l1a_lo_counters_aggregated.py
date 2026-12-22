@@ -239,10 +239,9 @@ def l1a_lo_counters_aggregated(
         dims=("esa_step",),
         attrs=cdf_attrs.get_variable_attributes("voltage_table", check_schema=False),
     )
-    l1a_dataset["data_quality"] = xr.DataArray(
+    l1a_dataset["suspect"] = xr.DataArray(
         group_ds["suspect"].values,
         dims=("epoch",),
-        attrs=cdf_attrs.get_variable_attributes("data_quality"),
     )
     l1a_dataset["acquisition_time_per_esa_step"] = xr.DataArray(
         acquisition_time_per_step,
