@@ -113,12 +113,14 @@ def dependencies(sci_packet_filepath, packet_date):
             # Standard and summed rates datasets are created from the same L1A dataset
             dependencies["imap_hit_l1b_standard-rates"] = hit_l1b(
                 dataset, "standard-rates"
-            )
-            dependencies["imap_hit_l1b_summed-rates"] = hit_l1b(dataset, "summed-rates")
+            )[0]
+            dependencies["imap_hit_l1b_summed-rates"] = hit_l1b(
+                dataset, "summed-rates"
+            )[0]
         elif dataset.attrs["Logical_source"] == "imap_hit_l1a_counts-sectored":
             dependencies["imap_hit_l1b_sectored-rates"] = hit_l1b(
                 dataset, "sectored-rates"
-            )
+            )[0]
     return dependencies
 
 

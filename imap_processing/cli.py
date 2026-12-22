@@ -1171,7 +1171,7 @@ class Hit(ProcessInstrument):
             l1a_files = dependencies.get_file_paths(source="hit", data_type="l1a")
             if len(l0_files) == 1:
                 # Path to CCSDS file to process housekeeping
-                dependency = l0_files[0]
+                dependency = str(l0_files[0])
             else:
                 # 1 science file
                 if len(l1a_files) > 1:
@@ -1182,7 +1182,7 @@ class Hit(ProcessInstrument):
                 # Add L1A dataset to process science data
                 dependency = load_cdf(l1a_files[0])
             # process data to L1B products
-            datasets = [hit_l1b(dependency, self.descriptor)]
+            datasets = hit_l1b(dependency, self.descriptor)
 
         elif self.data_level == "l2":
             # 1 science files and 4 ancillary files

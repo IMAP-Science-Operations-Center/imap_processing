@@ -25,7 +25,7 @@ logger = logging.getLogger(__name__)
 # TODO review logging levels to use (debug vs. info)
 
 
-def hit_l1b(dependency: str | xr.Dataset, l1b_descriptor: str) -> xr.Dataset:
+def hit_l1b(dependency: str | xr.Dataset, l1b_descriptor: str) -> list[xr.Dataset]:
     """
     Will process HIT data to L1B.
 
@@ -42,8 +42,8 @@ def hit_l1b(dependency: str | xr.Dataset, l1b_descriptor: str) -> xr.Dataset:
 
     Returns
     -------
-    l1b_dataset : xarray.Dataset
-        The processed L1B dataset.
+    l1b_datasets : list[xr.Dataset]
+        Either an empty list or a list of one l1b dataset.
     """
     # Create the attribute manager for this data level
     attr_mgr = get_attribute_manager("l1b")
@@ -61,6 +61,8 @@ def hit_l1b(dependency: str | xr.Dataset, l1b_descriptor: str) -> xr.Dataset:
                 datasets_by_apid[HitAPID.HIT_HSKP], attr_mgr, "imap_hit_l1b_hk"
             )
             logger.info("HIT L1B housekeeping dataset created")
+        else:
+            logger.info("No HK packets found, skipping L1B hk product.")
     elif l1b_descriptor in ["standard-rates", "summed-rates", "sectored-rates"]:
         # Process science data to L1B datasets
         l1b_dataset = process_science_data(dependency, l1b_descriptor, attr_mgr)
@@ -69,7 +71,7 @@ def hit_l1b(dependency: str | xr.Dataset, l1b_descriptor: str) -> xr.Dataset:
         logger.error(f"Unsupported descriptor for L1B processing: {l1b_descriptor}")
         raise ValueError(f"Unsupported descriptor: {l1b_descriptor}")
 
-    return l1b_dataset
+    return [l1b_dataset] if l1b_dataset is not None else []
 
 
 def process_science_data(
