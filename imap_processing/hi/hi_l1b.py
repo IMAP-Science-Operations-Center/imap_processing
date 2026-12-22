@@ -12,6 +12,7 @@ from numpy import typing as npt
 from imap_processing import imap_module_directory
 from imap_processing.cdf.imap_cdf_manager import ImapCdfAttributes
 from imap_processing.cdf.utils import parse_filename_like
+from imap_processing.constants import NOMINAL_SPIN_PERIOD_SEC
 from imap_processing.hi.hi_l1a import MILLISECOND_TO_S
 from imap_processing.hi.utils import (
     HIAPID,
@@ -144,13 +145,29 @@ def annotate_direct_events(
     # lags real data collection by tens to over a hundred seconds on real
     # flight data and can spill a packet across a good/bad segment boundary.
     l1b_de_dataset.update(de_esa_step_met(l1b_de_dataset))
+    # Creates the empty per-event "quality_flag" that de_reassign_late_events()
+    # and de_quality_flag() set bits on.
+    l1b_de_dataset.update(
+        create_dataset_variables(
+            ["quality_flag"],
+            l1b_de_dataset["event_met"].size,
+            att_manager_lookup_str="hi_de_{0}",
+            fill_value=ImapHiL1bDeEventFlags.NONE,
+        )
+    )
+    # Moves DEs that FSW placed one packet too late. Runs after de_ccsds_qf(),
+    # so PACKET_FULL reflects the packets as telemetered, and before every
+    # step that reads "event_met" or "ccsds_index" per event.
+    l1b_de_dataset = de_reassign_late_events(l1b_de_dataset)
+    # Sets FLYBACK and END_OF_ESA_STEP from the reassigned "event_met" and
+    # "ccsds_index".
+    l1b_de_dataset = de_quality_flag(l1b_de_dataset)
     # Modifies "esa_energy_step" and "ccsds_qf" in place, and sets the
     # pointing's HV delta global attributes.
     l1b_de_dataset = de_gain_test_filter(l1b_de_dataset, l1b_hk_dataset)
     l1b_de_dataset.update(compute_coincidence_type_and_tofs(l1b_de_dataset))
     l1b_de_dataset.update(de_nominal_bin_and_spin_phase(l1b_de_dataset))
     l1b_de_dataset.update(compute_hae_coordinates(l1b_de_dataset))
-    l1b_de_dataset.update(de_quality_flag(l1b_de_dataset))
     l1b_de_dataset = l1b_de_dataset.drop_vars(
         [
             "src_seq_ctr",
@@ -796,42 +813,142 @@ def de_esa_step_met(dataset: xr.Dataset) -> dict[str, xr.DataArray]:
     return new_vars
 
 
-def de_quality_flag(dataset: xr.Dataset) -> dict[str, xr.DataArray]:
+def de_reassign_late_events(dataset: xr.Dataset) -> xr.Dataset:
     """
-    Compute the per-event quality flag for each direct event.
+    Reassign direct events that FSW placed one packet too late.
+
+    Flight software sometimes stores the last few DEs of an ESA step in the
+    first SCI DE packet of the following ESA step. Such a packet holds time
+    tags both below `HiConstants.LATE_DE_EARLY_TAG_MAX_S` and above
+    `HiConstants.LATE_DE_LATE_TAG_MIN_S`; its DEs above the latter belong to
+    the preceding packet. See IMAP-Hi Algorithm Document Sections 2.2.3 and
+    2.2.5.
+
+    The late DEs get the preceding packet's "ccsds_index", their "event_met"
+    is recomputed from that packet's "esa_step_met", and their "quality_flag"
+    gets the PACKET_SHIFTED_DE bit, set in place.
+
+    Only a packet that starts an ESA step can hold late DEs; a mixed packet
+    in the same ESA step as its preceding packet is left unchanged. The
+    preceding packet is usable when it is one ESA step earlier: its
+    "esa_step_met" is within one nominal spin period of
+    `HiConstants.SPINS_PER_ESA_STEP` nominal spins before this packet's.
+    When there is no usable preceding packet (the first packet of the
+    dataset, or a gap such as the start of an HVSCI period), the late DEs are
+    dropped and a warning is logged.
+
+    Parameters
+    ----------
+    dataset : xarray.Dataset
+        The L1B DE dataset containing "de_tag", "ccsds_index", "event_met",
+        "quality_flag", "esa_step_met" and "ccsds_met".
+
+    Returns
+    -------
+    dataset : xarray.Dataset
+        The dataset with late DEs reassigned, and late DEs without a usable
+        preceding packet removed. The input dataset when nothing changes. The
+        input's "quality_flag" is modified either way.
+    """
+    if not any_good_direct_events(dataset):
+        return dataset
+
+    ccsds_index = dataset["ccsds_index"].values.astype(np.int64)
+    tag_s = dataset["de_tag"].values.astype(np.float64) * HiConstants.DE_CLOCK_TICK_S
+    esa_step_met = dataset["esa_step_met"].values
+    ccsds_met = dataset["ccsds_met"].values
+    n_packets = len(dataset.epoch)
+
+    # Identify packets with early/late events
+    early = tag_s < HiConstants.LATE_DE_EARLY_TAG_MAX_S
+    late = tag_s > HiConstants.LATE_DE_LATE_TAG_MIN_S
+    has_early = np.bincount(ccsds_index[early], minlength=n_packets) > 0
+    has_late = np.bincount(ccsds_index[late], minlength=n_packets) > 0
+
+    # Seconds since the preceding packet's ESA step started; NaN for the first
+    step_gap = np.diff(esa_step_met, prepend=np.nan)
+    esa_step_duration = HiConstants.SPINS_PER_ESA_STEP * NOMINAL_SPIN_PERIOD_SEC
+    has_prev = np.abs(step_gap - esa_step_duration) <= NOMINAL_SPIN_PERIOD_SEC
+    # FSW carries late DEs only into the first packet of the next ESA step
+    starts_step = step_gap != 0
+
+    # Categorize events to move/drop
+    late_event = late & (has_early & has_late & starts_step)[ccsds_index]
+    move = late_event & has_prev[ccsds_index]
+    drop = late_event & ~has_prev[ccsds_index]
+
+    if not np.any(move | drop):
+        return dataset
+
+    if np.any(move):
+        dataset["quality_flag"].values[move] |= np.uint16(
+            ImapHiL1bDeEventFlags.PACKET_SHIFTED_DE
+        )
+        # "event_met" is the index coordinate, so it is replaced; modifying it
+        # in place leaves the index stale. assign_coords() returns a new
+        # dataset, so replacing "ccsds_index" below leaves the caller's alone:
+        # it comes from L1A and may share its array with the L1A dataset.
+        new_index = ccsds_index - move
+        new_event_met = dataset["event_met"].values.copy()
+        new_event_met[move] = esa_step_met[new_index[move]] + tag_s[move]
+        dataset = dataset.assign_coords(
+            event_met=("event_met", new_event_met, dataset["event_met"].attrs)
+        )
+        dataset["ccsds_index"] = (
+            "event_met",
+            new_index.astype(dataset["ccsds_index"].dtype),
+            dataset["ccsds_index"].attrs,
+        )
+
+    if np.any(drop):
+        for packet, n_dropped in zip(
+            *np.unique(ccsds_index[drop], return_counts=True), strict=True
+        ):
+            logger.warning(
+                f"SCI DE packet {packet} (ccsds_met={ccsds_met[packet]:.0f}) "
+                f"holds {n_dropped} DEs that belong to a preceding packet that "
+                f"is not in the data; dropping them."
+            )
+        dataset = dataset.isel(event_met=~drop)
+
+    logger.info(
+        f"Reassigned {np.count_nonzero(move)} late DEs to their preceding "
+        f"packet and dropped {np.count_nonzero(drop)}."
+    )
+    return dataset
+
+
+def de_quality_flag(dataset: xr.Dataset) -> xr.Dataset:
+    """
+    Set the per-event quality flag bits for each direct event, in place.
 
     Sets the FLYBACK bit on events whose time tag (de_tag) falls in the first
     `HiConstants.N_FLYBACK_TICKS` clock ticks of the ESA step, while the ESA
     voltages are still settling, and the END_OF_ESA_STEP bit on events in the
     last `HiConstants.ESA_STEP_END_EXCLUSION_S` seconds of the ESA step. See
-    IMAP-Hi Algorithm Document Section 2.3.4.
+    IMAP-Hi Algorithm Document Section 2.3.4. Bits already set in
+    "quality_flag", such as PACKET_SHIFTED_DE, are kept.
 
     Parameters
     ----------
     dataset : xarray.Dataset
-        The L1A/B dataset containing "de_tag", "event_met", "trigger_id" and
-        "ccsds_index" for each event and "ccsds_met", "esa_step_met" and
-        "last_spin_num" for each packet. The spin table must be loaded.
+        The L1B dataset containing "de_tag", "event_met", "trigger_id",
+        "ccsds_index" and "quality_flag" for each event and "ccsds_met",
+        "esa_step_met" and "last_spin_num" for each packet. The spin table
+        must be loaded.
 
     Returns
     -------
-    new_vars : dict[str, xarray.DataArray]
-        Dictionary with the new "quality_flag" DataArray.
+    dataset : xarray.Dataset
+        The input dataset, with its "quality_flag" bits set.
     """
-    new_vars = create_dataset_variables(
-        ["quality_flag"],
-        dataset["event_met"].size,
-        att_manager_lookup_str="hi_de_{0}",
-        fill_value=ImapHiL1bDeEventFlags.NONE,
-    )
+    quality_flag = dataset["quality_flag"].values
     flyback_mask = dataset["de_tag"].values < HiConstants.N_FLYBACK_TICKS
-    new_vars["quality_flag"].values[flyback_mask] |= np.uint16(
-        ImapHiL1bDeEventFlags.FLYBACK
-    )
-    new_vars["quality_flag"].values[_end_of_esa_step_mask(dataset)] |= np.uint16(
+    quality_flag[flyback_mask] |= np.uint16(ImapHiL1bDeEventFlags.FLYBACK)
+    quality_flag[_end_of_esa_step_mask(dataset)] |= np.uint16(
         ImapHiL1bDeEventFlags.END_OF_ESA_STEP
     )
-    return new_vars
+    return dataset
 
 
 def _end_of_esa_step_mask(dataset: xr.Dataset) -> npt.NDArray[np.bool_]:
