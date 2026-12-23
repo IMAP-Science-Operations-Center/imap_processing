@@ -416,9 +416,8 @@ def add_pset_geometric_factor(
     pointing's reference detector voltage deltas as global attributes rather
     than duplicating the geometric factor across every direct event. Records
     the geometric_factor value for each (esa_energy_step, calibration_prod)
-    pair directly from gain_config_df's rows. Not yet consumed by L2 processing
-    (deferred to a follow-on ticket that handles combining PSETs from different
-    gain states into a single map).
+    pair directly from gain_config_df's rows. L2 averages these values by exposure
+    time to compute map intensities.
     """
     geometric_factor_var = create_dataset_variables(
         ["geometric_factor"],
