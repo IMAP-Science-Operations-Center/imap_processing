@@ -1722,7 +1722,7 @@ class TestFinalizeDataset:
 
         # A known map variable picks up its attributes from the enamaps config.
         assert finalized["ena_intensity"].attrs["FIELDNAM"] == "Intensity"
-        assert finalized["ena_intensity"].attrs["UNITS"] == "cm -2 s -1 sr -1 keV -1"
+        assert finalized["ena_intensity"].attrs["UNITS"] == "#/(cm^2-s-sr-keV)"
 
         # A variable the config says nothing about is left without attributes,
         # rather than failing the map.
