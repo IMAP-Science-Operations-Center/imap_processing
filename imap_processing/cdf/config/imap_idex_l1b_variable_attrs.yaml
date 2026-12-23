@@ -3,6 +3,9 @@ double_fillval: &double_fillval -1.0E31
 
 data_min: &data_min 0
 data_max: &data_max 4095
+neg_data_min: &neg_data_min -4095.0
+max_uint32: &max_uint32 4294967295.0
+neg_max_uint32: &neg_max_uint32 -4294967295.0
 spice_data_min: &spice_data_min -2.0e7
 spice_data_max: &spice_data_max 2.0e7
 
@@ -14,6 +17,7 @@ string_base_attrs: &string_base
   DEPEND_0: epoch
   DISPLAY_TYPE: no_plot
   FIELDNAM: " "
+  FILLVAL: " "
   FORMAT: A3
   LABLAXIS: "none"
   UNITS: " "
@@ -141,22 +145,26 @@ trigger_mode_lg:
   <<: *string_base
   CATDESC: Low Gain Trigger Mode.
   FIELDNAM: Low Gain Trigger Mode
+  FORMAT: A13
 
 trigger_level_lg:
   <<: *trigger_base
   CATDESC: Low Gain Trigger Level threshold.
   FIELDNAM: Low Gain Trigger Level
+  LABLAXIS: LG Trig Level
   UNITS: mA
 
 trigger_mode_mg:
   <<: *string_base
   CATDESC: Mid Gain Trigger Mode.
   FIELDNAM: Mid Gain Trigger Mode
+  FORMAT: A13
 
 trigger_level_mg:
   <<: *trigger_base
   CATDESC: Mid Gain Trigger level threshold.
   FIELDNAM: Mid Gain Trigger Level
+  LABLAXIS: MG Trig Level
   UNITS: mA
 
 
@@ -164,17 +172,20 @@ trigger_mode_hg:
   <<: *string_base
   CATDESC: High Gain Trigger Mode.
   FIELDNAM: High Gain Trigger Mode
+  FORMAT: A13
 
 trigger_level_hg:
   <<: *trigger_base
   CATDESC: High Trigger Level threshold.
   FIELDNAM: High Trigger Level
+  LABLAXIS: HG Trig Level
   UNITS: mA
 
 trigger_origin:
   <<: *string_base
   CATDESC: Trigger Origin of the event.
   FIELDNAM: Trigger Origin
+  FORMAT: A150
 
 pulser_on:
   <<: *trigger_base
@@ -231,6 +242,7 @@ target_low:
   CATDESC: Target low charge sensitive amplifier waveform
   FIELDNAM: Low Target Signal
   LABLAXIS: Low Target Ampl
+  VALIDMAX: *max_uint32
   VAR_NOTES: Low gain channel of IDEX's target signal.
         Sampled at 3.75 Msps with 12-bit resolution.
         Data is used to quantify dust charge.
@@ -477,6 +489,7 @@ voltage_neg6v_bus:
   FIELDNAM: N6V
   LABLAXIS: Voltage
   UNITS: V
+  VALIDMIN: *neg_data_min
 
 voltage_pos6v_bus:
   <<: *trigger_base
@@ -505,6 +518,7 @@ voltage_neg5v_bus:
   FIELDNAM: N5V
   LABLAXIS: Voltage
   UNITS: V
+  VALIDMIN: *neg_data_min
 
 voltage_pos5v_bus:
   <<: *trigger_base
@@ -540,6 +554,7 @@ current_neg6v_bus:
   FIELDNAM: N6V_IMON
   LABLAXIS: Current
   UNITS: A
+  VALIDMIN: *neg_data_min
 
 current_5v_bus:
   <<: *trigger_base
@@ -554,6 +569,7 @@ current_neg5v_bus:
   FIELDNAM: N5V_IMON
   LABLAXIS: Current
   UNITS: A
+  VALIDMIN: *neg_data_min
 
 current_2p5v_bus:
   <<: *trigger_base
@@ -568,12 +584,14 @@ current_neg2p5v_bus:
   FIELDNAM: N2.5V_IMON
   LABLAXIS: Current
   UNITS: A
+  VALIDMIN: *neg_data_min
 
 # <=== Dead Time Attributes ===>
 dead_time:
   <<: *l1b_data_base
   CATDESC: Event dead time
   DEPEND_0: epoch
+  DISPLAY_TYPE: time_series
   FIELDNAM: event_dead_time
   FILLVAL: *double_fillval
   FORMAT: F12.6
@@ -591,6 +609,8 @@ ephemeris_position_x:
   FIELDNAM: Position X
   LABLAXIS: Position X
   UNITS: km
+  VALIDMAX: *max_uint32
+  VALIDMIN: *neg_max_uint32
 
 ephemeris_position_y:
   <<: *spice_base
@@ -599,6 +619,8 @@ ephemeris_position_y:
   FIELDNAM: Position Y
   LABLAXIS: Position Y
   UNITS: km
+  VALIDMAX: *max_uint32
+  VALIDMIN: *neg_max_uint32
 
 ephemeris_position_z:
   <<: *spice_base
@@ -607,6 +629,8 @@ ephemeris_position_z:
   FIELDNAM: Position Z
   LABLAXIS: Position Z
   UNITS: km
+  VALIDMAX: *max_uint32
+  VALIDMIN: *neg_max_uint32
 
 ephemeris_velocity_x:
   <<: *spice_base

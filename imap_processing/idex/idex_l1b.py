@@ -514,7 +514,9 @@ def get_trigger_mode_and_level(
         # write each of them out as separate variables because there may be
         # multiple channels that can trigger an event. The trigger origin variable
         # can be used to determine which channel(s) triggered the event.
-        mode_array.attrs = idex_attrs.get_variable_attributes(f"trigger_mode_{channel}")
+        mode_array.attrs = idex_attrs.get_variable_attributes(
+            f"trigger_mode_{channel}", check_schema=False
+        )
         data_dict[f"trigger_mode_{channel}"] = mode_array
         level_array.attrs = idex_attrs.get_variable_attributes(
             f"trigger_level_{channel}"
@@ -564,7 +566,9 @@ def get_trigger_origin(
             name="trigger_origin",
             data=np.squeeze(origin_labels),
             dims="epoch",
-            attrs=idex_attrs.get_variable_attributes("trigger_origin"),
+            attrs=idex_attrs.get_variable_attributes(
+                "trigger_origin", check_schema=False
+            ),
         )
     }
 
